@@ -464,6 +464,12 @@
                         </ul>
                       }
 
+                      <app-approval-status-panel
+                        [proposal]="prop"
+                        [vehicleId]="job.vehicleId"
+                        [jobStatus]="job.status"
+                      />
+
                       <div class="jcd-badge-row">
                         <fx-status-badge
                           size="sm"
