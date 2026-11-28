@@ -845,6 +845,14 @@
                   </p>
                 </div>
 
+                @if (state.selectedProposal(); as approvalProposal) {
+                  <app-approval-status-panel
+                    [proposal]="approvalProposal"
+                    [vehicleId]="detail.job.vehicleId"
+                    [jobStatus]="detail.job.status"
+                  />
+                }
+
                 @if (state.pricingReview(); as review) {
                   <div class="fp-detail-section" data-testid="proposal-pricing-review">
                     <h4>Proposal pricing summary</h4>
