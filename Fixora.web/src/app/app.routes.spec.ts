@@ -66,6 +66,7 @@ describe('Application Route Security', () => {
     'reports',
     'notifications',
     'drivesense',
+    'sos',
   ];
 
   const testRoutes: Routes = [
@@ -145,7 +146,7 @@ describe('Application Route Security', () => {
       expect.arrayContaining(menuPaths),
     );
 
-    expect(configuredPaths).toHaveLength(12);
+    expect(configuredPaths).toHaveLength(13);
   });
 
   it('should keep the adaptive queue route separate from job cards', () => {
