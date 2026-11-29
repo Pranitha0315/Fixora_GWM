@@ -1,1 +1,306 @@
-<p>spare-parts works!</p>
+<div class="spare-parts-page">
+  <header class="page-header">
+    <h1 class="page-title">Spare Parts & Orders</h1>
+    <p class="page-subtitle">
+      Manage spare parts inventory and purchase orders
+    </p>
+  </header>
+
+  <p role="status">Inventory is read-only until backend transaction and duplicate-request safety are verified.</p>
+
+  <!-- Summary cards -->
+  <div class="summary-cards">
+    <div class="summary-card">
+      <span class="summary-label">Total Parts</span>
+      <span class="summary-value">{{ parts().length }}</span>
+    </div>
+    <div class="summary-card" [class.summary-card--warning]="lowStockCount() > 0">
+      <span class="summary-label">Low Stock</span>
+      <span class="summary-value">{{ lowStockCount() }}</span>
+    </div>
+  </div>
+
+  <!-- Tab navigation -->
+  <div class="tab-bar" role="tablist" aria-label="Spare parts sections">
+    <button
+      class="tab-button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'parts'"
+      [class.tab-button--active]="activeTab() === 'parts'"
+      (click)="switchTab('parts')"
+    >
+      Parts Master
+    </button>
+    <button
+      class="tab-button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'orders'"
+      [class.tab-button--active]="activeTab() === 'orders'"
+      (click)="switchTab('orders')"
+    >
+      Purchase Orders
+    </button>
+  </div>
+
+  <!-- PARTS TAB -->
+  @if (activeTab() === 'parts') {
+    <div role="tabpanel" aria-label="Parts Master">
+      <div class="toolbar">
+        <fx-button
+
+          tone="primary"
+          [disabled]="loading() || !mutationsEnabled"
+          (pressed)="openCreatePart()"
+        >Add Part</fx-button>
+        <fx-button
+
+          tone="neutral"
+          [disabled]="loading()"
+          (pressed)="loadParts()"
+        >Refresh</fx-button>
+      </div>
+
+      @if (loading()) {
+        <fx-loading-state message="Loading parts..." />
+      } @else if (error()) {
+        <fx-error-state
+          [description]="error()!"
+          retryLabel="Retry"
+          (retry)="loadParts()"
+        />
+      } @else if (parts().length === 0) {
+        <fx-empty-state
+          title="No spare parts"
+          message="No spare parts have been added yet."
+        />
+      } @else {
+        <fx-data-table
+          [columns]="partColumns"
+          [rows]="parts()"
+          [rowKey]="partRowKey"
+          [actions]="partActions"
+          [filter]="partFilter"
+          [loading]="loading()"
+          [compactActions]="true"
+          tableLabel="Spare parts"
+          searchPlaceholder="Search parts..."
+          emptyTitle="No matching parts"
+          emptyMessage="No parts match your search or filter."
+          (actionTriggered)="onPartAction($event)"
+        />
+      }
+    </div>
+  }
+
+  <!-- ORDERS TAB -->
+  @if (activeTab() === 'orders') {
+    <div role="tabpanel" aria-label="Purchase Orders">
+      <div class="toolbar">
+        <fx-button
+
+          tone="neutral"
+          [disabled]="ordersLoading()"
+          (pressed)="loadOrders()"
+        >Refresh</fx-button>
+      </div>
+
+      @if (ordersLoading()) {
+        <fx-loading-state message="Loading orders..." />
+      } @else if (ordersError()) {
+        <fx-error-state
+          [description]="ordersError()!"
+          retryLabel="Retry"
+          (retry)="loadOrders()"
+        />
+      } @else if (orders().length === 0) {
+        <fx-empty-state
+          title="No purchase orders"
+          message="No purchase orders have been placed yet."
+        />
+      } @else {
+        <fx-data-table
+          [columns]="orderColumns"
+          [rows]="orders()"
+          [rowKey]="orderRowKey"
+          [actions]="orderActions"
+          [loading]="ordersLoading()"
+          [compactActions]="true"
+          tableLabel="Purchase orders"
+          searchPlaceholder="Search orders..."
+          emptyTitle="No matching orders"
+          emptyMessage="No orders match your search."
+          (actionTriggered)="onOrderAction($event)"
+        />
+      }
+    </div>
+  }
+
+  <!-- PART FORM MODAL -->
+  @if (showPartForm()) {
+    <fx-modal dialogId="day09-part-editor"
+      [title]="editingPart() ? 'Edit Part' : 'Add Part'"
+      (closed)="closePartForm()"
+    >
+      <form [formGroup]="partForm" (ngSubmit)="submitPart()" class="form-grid">
+        <div class="form-field">
+          <label for="part-sku">SKU</label>
+          <input id="part-sku" formControlName="sku" type="text" autocomplete="off" />
+        </div>
+
+        <div class="form-field">
+          <label for="part-name">Name <span class="required">*</span></label>
+          <input id="part-name" formControlName="name" type="text" autocomplete="off" />
+          @if (partForm.controls.name.invalid && partForm.controls.name.touched) {
+            <span class="field-error">Part name is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="part-category">Category</label>
+          <input id="part-category" formControlName="category" type="text" autocomplete="off" />
+        </div>
+
+        <div class="form-field">
+          <label for="part-quantity">Quantity <span class="required">*</span></label>
+          <input id="part-quantity" formControlName="quantity" type="number" min="0" step="1" />
+        </div>
+
+        <div class="form-field">
+          <label for="part-reorder">Reorder Level <span class="required">*</span></label>
+          <input id="part-reorder" formControlName="reorderLevel" type="number" min="0" step="1" />
+        </div>
+
+        <div class="form-field">
+          <label for="part-cost">Unit Cost <span class="required">*</span></label>
+          <input id="part-cost" formControlName="unitCost" type="number" min="0" step="0.01" />
+        </div>
+
+        <div class="form-field">
+          <label for="part-price">Sell Price <span class="required">*</span></label>
+          <input id="part-price" formControlName="sellPrice" type="number" min="0" step="0.01" />
+        </div>
+
+        @if (submitError()) {
+          <div class="form-error" role="alert">{{ submitError() }}</div>
+        }
+
+        <div class="form-actions">
+          <fx-button
+
+            tone="neutral"
+            [disabled]="submitting()"
+            (pressed)="closePartForm()"
+          >Cancel</fx-button>
+          <fx-button
+
+            tone="primary"
+            type="submit"
+            [disabled]="partForm.invalid || submitting()"
+          >{{ submitting() ? 'Saving...' : (editingPart() ? 'Update' : 'Create') }}</fx-button>
+        </div>
+      </form>
+    </fx-modal>
+  }
+
+  <!-- ADJUST STOCK MODAL -->
+  @if (showAdjustForm()) {
+    <fx-modal dialogId="day09-stock-adjustment"
+      [title]="'Adjust Stock: ' + (adjustingPart()?.name ?? '')"
+      (closed)="closeAdjustForm()"
+    >
+      <div class="adjust-info">
+        <span>Current stock: <strong>{{ adjustingPart()?.quantity }}</strong></span>
+      </div>
+
+      <form [formGroup]="adjustForm" (ngSubmit)="submitAdjust()" class="form-grid">
+        <div class="form-field">
+          <label for="adjust-delta">Adjustment (+ or -) <span class="required">*</span></label>
+          <input id="adjust-delta" formControlName="delta" type="number" step="1" />
+          <span class="field-hint">Positive to add, negative to subtract.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="adjust-reason">Reason <span class="required">*</span></label>
+          <input id="adjust-reason" formControlName="reason" type="text" autocomplete="off" />
+          @if (adjustForm.controls.reason.invalid && adjustForm.controls.reason.touched) {
+            <span class="field-error">Reason is required.</span>
+          }
+        </div>
+
+        @if (submitError()) {
+          <div class="form-error" role="alert">{{ submitError() }}</div>
+        }
+
+        <div class="form-actions">
+          <fx-button
+
+            tone="neutral"
+            [disabled]="submitting()"
+            (pressed)="closeAdjustForm()"
+          >Cancel</fx-button>
+          <fx-button
+
+            tone="primary"
+            type="submit"
+            [disabled]="adjustForm.invalid || submitting() || adjustForm.controls.delta.value === 0"
+          >{{ submitting() ? 'Adjusting...' : 'Adjust Stock' }}</fx-button>
+        </div>
+      </form>
+    </fx-modal>
+  }
+
+  <!-- PLACE ORDER MODAL -->
+  @if (showOrderForm()) {
+    <fx-modal dialogId="day09-parts-order"
+      [title]="'Order: ' + (orderingPart()?.name ?? '')"
+      (closed)="closeOrderForm()"
+    >
+      <div class="adjust-info">
+        <span>Current stock: <strong>{{ orderingPart()?.quantity }}</strong></span>
+        <span>Reorder level: <strong>{{ orderingPart()?.reorderLevel }}</strong></span>
+      </div>
+
+      <form [formGroup]="orderForm" (ngSubmit)="submitOrder()" class="form-grid">
+        <div class="form-field">
+          <label for="order-qty">Quantity <span class="required">*</span></label>
+          <input id="order-qty" formControlName="qty" type="number" min="1" step="1" />
+          @if (orderForm.controls.qty.invalid && orderForm.controls.qty.touched) {
+            <span class="field-error">Quantity must be at least 1.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="order-dealer">Dealer <span class="required">*</span></label>
+          <input id="order-dealer" formControlName="dealer" type="text" autocomplete="off" />
+          @if (orderForm.controls.dealer.invalid && orderForm.controls.dealer.touched) {
+            <span class="field-error">Dealer name is required.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="order-cost">Unit Cost <span class="required">*</span></label>
+          <input id="order-cost" formControlName="unitCost" type="number" min="0" step="0.01" />
+        </div>
+
+        @if (submitError()) {
+          <div class="form-error" role="alert">{{ submitError() }}</div>
+        }
+
+        <div class="form-actions">
+          <fx-button
+
+            tone="neutral"
+            [disabled]="submitting()"
+            (pressed)="closeOrderForm()"
+          >Cancel</fx-button>
+          <fx-button
+
+            tone="primary"
+            type="submit"
+            [disabled]="orderForm.invalid || submitting()"
+          >{{ submitting() ? 'Placing...' : 'Place Order' }}</fx-button>
+        </div>
+      </form>
+    </fx-modal>
+  }
+</div>
