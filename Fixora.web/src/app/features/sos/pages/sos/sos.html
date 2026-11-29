@@ -1,0 +1,332 @@
+<section class="sos-page" aria-labelledby="sos-heading">
+  <header class="page-header">
+    <div>
+      <h1 id="sos-heading" class="page-title">Roadside SOS</h1>
+      <p class="page-subtitle">
+        Acknowledge incoming requests and track their status timeline.
+      </p>
+    </div>
+    <div class="live-state live-state--{{ realtime.connectionView().state }}" role="status">
+      <strong>{{ realtime.connectionView().label }}</strong>
+      <span>{{ realtime.connectionView().description }}</span>
+    </div>
+  </header>
+
+  @if (state.notice(); as notice) {
+    <fx-alert
+      [tone]="notice.tone"
+      [title]="notice.message"
+      [dismissible]="state.unknownOutcome() === null"
+      (dismissed)="state.dismissNotice()"
+    />
+  }
+
+  @if (state.unknownOutcome(); as unknown) {
+    <div class="unknown-outcome" role="alert" data-testid="unknown-outcome">
+      <p>
+        The result of the last action on this request is not confirmed. New actions are
+        paused until the server record is checked.
+      </p>
+      <div class="row-actions">
+        <fx-button
+          variant="primary"
+          size="sm"
+          [loading]="unknown.checking"
+          loadingText="Checking..."
+          (pressed)="state.checkUnknownOutcome()"
+        >Check server record</fx-button>
+        <fx-button
+          variant="outline"
+          size="sm"
+          [disabled]="unknown.checking"
+          (pressed)="state.dismissUnknownOutcome()"
+        >I will verify it elsewhere</fx-button>
+      </div>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="view-tabs" role="group" aria-label="SOS list view">
+      <button
+        type="button"
+        class="view-tab"
+        [class.view-tab--active]="state.view() === 'open'"
+        [attr.aria-pressed]="state.view() === 'open'"
+        (click)="setView('open')"
+      >Open requests</button>
+      <button
+        type="button"
+        class="view-tab"
+        [class.view-tab--active]="state.view() === 'recent'"
+        [attr.aria-pressed]="state.view() === 'recent'"
+        (click)="setView('recent')"
+      >Recent requests</button>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Search loaded requests</span>
+      <input
+        type="search"
+        autocomplete="off"
+        placeholder="Customer, vehicle, category..."
+        [value]="state.search()"
+        (input)="onSearch($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Status</span>
+      <select [value]="state.statusFilter()" (change)="onStatusFilter($event)">
+        <option value="all">All statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ statusLabels[status] }}</option>
+        }
+      </select>
+    </label>
+
+    <fx-button
+      variant="outline"
+      [loading]="state.refreshing()"
+      loadingText="Refreshing..."
+      [disabled]="state.loading()"
+      (pressed)="state.refresh()"
+    >Refresh</fx-button>
+  </div>
+
+  @if (state.view() === 'recent') {
+    <p class="limit-note" data-testid="recent-limit">
+      Showing the most recent requests, limited to {{ listLimit }} by the server. Older
+      requests are not included.
+    </p>
+  }
+
+  @if (state.stale()) {
+    <fx-alert
+      tone="warning"
+      title="The latest refresh failed"
+      message="The list below may be out of date. Use Refresh to try again."
+    />
+  }
+
+  @if (state.loading() && !state.loaded()) {
+    <fx-loading-state message="Loading SOS requests..." />
+  } @else if (state.loadError() === 'restricted') {
+    <fx-error-state
+      title="Access restricted"
+      description="Your account is not permitted to view SOS requests."
+      [showRetry]="false"
+    />
+  } @else if (state.loadError() === 'failed') {
+    <fx-error-state
+      title="SOS requests could not be loaded"
+      description="The request failed or returned unexpected data."
+      (retryRequested)="state.load()"
+    />
+  } @else if (state.loaded() && state.requests().length === 0) {
+    <fx-empty-state
+      [title]="state.view() === 'open' ? 'No open SOS requests' : 'No SOS requests'"
+      description="There are no requests in the loaded list."
+    />
+  } @else if (state.loaded()) {
+    <div class="board">
+      <div class="request-list">
+        @if (state.filtered().length === 0) {
+          <fx-empty-state
+            title="No matching requests"
+            description="No loaded request matches the current search or status filter."
+            [compact]="true"
+          />
+        }
+        <ul class="request-items" aria-label="SOS requests">
+          @for (item of state.filtered(); track item.id) {
+            <li>
+              <button
+                type="button"
+                class="request-item"
+                [class.request-item--selected]="state.selectedId() === item.id"
+                [attr.aria-pressed]="state.selectedId() === item.id"
+                (click)="state.select(item.id)"
+              >
+                <span class="request-item-top">
+                  <strong>{{ item.customerName || 'Unnamed customer' }}</strong>
+                  <fx-status-badge [label]="statusLabels[item.status]" [tone]="tone(item.status)" size="sm" />
+                </span>
+                <span class="request-item-meta">
+                  {{ categoryLabel(item.category) }} · {{ formatTime(item.receivedAt) }}
+                </span>
+                @if (item.vehicleLabel) {
+                  <span class="request-item-meta">{{ item.vehicleLabel }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <aside class="request-detail" aria-live="polite" aria-label="SOS request details">
+        @if (state.selected(); as item) {
+          <h2 class="detail-title">{{ categoryLabel(item.category) }}</h2>
+          <p class="detail-status">
+            <fx-status-badge [label]="statusLabels[item.status]" [tone]="tone(item.status)" />
+          </p>
+
+          <dl class="detail-grid">
+            <dt>Customer</dt>
+            <dd>{{ item.customerName || 'Not provided' }}</dd>
+            <dt>Phone</dt>
+            <dd>{{ item.customerPhone || 'Not provided' }}</dd>
+            <dt>Vehicle</dt>
+            <dd>{{ item.vehicleLabel || 'Not provided' }}</dd>
+            <dt>Received</dt>
+            <dd>{{ formatTime(item.receivedAt) }}</dd>
+            <dt>Location</dt>
+            <dd>
+              @if (coordinates(item.lat, item.lng); as position) {
+                {{ position }} <span class="muted">(latitude, longitude)</span>
+              } @else {
+                Location not available for this record.
+              }
+            </dd>
+            <dt>Assigned mechanic</dt>
+            <dd>
+              @if (item.assignedMechanicId) {
+                Assigned (ID {{ item.assignedMechanicId }})
+              } @else {
+                Nobody assigned
+              }
+            </dd>
+            @if (item.note) {
+              <dt>Customer note</dt>
+              <dd>{{ item.note }}</dd>
+            }
+            @if (item.driveSenseContext) {
+              <dt>DriveSense</dt>
+              <dd>{{ item.driveSenseContext }}</dd>
+            }
+          </dl>
+
+          <h3 class="section-title">Status timeline</h3>
+          @if (item.history.length === 0) {
+            <p class="muted">No status history was returned.</p>
+          } @else {
+            <ol class="timeline" aria-label="Status history">
+              @for (entry of item.history; track $index) {
+                <li class="timeline-entry">
+                  <span class="timeline-status">{{ statusLabels[entry.status] }}</span>
+                  <span class="timeline-meta">{{ entry.actorRole }} · {{ formatTime(entry.at) }}</span>
+                  @if (entry.note) {
+                    <span class="timeline-note">{{ entry.note }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+
+          <h3 class="section-title">Actions</h3>
+          @if (isTerminal(item.status)) {
+            <p class="muted" data-testid="read-only">
+              This request is {{ statusLabels[item.status] }} and is read-only.
+            </p>
+          } @else {
+            <div class="row-actions">
+              @if (canAcknowledge(item.status)) {
+                <fx-button
+                  variant="primary"
+                  [disabled]="actionBlocked()"
+                  (pressed)="openAction('acknowledge', item)"
+                >Acknowledge</fx-button>
+              }
+              @if (canDispatch(item.status)) {
+                <fx-button
+                  variant="secondary"
+                  [disabled]="actionBlocked()"
+                  (pressed)="openAction('dispatch', item)"
+                >Assign &amp; dispatch</fx-button>
+              }
+              @for (target of targetsFor(item.status); track target) {
+                <fx-button
+                  [variant]="target === 'Cancelled' ? 'danger' : 'outline'"
+                  [disabled]="actionBlocked()"
+                  (pressed)="openAction('status', item, target)"
+                >Mark {{ statusLabels[target] }}</fx-button>
+              }
+            </div>
+            @if (busy()) {
+              <p class="muted" role="status">Waiting for the server...</p>
+            }
+            @if (canDispatch(item.status) && state.dispatchRestricted) {
+              <p class="restricted-note" data-testid="dispatch-restricted">{{ state.dispatchBlocker }}</p>
+            }
+          }
+        } @else {
+          <p class="muted">Select a request to see its details and timeline.</p>
+        }
+      </aside>
+    </div>
+  }
+
+  @if (pendingAction(); as action) {
+    <fx-modal
+      dialogId="sos-action-dialog"
+      [title]="actionTitle()"
+      [open]="true"
+      [busy]="busy()"
+      (closeRequested)="closeAction()"
+    >
+      @if (actionItem(); as item) {
+        <p>
+          {{ categoryLabel(item.category) }} request from
+          <strong>{{ item.customerName || 'an unnamed customer' }}</strong>
+          (currently {{ statusLabels[item.status] }}).
+        </p>
+      }
+
+      @if (action.kind === 'dispatch') {
+        @if (state.dispatchRestricted) {
+          <p class="restricted-note">{{ state.dispatchBlocker }}</p>
+        }
+        <label class="field">
+          <span class="field-label">Mechanic</span>
+          @if (state.rosterLoading()) {
+            <span class="muted">Loading mechanics...</span>
+          } @else if (state.rosterError()) {
+            <span class="field-error">{{ state.rosterError() }}</span>
+          } @else {
+            <select [value]="mechanicId()" (change)="onMechanic($event)">
+              <option value="">Select a mechanic</option>
+              @for (mechanic of state.roster(); track mechanic.id) {
+                <option [value]="mechanic.id">
+                  {{ mechanic.name }} ({{ mechanic.employeeCode }}) —
+                  {{ mechanic.onDuty ? 'on duty' : 'off duty' }}, {{ mechanic.activeJobs }} active jobs
+                </option>
+              }
+            </select>
+          }
+        </label>
+      } @else {
+        <p class="muted">
+          This sends one request to the server. It cannot be undone from here, and the customer
+          may be notified.
+        </p>
+      }
+
+      <label class="field">
+        <span class="field-label">Note (optional)</span>
+        <textarea rows="3" [value]="noteText()" (input)="onNote($event)"></textarea>
+      </label>
+
+      <div modal-footer class="row-actions">
+        <fx-button variant="outline" [disabled]="busy()" (pressed)="closeAction()">Cancel</fx-button>
+        <fx-button
+          [variant]="action.target === 'Cancelled' ? 'danger' : 'primary'"
+          [loading]="busy()"
+          [disabled]="
+            actionBlocked() ||
+            (action.kind === 'dispatch' && (state.dispatchRestricted || !selectedMechanicEligible()))
+          "
+          (pressed)="confirmAction()"
+        >{{ action.kind === 'dispatch' ? 'Dispatch' : 'Confirm' }}</fx-button>
+      </div>
+    </fx-modal>
+  }
+</section>

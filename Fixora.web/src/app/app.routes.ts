@@ -103,6 +103,12 @@ export const routes: Routes = [
           import('./features/drivesense/drivesense.routes')
             .then((m) => m.DRIVESENSE_ROUTES),
       },
+      {
+        path: 'sos',
+        loadChildren: () =>
+          import('./features/sos/sos.routes')
+            .then((m) => m.SOS_ROUTES),
+      },
     ],
   },
   {
