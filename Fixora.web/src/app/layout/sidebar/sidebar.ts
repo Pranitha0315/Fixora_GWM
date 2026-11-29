@@ -28,5 +28,6 @@ export class Sidebar {
     { label: 'Billing', route: '/billing', icon: '09' },
     { label: 'Reports', route: '/reports', icon: '10' },
     { label: 'Notifications', route: '/notifications', icon: '11' },
+    { label: 'DriveSense', route: '/drivesense', icon: '12' },
   ];
 }

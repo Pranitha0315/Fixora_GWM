@@ -137,8 +137,9 @@ describe('JOB_CARDS_ROUTES actual wiring (K13-A04-R4 / K14 / K15)', () => {
     const workspacePaths = shell?.children
       ?.filter(route => route.path !== '')
       .map(route => route.path);
-    expect(workspacePaths).toHaveLength(11);
+    expect(workspacePaths).toHaveLength(12);
     expect(workspacePaths).toContain('job-cards');
+    expect(workspacePaths).toContain('drivesense');
     expect(workspacePaths).not.toContain('fixproof-review');
 
     const jobCardsRoute = shell?.children?.find(

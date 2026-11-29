@@ -65,6 +65,7 @@ describe('Application Route Security', () => {
     'billing',
     'reports',
     'notifications',
+    'drivesense',
   ];
 
   const testRoutes: Routes = [
@@ -135,7 +136,7 @@ describe('Application Route Security', () => {
     ]);
   });
 
-  it('should configure all eleven workspace routes', () => {
+  it('should configure all twelve workspace routes', () => {
     const configuredPaths = shell.children
       ?.filter((route) => route.path !== '')
       .map((route) => route.path);
@@ -144,7 +145,7 @@ describe('Application Route Security', () => {
       expect.arrayContaining(menuPaths),
     );
 
-    expect(configuredPaths).toHaveLength(11);
+    expect(configuredPaths).toHaveLength(12);
   });
 
   it('should keep the adaptive queue route separate from job cards', () => {
