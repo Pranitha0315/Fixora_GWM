@@ -1,1 +1,166 @@
-<p>billing works!</p>
+<section class="billing-page" aria-labelledby="billing-heading">
+  <header class="page-header">
+    <h1 id="billing-heading" class="page-title">Billing</h1>
+    <p class="page-subtitle">Invoices and outstanding (unpaid) balances.</p>
+  </header>
+
+  @if (state.notice(); as notice) {
+    <fx-alert
+      [tone]="notice.tone"
+      [title]="notice.message"
+      [dismissible]="state.unknownPayment() === null"
+      (dismissed)="state.dismissNotice()"
+    />
+  }
+
+  @if (state.unknownPayment(); as unknown) {
+    <div class="unknown-outcome" role="alert" data-testid="unknown-payment">
+      <p>The result of the last payment is not confirmed. Further payments are paused until the server record is checked.</p>
+      <div class="row-actions">
+        <fx-button variant="primary" size="sm" [loading]="unknown.checking" loadingText="Checking..." (pressed)="state.checkUnknownPayment()">Check server record</fx-button>
+        <fx-button variant="outline" size="sm" [disabled]="unknown.checking" (pressed)="state.dismissUnknownPayment()">I will verify it elsewhere</fx-button>
+      </div>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="view-tabs" role="group" aria-label="Invoice filter">
+      <button type="button" class="view-tab" [class.view-tab--active]="state.filter() === 'all'" [attr.aria-pressed]="state.filter() === 'all'" (click)="setFilter('all')">All invoices</button>
+      <button type="button" class="view-tab" [class.view-tab--active]="state.filter() === 'Unpaid'" [attr.aria-pressed]="state.filter() === 'Unpaid'" (click)="setFilter('Unpaid')">Outstanding</button>
+      <button type="button" class="view-tab" [class.view-tab--active]="state.filter() === 'Paid'" [attr.aria-pressed]="state.filter() === 'Paid'" (click)="setFilter('Paid')">Paid</button>
+    </div>
+    <label class="field">
+      <span class="field-label">Search loaded invoices</span>
+      <input type="search" autocomplete="off" placeholder="Invoice number, status..." [value]="state.search()" (input)="onSearch($event)" />
+    </label>
+    <fx-button variant="outline" [loading]="state.loading() && state.loaded()" loadingText="Refreshing..." [disabled]="state.loading()" (pressed)="state.load()">Refresh</fx-button>
+  </div>
+
+  @if (state.loaded()) {
+    <div class="summary" data-testid="summary">
+      <div class="summary-card">
+        <span class="summary-label">Outstanding invoices (loaded)</span>
+        <strong>{{ state.outstanding().length }}</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Outstanding amount (loaded)</span>
+        <strong>{{ money(state.outstandingTotal()) }}</strong>
+      </div>
+    </div>
+    @if (state.possiblyTruncated()) {
+      <p class="limit-note" data-testid="truncated">
+        The server returns at most 200 invoices, newest first. Totals above cover only the loaded invoices and may be incomplete.
+      </p>
+    }
+  }
+
+  @if (state.loading() && !state.loaded()) {
+    <fx-loading-state message="Loading invoices..." />
+  } @else if (state.loadError() === 'restricted') {
+    <fx-error-state title="Access restricted" description="Your account is not permitted to view invoices." [showRetry]="false" />
+  } @else if (state.loadError() === 'failed') {
+    <fx-error-state title="Invoices could not be loaded" description="The request failed or returned unexpected data." (retryRequested)="state.load()" />
+  } @else if (state.loaded() && state.invoices().length === 0) {
+    <fx-empty-state title="No invoices" description="The server returned no invoices for this view." />
+  } @else if (state.loaded()) {
+    <div class="board">
+      <ul class="invoice-items" aria-label="Invoices">
+        @for (invoice of state.visible(); track invoice.id) {
+          <li>
+            <button type="button" class="invoice-item" [class.invoice-item--selected]="state.selectedId() === invoice.id" [attr.aria-pressed]="state.selectedId() === invoice.id" (click)="state.select(invoice.id)">
+              <span class="invoice-item-top">
+                <strong>{{ invoice.number }}</strong>
+                <fx-status-badge [label]="invoice.status" [tone]="invoice.status === 'Paid' ? 'success' : 'warning'" size="sm" />
+              </span>
+              <span class="invoice-item-meta">{{ money(invoice.total) }} · {{ time(invoice.issuedAt) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="muted">No loaded invoice matches the search.</li>
+        }
+      </ul>
+
+      <aside class="invoice-detail" aria-live="polite" aria-label="Invoice details">
+        @if (state.selected(); as invoice) {
+          <h2 class="detail-title">{{ invoice.number }}</h2>
+          <dl class="detail-grid">
+            <dt>Status</dt><dd>{{ invoice.status }}</dd>
+            <dt>Issued</dt><dd>{{ time(invoice.issuedAt) }}</dd>
+            <dt>Job reference</dt><dd>{{ invoice.jobCardId }}</dd>
+            <dt>Customer ID</dt><dd>{{ invoice.customerId }}</dd>
+            <dt>Subtotal</dt><dd>{{ money(invoice.subtotal) }}</dd>
+            <dt>Loyalty discount</dt><dd>{{ money(invoice.loyaltyDiscount) }}</dd>
+            <dt>Tax</dt><dd>{{ money(invoice.tax) }}</dd>
+            <dt>Total</dt><dd><strong>{{ money(invoice.total) }}</strong></dd>
+            <dt>Outstanding balance</dt>
+            <dd>{{ invoice.status === 'Unpaid' ? money(invoice.total) : money(0) }}</dd>
+            <dt>Payment</dt>
+            <dd>
+              @if (invoice.status === 'Paid') {
+                {{ invoice.paymentMethod ?? 'Method not recorded' }} · {{ time(invoice.paidAt) }}
+              } @else {
+                No payment recorded
+              }
+            </dd>
+          </dl>
+          <p class="muted">Customer name, vehicle, and payment amounts and references are not provided by the invoice API.</p>
+
+          <h3 class="section-title">Line items</h3>
+          @if (invoice.lines.length === 0) {
+            <p class="muted">This invoice has no line items.</p>
+          } @else {
+            <table class="lines">
+              <caption class="visually-hidden">Invoice line items</caption>
+              <thead><tr><th scope="col">Description</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Amount</th></tr></thead>
+              <tbody>
+                @for (line of invoice.lines; track $index) {
+                  <tr><td>{{ line.description }}</td><td>{{ line.qty }}</td><td>{{ money(line.unitPrice) }}</td><td>{{ money(line.amount) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          <h3 class="section-title">Record payment</h3>
+          @if (invoice.status === 'Paid') {
+            <p class="muted" data-testid="settled">This invoice is settled and read-only.</p>
+          } @else {
+            <fx-button variant="primary" [disabled]="busy() || state.unknownPayment() !== null" (pressed)="openPayment()">Record cash / bank payment</fx-button>
+            @if (state.paymentRestricted) {
+              <p class="restricted-note" data-testid="payment-restricted">{{ state.paymentBlocker }}</p>
+            }
+          }
+        } @else {
+          <p class="muted">Select an invoice to see its details.</p>
+        }
+      </aside>
+    </div>
+  }
+
+  @if (paymentOpen()) {
+    <fx-modal dialogId="billing-payment-dialog" title="Record payment" [open]="true" [busy]="busy()" (closeRequested)="closePayment()">
+      @if (state.selected(); as invoice) {
+        <p>Invoice <strong>{{ invoice.number }}</strong> — full total <strong>{{ money(invoice.total) }}</strong>. The backend records the full invoice total; no amount is entered.</p>
+      }
+      @if (state.paymentRestricted) {
+        <p class="restricted-note">{{ state.paymentBlocker }}</p>
+      }
+      <label class="field">
+        <span class="field-label">Payment method</span>
+        <select [value]="method()" (change)="onMethod($event)">
+          <option value="">Select a method</option>
+          @for (m of methods; track m) {
+            <option [value]="m">{{ methodLabels[m] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Reference (optional)</span>
+        <input type="text" autocomplete="off" [value]="reference()" (input)="onReference($event)" />
+      </label>
+      <div modal-footer class="row-actions">
+        <fx-button variant="outline" [disabled]="busy()" (pressed)="closePayment()">Cancel</fx-button>
+        <fx-button variant="primary" [loading]="busy()" [disabled]="!canSubmit()" (pressed)="submitPayment()">Record payment</fx-button>
+      </div>
+    </fx-modal>
+  }
+</section>
