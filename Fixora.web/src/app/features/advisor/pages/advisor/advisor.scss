@@ -1,0 +1,12 @@
+.advisor-page { padding: 1.5rem; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+.page-header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; }
+.page-title { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.25rem; }
+.page-subtitle, .muted { font-size: 0.875rem; color: var(--fx-text-secondary, #6b7280); margin: 0; }
+.demo-links { display: flex; gap: 1rem; font-size: 0.875rem; }
+.briefing { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.summary { margin: 0; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.insights { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
+.section-title { font-size: 1.0625rem; margin: 0 0 0.5rem; }
+.outcome-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; overflow-wrap: anywhere; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.unknown { padding: 0.75rem 1rem; border: 1px solid var(--fx-warning, #f59e0b); background: var(--fx-warning-surface, #fffbeb); border-radius: 0.5rem; p { margin: 0 0 0.5rem; } }

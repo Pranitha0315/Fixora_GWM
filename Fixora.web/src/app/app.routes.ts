@@ -109,6 +109,12 @@ export const routes: Routes = [
           import('./features/sos/sos.routes')
             .then((m) => m.SOS_ROUTES),
       },
+      {
+        path: 'advisor',
+        loadChildren: () =>
+          import('./features/advisor/advisor.routes')
+            .then((m) => m.ADVISOR_ROUTES),
+      },
     ],
   },
   {

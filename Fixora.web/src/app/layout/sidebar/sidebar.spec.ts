@@ -15,7 +15,7 @@ describe('Sidebar', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render all 13 navigation links', () => {
+  it('should render all 14 navigation links', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -23,7 +23,7 @@ describe('Sidebar', () => {
 
     expect(
       element.querySelectorAll('.navigation-link').length
-    ).toBe(13);
+    ).toBe(14);
   });
 
   it('should list Adaptive Queue directly after Job Cards', () => {
@@ -64,7 +64,7 @@ describe('Sidebar', () => {
 
     expect(icons).toEqual([
       '01', '02', '03', '04', '05', '06',
-      '07', '08', '09', '10', '11', '12', '13',
+      '07', '08', '09', '10', '11', '12', '13', '14',
     ]);
   });
 
