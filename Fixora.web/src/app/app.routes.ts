@@ -97,6 +97,12 @@ export const routes: Routes = [
           import('./features/notifications/notifications.routes')
             .then((m) => m.NOTIFICATIONS_ROUTES),
       },
+      {
+        path: 'drivesense',
+        loadChildren: () =>
+          import('./features/drivesense/drivesense.routes')
+            .then((m) => m.DRIVESENSE_ROUTES),
+      },
     ],
   },
   {
