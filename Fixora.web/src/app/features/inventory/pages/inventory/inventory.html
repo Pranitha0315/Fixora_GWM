@@ -1,1 +1,119 @@
-<p>inventory works!</p>
+<div class="inventory-page">
+  <header class="page-header">
+    <h1 class="page-title">Inventory Overview</h1>
+    <p class="page-subtitle">
+      Stock levels, low-stock alerts and inventory value
+    </p>
+  </header>
+
+  <!-- Summary cards -->
+  <div class="summary-cards">
+    <div class="summary-card">
+      <span class="summary-label">Total Parts</span>
+      <span class="summary-value">{{ parts().length }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Total Quantity</span>
+      <span class="summary-value">{{ totalQuantity() }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Total Stock Value</span>
+      <span class="summary-value">Rs {{ totalValue() | number:'1.0-0' }}</span>
+    </div>
+    <div class="summary-card" [class.summary-card--warning]="lowStockCount() > 0">
+      <span class="summary-label">Low Stock Alerts</span>
+      <span class="summary-value">{{ lowStockCount() }}</span>
+    </div>
+  </div>
+
+  <!-- Low stock alert banner -->
+  @if (lowStockCount() > 0 && !loading()) {
+    <div class="alert-banner" role="alert">
+      <strong>⚠ Low Stock Alert:</strong>
+      {{ lowStockCount() }} part(s) are at or below reorder level.
+      @for (part of lowStockParts(); track part.id) {
+        <span class="alert-part">{{ part.name }} ({{ part.quantity }} left)</span>
+      }
+    </div>
+  }
+
+  <!-- View toggle -->
+  <div class="toolbar">
+    <div class="view-toggle" role="tablist" aria-label="Inventory views">
+      <button
+        class="toggle-button"
+        role="tab"
+        [attr.aria-selected]="activeView() === 'all'"
+        [class.toggle-button--active]="activeView() === 'all'"
+        (click)="switchView('all')"
+      >
+        All Parts
+      </button>
+      <button
+        class="toggle-button"
+        role="tab"
+        [attr.aria-selected]="activeView() === 'low-stock'"
+        [class.toggle-button--active]="activeView() === 'low-stock'"
+        (click)="switchView('low-stock')"
+      >
+        Low Stock Only ({{ lowStockCount() }})
+      </button>
+    </div>
+
+    <fx-button
+
+      tone="neutral"
+      [disabled]="loading()"
+      (pressed)="loadParts()"
+    >Refresh</fx-button>
+  </div>
+
+  @if (loading()) {
+    <fx-loading-state message="Loading inventory..." />
+  } @else if (error()) {
+    <fx-error-state
+      [description]="error()!"
+      retryLabel="Retry"
+      (retry)="loadParts()"
+    />
+  } @else if (displayParts().length === 0) {
+    <fx-empty-state
+      [title]="activeView() === 'low-stock' ? 'No low-stock parts' : 'No inventory'"
+      [description]="activeView() === 'low-stock'
+        ? 'All parts are above their reorder levels.'
+        : 'No spare parts have been added yet. Use Spare Parts to add parts.'"
+    />
+  } @else {
+    <fx-data-table
+      [columns]="columns"
+      [rows]="displayParts()"
+      [rowKey]="rowKey"
+      [loading]="loading()"
+      tableLabel="Inventory"
+      searchPlaceholder="Search inventory..."
+      emptyTitle="No matching parts"
+      emptyMessage="No parts match your search criteria."
+    />
+  }
+
+  <!-- Backend dependency notes -->
+  <footer class="inventory-footer">
+    <details class="dependency-note">
+      <summary>Backend Dependencies</summary>
+      <ul>
+        <li>
+          <strong>Stock Movements:</strong> No dedicated GET endpoint for stock movement history.
+          Movements are created server-side during stock adjustments, order deliveries and approval releases.
+        </li>
+        <li>
+          <strong>Supplier Management:</strong> No Supplier entity in the backend.
+          Purchase orders use a "Dealer" string field instead of a supplier reference.
+        </li>
+        <li>
+          <strong>Parts Usage:</strong> Parts consumption occurs via approval release (ConsumeForJobAsync)
+          and is not exposed as a separate endpoint.
+        </li>
+      </ul>
+    </details>
+  </footer>
+</div>
