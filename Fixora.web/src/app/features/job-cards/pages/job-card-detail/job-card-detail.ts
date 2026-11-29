@@ -16,6 +16,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
 import { LoadingState } from '../../../../shared/components/loading-state/loading-state';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
+import { ApprovalStatusPanel } from '../../../fixproof-review/components/approval-status-panel/approval-status-panel';
 import type { StatusBadgeTone } from '../../../../shared/components/status-badge/status-badge';
 
 import type {
@@ -144,6 +145,7 @@ const CHANGE_REQUEST_STATUS_TONES: Readonly<Record<string, StatusBadgeTone>> = {
     ErrorState,
     LoadingState,
     StatusBadge,
+    ApprovalStatusPanel,
   ],
   templateUrl: './job-card-detail.html',
   styleUrl: './job-card-detail.scss',

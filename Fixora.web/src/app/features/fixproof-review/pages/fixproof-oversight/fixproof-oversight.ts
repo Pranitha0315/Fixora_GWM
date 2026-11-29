@@ -30,6 +30,7 @@ import { WorkshopRealtimeCoordinatorService } from '../../../job-cards/services/
 
 import { FixProofWorkflowActions } from '../../components/fixproof-workflow-actions/fixproof-workflow-actions';
 import { ProposalCostEditor } from '../../components/proposal-cost-editor/proposal-cost-editor';
+import { ApprovalStatusPanel } from '../../components/approval-status-panel/approval-status-panel';
 
 import {
   FIXPROOF_CHANGE_REQUESTS_LIST_LIMIT,
@@ -155,6 +156,7 @@ const REALTIME_TONES: Readonly<
     StatusBadge,
     ProposalCostEditor,
     FixProofWorkflowActions,
+    ApprovalStatusPanel,
   ],
   templateUrl: './fixproof-oversight.html',
   styleUrl: './fixproof-oversight.scss',

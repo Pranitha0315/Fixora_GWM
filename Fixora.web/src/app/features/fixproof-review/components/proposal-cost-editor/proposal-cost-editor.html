@@ -159,6 +159,9 @@
                     }
                   </div>
                 }
+                @if (resubmissionWarning(); as warning) {
+                  <app-resubmission-warning [warning]="warning" />
+                }
               }
 
               <div class="pce-form-actions">

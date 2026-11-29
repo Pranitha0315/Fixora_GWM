@@ -14,6 +14,12 @@ import { ConfirmationDialog } from '../../../../shared/components/confirmation-d
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import type { StatusBadgeTone } from '../../../../shared/components/status-badge/status-badge';
 
+import { ResubmissionWarning } from '../resubmission-warning/resubmission-warning';
+import {
+  buildResubmissionWarning,
+  type ResubmissionWarningView,
+} from '../../utils/resubmission-warning.util';
+
 import type {
   FixProofRevisionImpactResult,
   RepairItemDto,
@@ -78,7 +84,13 @@ const TRIGGER_LABELS: Readonly<Record<RevisionImpactTrigger, string>> = {
 @Component({
   selector: 'app-proposal-cost-editor',
   standalone: true,
-  imports: [Alert, Button, ConfirmationDialog, StatusBadge],
+  imports: [
+    Alert,
+    Button,
+    ConfirmationDialog,
+    StatusBadge,
+    ResubmissionWarning,
+  ],
   templateUrl: './proposal-cost-editor.html',
   styleUrl: './proposal-cost-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -196,6 +208,31 @@ export class ProposalCostEditor {
       proposedQty: this.qtyDraft(),
     });
   });
+
+  readonly resubmissionWarning = computed<ResubmissionWarningView | null>(
+    () => {
+      const impact = this.revisionImpact();
+      const item = this.activeItem();
+      const prop = this.proposal();
+
+      if (!impact || !item || !prop) {
+        return null;
+      }
+
+      return buildResubmissionWarning({
+        proposalStatus: prop.status,
+        jobNumber: prop.jobNumber,
+        itemTitle: item.title,
+        itemStatus: item.status,
+        itemVersion: item.version,
+        currentUnitPrice: item.unitPrice,
+        currentQty: item.qty,
+        proposedUnitPrice: this.unitPriceDraft(),
+        proposedQty: this.qtyDraft(),
+        jobStatus: this.state.detail()?.job.status ?? null,
+      });
+    },
+  );
 
   readonly canSubmitEdit = computed(() => {
     const item = this.activeItem();
