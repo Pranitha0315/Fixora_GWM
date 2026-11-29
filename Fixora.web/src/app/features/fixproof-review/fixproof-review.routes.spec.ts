@@ -188,7 +188,7 @@ describe('FIXPROOF_REVIEW_ROUTES integration (K14)', () => {
     const workspacePaths = shell?.children
       ?.filter(route => route.path !== '')
       .map(route => route.path);
-    expect(workspacePaths).toHaveLength(13);
+    expect(workspacePaths).toHaveLength(14);
     expect(workspacePaths).toContain('drivesense');
     expect(workspacePaths).not.toContain('fixproof');
     expect(workspacePaths).not.toContain('fixproof-review');
