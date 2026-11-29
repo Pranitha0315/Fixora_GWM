@@ -1,1 +1,76 @@
-<p>reports works!</p>
+<section class="reports-page" aria-labelledby="reports-heading">
+  <header class="page-header">
+    <div>
+      <h1 id="reports-heading" class="page-title">Reports</h1>
+      <p class="page-subtitle">Workshop metrics as calculated by the server.</p>
+    </div>
+    <fx-button variant="outline" [loading]="state.loading() && state.metrics() !== null" loadingText="Refreshing..." [disabled]="state.loading()" (pressed)="state.load()">Refresh</fx-button>
+  </header>
+
+  <div class="unavailable" data-testid="date-filter-unavailable">
+    <strong>Date filters unavailable.</strong>
+    The reporting API accepts no date range; its windows are fixed by the server (last 7 days vs the previous 4 weeks, appointments over the last 4 weeks).
+  </div>
+
+  @if (state.loading() && state.metrics() === null) {
+    <fx-loading-state message="Loading report metrics..." />
+  } @else if (state.error() === 'restricted') {
+    <fx-error-state title="Access restricted" description="Your account is not permitted to view reports." [showRetry]="false" />
+  } @else if (state.error() === 'failed') {
+    <fx-error-state title="Report metrics could not be loaded" description="The request failed or returned unexpected data." (retryRequested)="state.load()" />
+  } @else if (state.metrics(); as m) {
+    <p class="muted">Week starting {{ m.weekStart }} (UTC).</p>
+
+    <div class="cards" data-testid="metrics">
+      <div class="card"><span class="label">Revenue, last 7 days</span><strong>{{ money(m.revenueThisWeek) }}</strong></div>
+      <div class="card"><span class="label">Revenue, 4-week average</span><strong>{{ money(m.revenueFourWeekAvg) }}</strong></div>
+      <div class="card"><span class="label">Average job value</span><strong>{{ money(m.averageJobValue) }}</strong></div>
+      <div class="card"><span class="label">Unpaid invoices</span><strong>{{ m.unpaidInvoices }}</strong></div>
+      <div class="card"><span class="label">Unpaid amount</span><strong>{{ money(m.unpaidAmount) }}</strong></div>
+      <div class="card"><span class="label">Longest unpaid (days)</span><strong>{{ m.maxUnpaidDays }}</strong></div>
+      <div class="card"><span class="label">Appointments, last 4 weeks</span><strong>{{ m.appointmentsLast4Weeks }}</strong></div>
+      <div class="card"><span class="label">No-shows, last 4 weeks</span><strong>{{ m.noShowsLast4Weeks }}</strong></div>
+      <div class="card"><span class="label">Garage comeback rate</span><strong>{{ m.garageComebackRate }}</strong></div>
+      <div class="card"><span class="label">Churn-risk customers</span><strong>{{ m.churnRiskCustomers }}</strong></div>
+    </div>
+
+    <h2 class="section-title">Idle slot utilisation</h2>
+    @if (m.slots.length === 0) {
+      <p class="muted">No slot data returned.</p>
+    } @else {
+      <table class="grid">
+        <caption class="visually-hidden">Idle slot utilisation</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Window</th><th scope="col">Idle %</th><th scope="col">Idle hours</th><th scope="col">Sample days</th></tr></thead>
+        <tbody>@for (s of m.slots; track $index) {<tr><td>{{ s.day }}</td><td>{{ s.window }}</td><td>{{ s.idlePct }}</td><td>{{ s.idleHours }}</td><td>{{ s.sampleDays }}</td></tr>}</tbody>
+      </table>
+    }
+
+    <h2 class="section-title">Comebacks by mechanic</h2>
+    @if (m.comebacks.length === 0) {
+      <p class="muted">No comebacks returned.</p>
+    } @else {
+      <table class="grid">
+        <caption class="visually-hidden">Comebacks by mechanic</caption>
+        <thead><tr><th scope="col">Mechanic</th><th scope="col">Comebacks</th><th scope="col">Jobs</th><th scope="col">Services</th></tr></thead>
+        <tbody>@for (c of m.comebacks; track c.mechanicId) {<tr><td>{{ c.name }}</td><td>{{ c.comebacks }}</td><td>{{ c.jobs }}</td><td>{{ c.services.join(', ') }}</td></tr>}</tbody>
+      </table>
+    }
+
+    <h2 class="section-title">Stock risk</h2>
+    @if (m.stock.length === 0) {
+      <p class="muted">No stock risks returned.</p>
+    } @else {
+      <table class="grid">
+        <caption class="visually-hidden">Stock risk</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Days left</th><th scope="col">Jobs last month</th><th scope="col">Unit cost</th></tr></thead>
+        <tbody>@for (s of m.stock; track s.partId) {<tr><td>{{ s.name }}</td><td>{{ s.quantity }}</td><td>{{ s.daysLeft }}</td><td>{{ s.jobsLastMonth }}</td><td>{{ money(s.unitCost) }}</td></tr>}</tbody>
+      </table>
+    }
+  }
+
+  <h2 class="section-title">Loyalty and campaign analytics</h2>
+  <div class="unavailable" data-testid="analytics-unavailable">
+    <strong>Not available.</strong>
+    The backend has no manager endpoint for loyalty analytics or campaign results. Loyalty data is exposed only to customers for their own account, and campaigns can be created through the advisor but not listed. No figures are shown rather than estimating them.
+  </div>
+</section>
