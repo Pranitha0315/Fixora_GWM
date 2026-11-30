@@ -1,0 +1,9 @@
+<div class="ds-unavailable" role="status">
+  <fx-alert
+    tone="warning"
+    [announce]="false"
+    [title]="unavailable().title"
+    [message]="unavailable().summary"
+  />
+  <p class="ds-dependency">{{ unavailable().backendDependency }}</p>
+</div>

@@ -163,6 +163,23 @@ const REALTIME_TONES: Readonly<
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FixProofOversight implements OnInit {
+  /** Presentation-only tab; selecting a change request (e.g. from a deep link) shows its tab. */
+  readonly sectionTab = signal<'proposals' | 'requests'>('proposals');
+  private readonly followSelection = effect(() => {
+    const selected = this.state.selected();
+    if (selected) {
+      untracked(() => this.sectionTab.set(selected.kind === 'proposal' ? 'proposals' : 'requests'));
+    }
+  });
+
+  onSectionTabKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const next = this.sectionTab() === 'proposals' ? 'requests' : 'proposals';
+    this.sectionTab.set(next);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`#fp-tab-${next}`)?.focus();
+  }
+
   readonly state = inject(FixProofStateService);
   readonly mutation = inject(FixProofMutationStateService);
   readonly navigationProtection = inject(FixProofNavigationProtectionService);

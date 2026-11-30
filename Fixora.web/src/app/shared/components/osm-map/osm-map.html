@@ -1,0 +1,32 @@
+<div class="osm-wrap">
+  <div
+    #box
+    class="osm-map"
+    role="region"
+    [attr.aria-label]="ariaLabel()"
+    [style.height.px]="height()"
+    [hidden]="state() === 'unavailable'"
+  ></div>
+
+  @if (state() === 'loading') {
+    <p class="osm-note" role="status">Loading map...</p>
+  }
+  @if (state() === 'unavailable') {
+    <p class="osm-note osm-note--warn" role="status" data-testid="map-unavailable">
+      The map could not be loaded. Locations are listed in text below.
+    </p>
+  }
+  @if (tilesFailed()) {
+    <p class="osm-note osm-note--warn" role="status" data-testid="tiles-failed">
+      Map tiles could not be loaded (network or blocked). Marker positions are still listed in text.
+    </p>
+  }
+  @if (skipped() > 0) {
+    <p class="osm-note" data-testid="skipped">
+      {{ skipped() }} location(s) are not shown because their coordinates are invalid.
+    </p>
+  }
+  <p class="osm-privacy">
+    Map tiles are loaded from OpenStreetMap, which sees your IP address and the map area you view. No customer names, phone numbers or booking details are sent.
+  </p>
+</div>

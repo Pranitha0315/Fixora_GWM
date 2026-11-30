@@ -11,7 +11,7 @@
 .walk-in-content fieldset {
   min-width: 0;
   padding: 1rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--fx-color-border);
   border-radius: 0.5rem;
 }
 
@@ -26,7 +26,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 0.75rem;
-  border: 1px solid #9ca3af;
+  border: 1px solid var(--fx-color-text-muted);
   border-radius: 0.5rem;
   font: inherit;
   color: inherit;
@@ -39,7 +39,7 @@
 .walk-in-content input:focus-visible,
 .walk-in-content select:focus-visible,
 .walk-in-content textarea:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--fx-color-focus);
   outline-offset: 2px;
 }
 
@@ -48,7 +48,7 @@
 }
 
 .walk-in-error {
-  color: #b91c1c;
+  color: var(--fx-color-danger);
   overflow-wrap: anywhere;
 }
 
@@ -56,7 +56,7 @@
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid #15803d;
+  border: 1px solid var(--fx-color-success);
   border-radius: 0.5rem;
 }
 

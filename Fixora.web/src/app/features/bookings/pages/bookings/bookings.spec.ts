@@ -2488,6 +2488,24 @@ describe('Bookings', () => {
       .toBe('No manager note');
   });
 
+  it('BC-42b groups booking details and keeps the full identifier with a copy control', () => {
+    fixture.detectChanges();
+    component.selectedBooking.set({ ...BOOKING, id: 'x'.repeat(80), managerNote: 'Note' });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const titles = Array.from(root.querySelectorAll('.bd-title')).map((t) => t.textContent?.trim());
+    expect(titles).toEqual([
+      'Booking summary',
+      'Customer',
+      'Vehicle',
+      'Appointment and service',
+      'Mechanic and bay',
+      'Notes',
+    ]);
+    expect(root.querySelector('[data-testid="booking-id"]')?.textContent).toBe('x'.repeat(80));
+    expect(root.querySelector('.bd-copy')?.getAttribute('aria-label')).toBe('Copy booking ID');
+  });
+
   it('BC-43 keeps customer notes separate from manager notes', () => {
     fixture.detectChanges();
 

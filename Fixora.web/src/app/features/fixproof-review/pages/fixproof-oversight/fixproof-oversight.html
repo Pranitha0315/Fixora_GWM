@@ -271,10 +271,19 @@
     />
   </div>
 
-  <div class="fp-layout">
+  <div class="fp-tabs" role="tablist" aria-label="FixProof oversight sections" (keydown)="onSectionTabKey($event)">
+    <button type="button" role="tab" id="fp-tab-proposals" class="fp-tab" aria-controls="fp-panel-proposals" [attr.aria-selected]="sectionTab() === 'proposals'" [attr.tabindex]="sectionTab() === 'proposals' ? 0 : -1" (click)="sectionTab.set('proposals')">Repair Proposals</button>
+    <button type="button" role="tab" id="fp-tab-requests" class="fp-tab" aria-controls="fp-panel-requests" [attr.aria-selected]="sectionTab() === 'requests'" [attr.tabindex]="sectionTab() === 'requests' ? 0 : -1" (click)="sectionTab.set('requests')">Customer Change Requests</button>
+  </div>
+
+  <div class="fp-layout" [class.fp-layout--single]="!state.selected()">
     <div class="fp-main-column">
       <!-- Repair Proposals Oversight -->
       <fx-card
+        id="fp-panel-proposals"
+        role="tabpanel"
+        aria-labelledby="fp-tab-proposals"
+        [hidden]="sectionTab() !== 'proposals'"
         title="Repair proposals"
         subtitle="Filter by backend status or search loaded proposals"
         data-testid="proposals-section"
@@ -512,6 +521,10 @@
 
       <!-- Customer Change Requests Oversight -->
       <fx-card
+        id="fp-panel-requests"
+        role="tabpanel"
+        aria-labelledby="fp-tab-requests"
+        [hidden]="sectionTab() !== 'requests'"
         title="Customer change requests"
         subtitle="Track pending and historical customer change requests"
         data-testid="change-requests-section"
@@ -715,7 +728,7 @@
     </div>
 
     <!-- Linked Inspection & Authoritative Oversight Context Panel -->
-    <aside class="fp-detail-column" aria-label="Selected FixProof inspection context">
+    <aside class="fp-detail-column" aria-label="Selected FixProof inspection context" [hidden]="!state.selected()">
       <fx-card
         title="Oversight context"
         subtitle="Authoritative job detail &amp; linked FixProof findings"

@@ -1,1 +1,50 @@
-<p>mechanics works!</p>
+<section class="mechanics-page" aria-labelledby="mechanics-heading">
+  <header class="page-header">
+    <div>
+      <h1 id="mechanics-heading">Mechanics</h1>
+      <p class="page-subtitle">Active workshop mechanics, as reported by the server.</p>
+    </div>
+    <fx-button variant="outline" [disabled]="loading()" (pressed)="load()">Refresh</fx-button>
+  </header>
+
+  @if (loading() && !loaded()) {
+    <fx-loading-state message="Loading mechanics..." />
+  } @else if (error() === 'restricted') {
+    <fx-error-state title="Access restricted" description="Your account is not permitted to view the mechanic roster." [showRetry]="false" />
+  } @else if (error() === 'failed') {
+    <fx-error-state title="Mechanics could not be loaded" description="The request failed or returned unexpected data." (retryRequested)="load()" />
+  } @else if (loaded() && mechanics().length === 0) {
+    <fx-empty-state title="No active mechanics" description="The server returned no active mechanics." />
+  } @else if (loaded()) {
+    <div class="table-wrap">
+      <table class="roster">
+        <caption class="visually-hidden">Active mechanics</caption>
+        <thead>
+          <tr>
+            <th scope="col">Mechanic</th>
+            <th scope="col">Employee code</th>
+            <th scope="col">Duty status</th>
+            <th scope="col" class="numeric">Active jobs</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (mechanic of mechanics(); track mechanic.id) {
+            <tr>
+              <th scope="row">{{ mechanic.name }}</th>
+              <td>{{ mechanic.employeeCode }}</td>
+              <td>
+                <fx-status-badge [label]="mechanic.onDuty ? 'On duty' : 'Off duty'" [tone]="mechanic.onDuty ? 'success' : 'neutral'" size="sm" />
+              </td>
+              <td class="numeric">{{ mechanic.activeJobs }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <p class="note">
+    This is a read-only roster. Adding, editing or removing mechanics, performance metrics and availability
+    scheduling are not part of this version.
+  </p>
+</section>

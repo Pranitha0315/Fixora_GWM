@@ -15,7 +15,7 @@ describe('Sidebar', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render all 11 navigation links', () => {
+  it('should render all 14 navigation links', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -23,7 +23,7 @@ describe('Sidebar', () => {
 
     expect(
       element.querySelectorAll('.navigation-link').length
-    ).toBe(11);
+    ).toBe(14);
   });
 
   it('should list Adaptive Queue directly after Job Cards', () => {
@@ -53,29 +53,58 @@ describe('Sidebar', () => {
     expect(link?.textContent?.trim()).toBe('Adaptive Queue');
   });
 
-  it('should keep every navigation icon unique and sequential', () => {
+  it('should show a meaningful SVG icon for every navigation item', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    const icons = Array.from(
-      element.querySelectorAll('.navigation-icon'),
-    ).map((icon) => icon.textContent?.trim());
+    const paths = Array.from(
+      element.querySelectorAll('svg.navigation-icon path'),
+    ).map((path) => path.getAttribute('d'));
 
-    expect(icons).toEqual([
-      '01', '02', '03', '04', '05', '06',
-      '07', '08', '09', '10', '11',
+    // 13 single-path icons plus the Smart Advisor Lucide brain-circuit icon.
+    expect(paths).toHaveLength(13);
+    expect(new Set(paths).size).toBe(13);
+    expect(element.querySelectorAll('.navigation-icon').length).toBe(14);
+    expect(
+      element.querySelector('a[href="/advisor"] [data-testid="brain-circuit-icon"]'),
+    ).toBeTruthy();
+    for (const icon of Array.from(element.querySelectorAll('.navigation-icon'))) {
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+      expect(icon.textContent?.trim()).toBe('');
+    }
+  });
+
+  it('should group the 14 modules under three headings in the approved order', () => {
+    const fixture = TestBed.createComponent(Sidebar);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const headings = Array.from(
+      element.querySelectorAll('.navigation-heading'),
+    ).map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['WORKSPACE', 'BUSINESS', 'SMART SERVICES']);
+
+    const groups = Array.from(element.querySelectorAll('.navigation-group')).map(
+      (group) =>
+        Array.from(group.querySelectorAll('.navigation-link')).map((link) =>
+          link.getAttribute('href'),
+        ),
+    );
+    expect(groups).toEqual([
+      ['/dashboard', '/bookings', '/vehicles', '/job-cards', '/adaptive-queue', '/mechanics'],
+      ['/spare-parts', '/inventory', '/billing', '/reports'],
+      ['/notifications', '/drivesense', '/sos', '/advisor'],
     ]);
   });
 
-  it('should include the dashboard navigation link', () => {
+  it('should label Dashboard and Roadside SOS', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-
-    expect(
-      element.querySelector('a[href="/dashboard"]')
-    ).toBeTruthy();
+    expect(element.querySelector('a[href="/dashboard"] .navigation-label')?.textContent?.trim()).toBe('Dashboard');
+    expect(element.querySelector('a[href="/sos"] .navigation-label')?.textContent?.trim()).toBe('Roadside SOS');
   });
+
 });

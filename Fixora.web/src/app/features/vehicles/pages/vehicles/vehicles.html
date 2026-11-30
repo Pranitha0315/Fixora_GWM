@@ -24,7 +24,7 @@
   <fx-alert
     tone="info"
     title="Bounded job list"
-    [message]="'Loaded from GET /api/v1/manager/jobs?activeOnly=false. The server returns at most ' + state.listLimit + ' jobs and does not provide a vehicle directory, make, model, year, or vehicle type.'"
+    [message]="'These vehicles come from the workshop job cards (up to ' + state.listLimit + ' jobs). There is no separate vehicle directory, so make, model, year and vehicle type are not available.'"
     [announce]="false"
   />
 

@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  inject,
   effect,
   input,
   output,
@@ -52,9 +54,17 @@ export class Modal {
 
       if (shouldOpen && !dialog.open) {
         dialog.showModal();
+        document.body.style.overflow = 'hidden';
       } else if (!shouldOpen && dialog.open) {
         dialog.close();
       }
+      if (!shouldOpen) {
+        document.body.style.overflow = '';
+      }
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      document.body.style.overflow = '';
     });
   }
 
