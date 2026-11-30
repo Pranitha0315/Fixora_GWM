@@ -134,11 +134,15 @@ public static class ManagerNoteVisibility
     public static ProposalDto ForCustomer(this ProposalDto dto) => dto with
     {
         ManagerNote = null,
-        Audit = dto.ManagerNote is null
-            ? dto.Audit
-            : dto.Audit.Select(a => a.Detail == dto.ManagerNote ? a with { Detail = null } : a).ToList(),
+        Audit = dto.Audit.Select(a =>
+            a.Action is "Sent to customer"
+                or "Sent to customer (Auto mode)"
+                or "Returned to mechanic"
+            || (dto.ManagerNote is not null && a.Detail == dto.ManagerNote)
+                ? a with { Detail = null }
+                : a).ToList(),
     };
-    public static ChangeRequestDto ForCustomer(this ChangeRequestDto dto) => dto with { ManagerNote = null };
+    public static ChangeRequestDto ForCustomer(this ChangeRequestDto dto) => dto with { ManagerNote = dto.Status == "Declined" ? dto.ManagerNote : null };
     public static IReadOnlyList<BookingDto> ForCustomer(this IReadOnlyList<BookingDto> list) => list.Select(d => d.ForCustomer()).ToList();
     public static IReadOnlyList<JobSummaryDto> ForCustomer(this IReadOnlyList<JobSummaryDto> list) => list.Select(d => d.ForCustomer()).ToList();
     public static IReadOnlyList<ProposalDto> ForCustomer(this IReadOnlyList<ProposalDto> list) => list.Select(d => d.ForCustomer()).ToList();

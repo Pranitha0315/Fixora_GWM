@@ -162,4 +162,167 @@ public class ProposalChangeRequestNoteVisibilityTests(FixoraFactory factory)
             await CleanupAsync();
         }
     }
+
+    [Fact]
+    public async Task Customer_historical_manager_notes_are_hidden()
+    {
+        const string oldNote = "HISTORICAL-PRIVATE-NOTE-NID";
+        const string autoNote = "AUTO-PRIVATE-NOTE-NID";
+        const string safeDetail = "Approved 1 of 1";
+
+        await SeedAsync();
+
+        try
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<IManagerDb>();
+
+                var proposal = await db.Proposals.SingleAsync(
+                    p => p.ManagerNote == ProposalSentinel);
+
+                var entries = new[]
+                {
+                    new ApprovalAuditEntry
+                    {
+                        ProposalId = proposal.Id,
+                        JobCardId = proposal.JobCardId,
+                        ActorRole = Roles.Manager,
+                        ActorId = DemoIds.Manager,
+                        Action = "Sent to customer",
+                        Detail = oldNote,
+                        At = DateTime.UtcNow
+                    },
+                    new ApprovalAuditEntry
+                    {
+                        ProposalId = proposal.Id,
+                        JobCardId = proposal.JobCardId,
+                        ActorRole = "AutoPilot",
+                        ActorId = DemoIds.Manager,
+                        Action = "Sent to customer (Auto mode)",
+                        Detail = autoNote,
+                        At = DateTime.UtcNow
+                    },
+                    new ApprovalAuditEntry
+                    {
+                        ProposalId = proposal.Id,
+                        JobCardId = proposal.JobCardId,
+                        ActorRole = Roles.Customer,
+                        ActorId = DemoIds.CustomerKavitha,
+                        Action = "Customer answered",
+                        Detail = safeDetail,
+                        At = DateTime.UtcNow
+                    }
+                };
+
+                db.ApprovalAudit.AddRange(entries);
+                await db.SaveChangesAsync();
+            }
+
+            using var customer = await ClientAsync(
+                DemoIds.CustomerKavitha,
+                Roles.Customer,
+                "Kavitha");
+
+            var response = await customer.GetAsync(
+                $"/api/v1/customer/jobs/{DemoIds.JobKavithaToday}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var body = await response.Content.ReadAsStringAsync();
+
+            Assert.DoesNotContain(oldNote, body);
+            Assert.DoesNotContain(autoNote, body);
+            Assert.DoesNotContain(ProposalSentinel, body);
+            Assert.Contains(safeDetail, body);
+
+            using var manager = await ClientAsync(
+                DemoIds.Manager,
+                Roles.Manager,
+                "Manager");
+
+            var staffResponse = await manager.GetAsync(
+                $"/api/v1/manager/jobs/{DemoIds.JobKavithaToday}");
+
+            Assert.Equal(HttpStatusCode.OK, staffResponse.StatusCode);
+
+            var staffBody = await staffResponse.Content.ReadAsStringAsync();
+
+            Assert.Contains(oldNote, staffBody);
+            Assert.Contains(autoNote, staffBody);
+            Assert.Contains(ProposalSentinel, staffBody);
+        }
+        finally
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<IManagerDb>();
+
+                var proposalIds = await db.Proposals
+                    .Where(p => p.ManagerNote == ProposalSentinel)
+                    .Select(p => p.Id)
+                    .ToListAsync();
+
+                var entries = await db.ApprovalAudit
+                    .Where(a => proposalIds.Contains(a.ProposalId))
+                    .ToListAsync();
+
+                db.ApprovalAudit.RemoveRange(entries);
+                await db.SaveChangesAsync();
+            }
+
+            await CleanupAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Customer_declined_change_request_preserves_reason()
+    {
+        await SeedAsync();
+
+        try
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<IManagerDb>();
+
+                var seededChange = await db.ChangeRequests.SingleAsync(
+                    c => c.ManagerNote == ChangeSentinel);
+
+                seededChange.Decline(ChangeSentinel, DateTime.UtcNow);
+
+                await db.SaveChangesAsync();
+            }
+
+            using var customer = await ClientAsync(
+                DemoIds.CustomerKavitha,
+                Roles.Customer,
+                "Kavitha");
+
+            var response = await customer.GetAsync(
+                $"/api/v1/customer/jobs/{DemoIds.JobKavithaToday}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var detail = await response.Content
+                .ReadFromJsonAsync<JobDetailDto>(Web);
+
+            Assert.NotNull(detail);
+
+            var change = Assert.Single(
+                detail.ChangeRequests,
+                c => c.Number == "CR-TEST-3A91");
+
+            Assert.Equal("Declined", change.Status);
+            Assert.Equal(ChangeSentinel, change.ManagerNote);
+        }
+        finally
+        {
+            await CleanupAsync();
+        }
+    }
+
 }
