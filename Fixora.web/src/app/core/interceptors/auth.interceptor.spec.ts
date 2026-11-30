@@ -85,6 +85,38 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
+  it('should attach the token to the local HTTP backend', () => {
+    config.baseUrl = 'http://localhost:5080';
+    session.setSession(createSession());
+
+    http.get('http://localhost:5080/api/v1/manager/dashboard').subscribe();
+
+    const request = controller.expectOne(
+      'http://localhost:5080/api/v1/manager/dashboard',
+    );
+
+    expect(
+      request.request.headers.get('Authorization'),
+    ).toBe('Bearer test-access-token');
+
+    request.flush({});
+  });
+
+  it('should not attach a token to plain HTTP on other hosts', () => {
+    config.baseUrl = 'http://api.example.test';
+    session.setSession(createSession());
+
+    http.get('http://api.example.test/bookings').subscribe();
+
+    const request = controller.expectOne('http://api.example.test/bookings');
+
+    expect(
+      request.request.headers.has('Authorization'),
+    ).toBe(false);
+
+    request.flush({});
+  });
+
   it('should not attach a token without a session', () => {
     http.get(`${apiUrl}/bookings`).subscribe();
 

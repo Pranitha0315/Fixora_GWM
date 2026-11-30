@@ -21,8 +21,14 @@ export class ApiUrlService {
 
     const base = new URL(baseUrl);
 
+    // HTTPS everywhere, except plain HTTP to this computer during local development
+    // (the backend runs on http://localhost:5080 with `dotnet run` / F5).
+    const isLocalHttp =
+      base.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
+
     if (
-      base.protocol !== 'https:' ||
+      (base.protocol !== 'https:' && !isLocalHttp) ||
       base.username ||
       base.password ||
       base.search ||

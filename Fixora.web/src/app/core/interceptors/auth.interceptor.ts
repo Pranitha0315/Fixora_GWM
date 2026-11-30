@@ -34,6 +34,16 @@ function isSignedMediaPath(pathname: string): boolean {
   );
 }
 
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** HTTPS, or plain HTTP to this computer during local development (backend on http://localhost:5080). */
+function isAllowedProtocol(url: URL): boolean {
+  return (
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname))
+  );
+}
+
 function isTrustedApiRequest(
   requestUrl: string,
   configuredBaseUrl: string | null,
@@ -47,12 +57,12 @@ function isTrustedApiRequest(
     const target = new URL(requestUrl);
 
     if (
-      base.protocol !== 'https:' ||
+      !isAllowedProtocol(base) ||
       base.username ||
       base.password ||
       base.search ||
       base.hash ||
-      target.protocol !== 'https:' ||
+      !isAllowedProtocol(target) ||
       target.username ||
       target.password ||
       target.hash ||

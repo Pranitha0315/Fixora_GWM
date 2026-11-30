@@ -25,6 +25,13 @@ describe('ApiUrlService', () => {
     expect(service.isConfigured()).toBe(true);
   });
 
+  it('should allow plain HTTP only for the local backend', () => {
+    const service = createService('http://localhost:5080');
+
+    expect(service.resolve('api/v1/manager/auth/login'))
+      .toBe('http://localhost:5080/api/v1/manager/auth/login');
+  });
+
   it('should detect missing API configuration', () => {
     const service = createService(null);
 
