@@ -53,7 +53,13 @@ export const routes: Routes = [
         path: 'job-cards',
         loadChildren: () =>
           import('./features/job-cards/job-cards.routes')
-            .then((m) => m.JOB_CARDS_ROUTES),
+            .then((m) => m.JOB_CARDS_WORKSPACE_ROUTES),
+      },
+      {
+        path: 'adaptive-queue',
+        loadChildren: () =>
+          import('./features/adaptive-queue/adaptive-queue.routes')
+            .then((m) => m.ADAPTIVE_QUEUE_ROUTES),
       },
       {
         path: 'mechanics',

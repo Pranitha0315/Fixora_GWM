@@ -1,0 +1,279 @@
+<section class="vh-page" aria-labelledby="vd-title">
+  <header class="vh-header">
+    <div>
+      <a class="vh-link" routerLink="/vehicles" data-testid="back-to-vehicles">
+        Back to vehicles
+      </a>
+      <h1 id="vd-title" class="vh-title">
+        @if (state.selectedVehicle(); as vehicle) {
+          {{ vehicle.vehicleLabel }}
+        } @else {
+          Vehicle
+        }
+      </h1>
+      <p class="vh-subtitle">
+        Linked jobs from the bounded manager job list. Structured make, model,
+        year and vehicle type are not provided by this API.
+      </p>
+    </div>
+    @if (state.routeIdState() === 'valid') {
+      <fx-button variant="primary" size="sm" data-testid="vehicle-refresh" (pressed)="refresh()">
+        Refresh
+      </fx-button>
+    }
+  </header>
+
+  @if (state.routeIdState() === 'invalid') {
+    <fx-error-state
+      data-testid="vehicle-invalid-id"
+      title="Invalid vehicle identifier"
+      description="The address is not a vehicle id, so no job request was sent."
+      [showRetry]="false"
+    />
+  } @else if (state.listPhase() === 'loading' && state.jobs().length === 0) {
+    <fx-loading-state
+      message="Loading vehicle history..."
+      description="Reading job cards for this garage."
+    />
+  } @else if (state.listPhase() === 'error' && state.jobs().length === 0) {
+    <fx-error-state
+      data-testid="vehicle-detail-error"
+      title="Unable to load vehicle history"
+      [description]="state.listError()?.message ?? 'The job list could not be loaded.'"
+      [showRetry]="!state.listError()?.requiresSignIn"
+      (retryRequested)="refresh()"
+    />
+  } @else {
+    @if (state.listBounded()) {
+      <fx-alert
+        data-testid="vehicle-history-bounded"
+        tone="warning"
+        title="History may be partial"
+        message="Only jobs inside the server maximum of 200 are available. Missing jobs are not proof that no other service exists."
+      />
+    }
+
+    @if (state.listError(); as error) {
+      <fx-alert
+        tone="warning"
+        title="Latest refresh failed"
+        [message]="error.message"
+      />
+    }
+
+    @if (state.selectedVehicle(); as vehicle) {
+      <section class="vh-card" aria-label="Vehicle overview">
+        <h2 class="vh-title">Overview</h2>
+        <dl class="vh-facts">
+          <div>
+            <dt>Vehicle label</dt>
+            <dd data-testid="vehicle-label">{{ vehicle.vehicleLabel }}</dd>
+          </div>
+          <div>
+            <dt>Customer</dt>
+            <dd>{{ vehicle.customerName }}</dd>
+          </div>
+          <div>
+            <dt>Linked jobs in this list</dt>
+            <dd>{{ vehicle.jobCount }}</dd>
+          </div>
+          <div>
+            <dt>Jobs not completed or closed</dt>
+            <dd>{{ vehicle.activeJobCount }}</dd>
+          </div>
+          <div>
+            <dt>Latest job</dt>
+            <dd>
+              <a class="vh-link" [routerLink]="['/job-cards', vehicle.latestJobId]">
+                {{ vehicle.latestJobNumber }}
+              </a>
+            </dd>
+          </div>
+        </dl>
+        @if (!vehicle.labelConsistent || !vehicle.customerConsistent) {
+          <fx-alert
+            data-testid="vehicle-inconsistent"
+            tone="warning"
+            title="Linked job labels differ"
+            message="Jobs for this vehicle id do not all share the same label or customer. The overview uses the latest job. Review the history before treating it as one record."
+          />
+        }
+        <p class="vh-hint">
+          Workshop presence is derived only from these jobs. There is no
+          separate vehicle status field.
+        </p>
+      </section>
+    } @else if (state.listPhase() === 'ready') {
+      <fx-empty-state
+        data-testid="vehicle-not-in-list"
+        title="Vehicle not in the loaded jobs"
+        description="No job in this bounded list is linked to the requested vehicle. That is not a server 404 and does not prove the vehicle is absent."
+      />
+    }
+
+    <section aria-labelledby="vh-history-title">
+      <h2 id="vh-history-title" class="vh-title">Service history</h2>
+      <p class="vh-hint">
+        Job-derived history only. Ordered by completed, started, or created
+        time, newest first, then job number. Service type is not on the job
+        contract. The complaint is the service description. This is not the
+        customer service-history contract and is not a complete service
+        history.
+      </p>
+      @if (state.serviceHistory().length === 0 && state.listPhase() === 'ready') {
+        <fx-empty-state
+          title="No linked service records"
+          description="No job in the loaded list belongs to this vehicle."
+          [compact]="true"
+        />
+      } @else {
+        <ul class="vh-list">
+          @for (entry of state.serviceHistory(); track entry.jobId) {
+            <li class="vh-card" [attr.data-testid]="'service-history-' + entry.jobId">
+              <div class="vh-item-row">
+                <div>
+                  <a class="vh-link" [routerLink]="['/job-cards', entry.jobId]">
+                    {{ entry.jobNumber }}
+                  </a>
+                  <p class="vh-hint">
+                    {{ entry.serviceDate | date: 'medium' }}
+                    ({{ entry.serviceDateSource }})
+                  </p>
+                </div>
+                <fx-status-badge
+                  size="sm"
+                  [label]="entry.statusKnown ? entry.status : 'Unrecognized job status'"
+                  [tone]="jobTone(entry.status)"
+                />
+              </div>
+              <p>{{ entry.complaint || 'No complaint recorded' }}</p>
+              <p class="vh-hint">
+                Customer {{ entry.customerName }}
+                @if (entry.mechanicName) {
+                  · Mechanic {{ entry.mechanicName }}
+                }
+              </p>
+              <div class="vh-actions">
+                @if (evidenceFor(entry.jobId).phase === 'loading') {
+                  <fx-button
+                    variant="outline"
+                    size="sm"
+                    (pressed)="cancelEvidence(entry.jobId)"
+                  >
+                    Cancel evidence load
+                  </fx-button>
+                } @else {
+                  <fx-button
+                    variant="outline"
+                    size="sm"
+                    [attr.data-testid]="'load-evidence-' + entry.jobId"
+                    (pressed)="loadEvidence(entry.jobId)"
+                  >
+                    Load evidence metadata
+                  </fx-button>
+                }
+              </div>
+
+              @switch (evidenceFor(entry.jobId).phase) {
+                @case ('loading') {
+                  <fx-loading-state
+                    message="Loading evidence metadata..."
+                    description="Job detail is read for findings, proposals, and invoice summary."
+                  />
+                }
+                @case ('error') {
+                  <fx-error-state
+                    title="Unable to load evidence metadata"
+                    [description]="evidenceFor(entry.jobId).error?.message ?? 'The job detail could not be loaded.'"
+                    [showRetry]="!evidenceFor(entry.jobId).error?.requiresSignIn"
+                    [compact]="true"
+                    (retryRequested)="loadEvidence(entry.jobId)"
+                  />
+                }
+                @case ('mismatch') {
+                  <fx-alert
+                    tone="warning"
+                    title="Job does not belong to this vehicle"
+                    message="The job detail vehicle does not match this page. Findings were discarded and are not shown."
+                  />
+                }
+                @case ('ready') {
+                  @if (evidenceFor(entry.jobId).record; as record) {
+                    <fx-alert
+                      tone="info"
+                      title="Evidence media stays disabled"
+                      message="Metadata only. Live media remains disabled while BE-01, BE-02 and F-A04-06 are unresolved. Signed URLs are not shown or stored."
+                    />
+                    <h3 class="vh-title">Inspection evidence from this job</h3>
+                    <p class="vh-hint">
+                      This is not the customer Evidence Passport. Only findings
+                      returned on this job detail are shown.
+                    </p>
+                    @if (record.findings.length === 0) {
+                      <p class="vh-hint">No inspection findings on this job.</p>
+                    } @else {
+                      <ul class="vh-list">
+                        @for (finding of record.findings; track finding.id) {
+                          <li>
+                            <strong>{{ finding.component }}</strong>
+                            · {{ finding.severityKnown ? finding.severity : 'Unrecognized severity' }}
+                            · report v{{ finding.reportVersion }}
+                            · {{ finding.confirmedAt | date: 'medium' }}
+                            <p>{{ finding.findingEn }}</p>
+                            @if (finding.findingTa) {
+                              <p class="vh-hint" lang="ta">{{ finding.findingTa }}</p>
+                            }
+                            <p class="vh-hint">
+                              Recommendation: {{ finding.recommendationEn }}
+                            </p>
+                            @if (finding.recommendationTa) {
+                              <p class="vh-hint" lang="ta">{{ finding.recommendationTa }}</p>
+                            }
+                            <p class="vh-hint" [attr.data-testid]="'evidence-count-' + finding.id">
+                              Attachments recorded: {{ finding.attachmentCount }}. Preview disabled.
+                            </p>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <h3 class="vh-title">Repair proposals</h3>
+                    @if (record.proposals.length === 0) {
+                      <p class="vh-hint">No repair proposals on this job.</p>
+                    } @else {
+                      <ul class="vh-list">
+                        @for (proposal of record.proposals; track proposal.id) {
+                          <li>
+                            <a
+                              class="vh-link"
+                              routerLink="/job-cards/fixproof"
+                              [queryParams]="{ proposalId: proposal.id }"
+                            >
+                              {{ proposal.jobNumber }}
+                            </a>
+                            · {{ proposal.statusKnown ? proposal.status : 'Unrecognized proposal status' }}
+                            · {{ proposal.totalFormatted ?? 'Total unavailable' }}
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <h3 class="vh-title">Invoice summary</h3>
+                    @if (record.invoice; as invoice) {
+                      <p>
+                        {{ invoice.number }}
+                        · {{ invoice.statusKnown ? invoice.status : 'Unrecognized invoice status' }}
+                        · {{ invoice.totalFormatted ?? 'Total unavailable' }}
+                        · {{ invoice.issuedAt | date: 'medium' }}
+                      </p>
+                    } @else {
+                      <p class="vh-hint">No invoice on this job.</p>
+                    }
+                  }
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</section>
