@@ -16,7 +16,10 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
 import { LoadingState } from '../../../../shared/components/loading-state/loading-state';
 import { Modal } from '../../../../shared/components/modal/modal';
+import { OsmMap } from '../../../../shared/components/osm-map/osm-map';
+import type { MapMarker } from '../../../../shared/components/osm-map/osm-map';
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
+import { googleMapsDirectionsUrl, isValidLatLng } from '../../../../shared/utils/geo';
 
 import {
   SOS_LIST_LIMIT,
@@ -38,6 +41,16 @@ import {
   isTerminalSosStatus,
 } from '../../utils/sos-transitions';
 
+/** Marker colour by SOS status. Received pulses; closed records are grey. */
+const SOS_PIN_COLOURS: Readonly<Record<SosStatus, string>> = {
+  Received: '#e5393b',
+  Acknowledged: '#f59e0b',
+  Dispatched: '#f59e0b',
+  OnSite: '#2563eb',
+  Resolved: '#8a8f98',
+  Cancelled: '#8a8f98',
+};
+
 interface PendingAction {
   readonly kind: 'acknowledge' | 'status' | 'dispatch';
   readonly sosId: string;
@@ -47,7 +60,7 @@ interface PendingAction {
 @Component({
   selector: 'app-sos',
   standalone: true,
-  imports: [Alert, Button, EmptyState, ErrorState, LoadingState, Modal, StatusBadge],
+  imports: [Alert, Button, EmptyState, ErrorState, LoadingState, Modal, OsmMap, StatusBadge],
   templateUrl: './sos.html',
   styleUrl: './sos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +82,40 @@ export class Sos implements OnInit, OnDestroy {
   protected readonly canDispatch = canDispatch;
   protected readonly isTerminal = isTerminalSosStatus;
   protected readonly targetsFor = genericStatusTargets;
+
+  /**
+   * Markers come straight from the authorised, loaded SOS list, so they follow
+   * every authoritative refresh (including realtime invalidations), drop stale
+   * records and are empty after logout or an account switch (state is cleared).
+   * Labels contain only category, status and time: no name, phone or note.
+   */
+  protected readonly markers = computed<readonly MapMarker[]>(() =>
+    this.state
+      .filtered()
+      .filter((item) => isValidLatLng(item.lat, item.lng))
+      .map((item) => ({
+        id: item.id,
+        lat: item.lat as number,
+        lng: item.lng as number,
+        color: SOS_PIN_COLOURS[item.status] ?? '#8a8f98',
+        pulse: item.status === 'Received',
+        label: `${categoryLabel(item.category)} · ${SOS_STATUS_LABELS[item.status]}`,
+      })),
+  );
+  protected readonly withoutLocation = computed(
+    () => this.state.filtered().length - this.markers().length,
+  );
+  protected readonly navUrl = googleMapsDirectionsUrl;
+
+  protected onMarkerSelected(id: string): void {
+    this.state.select(id);
+    const reduce =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('sos-item-' + id)
+      ?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }
 
   protected readonly pendingAction = signal<PendingAction | null>(null);
   protected readonly noteText = signal('');

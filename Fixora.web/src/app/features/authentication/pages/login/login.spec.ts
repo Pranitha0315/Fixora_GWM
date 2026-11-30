@@ -203,4 +203,85 @@ describe('Login', () => {
       'Unable to open the dashboard',
     );
   });
+
+  describe('redesigned UI', () => {
+    const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+
+    it('LG-13 shows the approved branding and hero copy', () => {
+      const text = el().textContent ?? '';
+
+      expect(text).toContain('MANAGER PORTAL');
+      expect(text).toContain('Smart Garage Management');
+      expect(el().querySelector('h1')?.textContent).toContain('Your Workshop Operations');
+      expect(el().querySelector('h1 span')?.textContent).toContain('In One Platform');
+      expect(text).toContain('Welcome back');
+      expect(text).toContain('Secure access for authorized staff');
+    });
+
+    it('LG-14 lists three SVG feature groups', () => {
+      const features = el().querySelectorAll('.feature');
+
+      expect(features.length).toBe(3);
+      features.forEach((feature) => {
+        expect(feature.querySelector('svg')).not.toBeNull();
+      });
+      expect(el().querySelector('.feature-list')?.textContent).toContain('Bookings & Job Management');
+    });
+
+    it('LG-15 keeps unsupported controls unavailable', () => {
+      const forgot = el().querySelector<HTMLButtonElement>('.forgot-password');
+      const google = el().querySelector<HTMLButtonElement>('.google-login-button');
+
+      expect(forgot?.disabled).toBe(true);
+      expect(google?.disabled).toBe(true);
+    });
+
+    it('LG-16 labels inputs and announces validation errors', () => {
+      expect(el().querySelector('label[for="email"]')).not.toBeNull();
+      expect(el().querySelector('label[for="password"]')).not.toBeNull();
+
+      component.onSubmit();
+      fixture.detectChanges();
+
+      const errors = el().querySelectorAll('.field-error');
+
+      expect(errors.length).toBe(2);
+      errors.forEach((error) => expect(error.getAttribute('role')).toBe('alert'));
+      expect(el().querySelector('#email')?.getAttribute('aria-describedby')).toBe('email-error');
+    });
+
+    it('LG-17 toggles password visibility accessibly', () => {
+      const toggle = el().querySelector<HTMLButtonElement>('.password-toggle');
+      const input = el().querySelector<HTMLInputElement>('#password');
+
+      expect(toggle?.getAttribute('aria-label')).toBe('Show password');
+      toggle?.click();
+      fixture.detectChanges();
+
+      expect(input?.type).toBe('text');
+      expect(toggle?.getAttribute('aria-label')).toBe('Hide password');
+    });
+
+    it('LG-18 switches theme through the theme service', () => {
+      component.setTheme(true);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.login-page')?.classList.contains('dark-theme')).toBe(true);
+
+      component.setTheme(false);
+      fixture.detectChanges();
+
+      expect(el().querySelector('.login-page')?.classList.contains('dark-theme')).toBe(false);
+    });
+
+    it('LG-19 shows login failures as an alert', () => {
+      fillValidForm();
+      auth.login.mockReturnValue(throwError(() => ({ status: 401 })));
+
+      component.onSubmit();
+      fixture.detectChanges();
+
+      expect(el().querySelector('.login-feedback')?.getAttribute('role')).toBe('alert');
+    });
+  });
 });

@@ -7,10 +7,10 @@
 .fx-kpi-card {
   display: flex;
   flex-direction: column;
-  gap: var(--fx-space-3);
+  gap: var(--fx-space-2);
   min-width: 0;
   height: 100%;
-  min-height: 150px;
+  min-height: 100px;
 
   padding: var(--fx-space-4);
 
@@ -40,19 +40,27 @@
   justify-content: center;
   flex-shrink: 0;
 
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--fx-radius-md);
   font-size: var(--fx-font-lg);
 }
 
+.fx-kpi-icon:not(:has(*)) {
+  display: none;
+}
+
 .fx-kpi-value {
-  color: var(--fx-color-primary);
-  font-size: var(--fx-font-3xl);
+  color: var(--fx-color-text);
+  font-size: var(--fx-font-2xl);
   font-weight: var(--fx-weight-bold);
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+.fx-kpi-value--accent {
+  color: var(--fx-color-primary);
 }
 
 .fx-kpi-description {

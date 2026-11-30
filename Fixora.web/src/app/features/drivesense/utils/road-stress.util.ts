@@ -1,3 +1,4 @@
+import { MIN_AGGREGATION_VEHICLES } from '../models/drivesense.model';
 import type {
   HeatmapPoint,
   LevelFilter,
@@ -34,7 +35,9 @@ export function projectRoadStress(
 ): RoadStressView {
   const bounds = computeBounds(cells);
   const visible = cells.filter(
-    cell => level === 'all' || cell.level === level,
+    cell =>
+      cell.vehicles >= MIN_AGGREGATION_VEHICLES &&
+      (level === 'all' || cell.level === level),
   );
 
   return {

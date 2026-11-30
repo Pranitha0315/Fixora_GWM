@@ -22,7 +22,7 @@
       {{ loadingText() }}
     </span>
   } @else {
-    <div class="fx-kpi-value">{{ value() }}</div>
+    <div class="fx-kpi-value" [class.fx-kpi-value--accent]="accent()">{{ value() }}</div>
 
     @if (trend()) {
       <div

@@ -69,14 +69,14 @@
 }
 
 .calendar-day.selected {
-  background: #2563eb;
-  color: #fff;
-  border-color: #2563eb;
+  background: var(--fx-color-primary);
+  color: var(--fx-color-on-primary);
+  border-color: var(--fx-color-primary);
   opacity: 1;
 }
 
 button:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--fx-color-primary);
   outline-offset: 2px;
 }
 
@@ -182,13 +182,13 @@ button:disabled {
 }
 
 .calendar-day.selected {
-  background: var(--fx-color-primary, #2563eb);
-  border-color: var(--fx-color-primary, #2563eb);
+  background: var(--fx-color-primary, var(--fx-color-primary));
+  border-color: var(--fx-color-primary, var(--fx-color-primary));
   color: var(--fx-color-on-primary, #fff);
 }
 
 button:focus-visible {
-  outline-color: var(--fx-color-focus, #2563eb);
+  outline-color: var(--fx-color-focus, var(--fx-color-primary));
 }
 
 .calendar-footer {

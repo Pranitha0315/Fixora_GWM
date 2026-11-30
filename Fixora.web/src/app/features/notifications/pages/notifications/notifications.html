@@ -1,1 +1,63 @@
-<p>notifications works!</p>
+<section class="notifications-page" aria-labelledby="notifications-heading">
+  <header class="head">
+    <div>
+      <h1 id="notifications-heading">Notifications</h1>
+      <p class="subtitle">Alerts and updates for the workshop team.</p>
+    </div>
+    <div class="head-actions">
+      <span class="live" data-testid="notifications-live" role="status">{{ live() }}</span>
+      <button type="button" class="btn" data-testid="notifications-refresh" [disabled]="inbox.loading()" (click)="inbox.refresh()">Refresh</button>
+      <button type="button" class="btn btn--primary" data-testid="mark-all-read" [disabled]="inbox.busy() || !inbox.unreadCount()" (click)="inbox.markAllRead()">Mark all as read</button>
+    </div>
+  </header>
+
+  <div class="summary" data-testid="notifications-summary">
+    <span>
+      @if (inbox.unreadCount() === null) {
+        Unread count unavailable
+      } @else if (inbox.unreadCount() === 0) {
+        No unread notifications
+      } @else {
+        <strong>{{ inbox.unreadCount() }}</strong> unread
+      }
+    </span>
+    <div class="seg" role="group" aria-label="Filter notifications">
+      <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">All</button>
+      <button type="button" [attr.aria-pressed]="filter() === 'unread'" (click)="filter.set('unread')">Unread</button>
+    </div>
+  </div>
+
+  @if (inbox.error() === 'load-failed') {
+    <p class="error" role="alert" data-testid="notifications-error">Notifications could not be loaded. Try Refresh.</p>
+  } @else if (inbox.error() === 'action-failed') {
+    <p class="error" role="alert" data-testid="notifications-action-error">The change could not be saved. Nothing was retried automatically.</p>
+  }
+
+  @if (inbox.loading() && inbox.items().length === 0) {
+    <p class="muted" role="status">Loading notifications...</p>
+  } @else if (shown().length === 0 && inbox.error() !== 'load-failed') {
+    <div class="state-panel" role="status" data-testid="notifications-empty">
+      <h2>{{ filter() === 'unread' ? 'No unread notifications' : 'No notifications yet' }}</h2>
+      <p>New alerts for the workshop team appear here.</p>
+    </div>
+  } @else {
+    <ul class="list" aria-label="Notifications">
+      @for (n of shown(); track n.id) {
+        <li class="item" [class.item--unread]="!n.read" data-testid="notification-item">
+          <div class="item-main">
+            <strong class="item-title">{{ n.title }}</strong>
+            @if (!n.read) { <span class="dot" role="img" aria-label="Unread"></span> }
+            <p class="item-body">{{ n.body }}</p>
+            <p class="item-meta">
+              {{ n.type }} · {{ n.createdAt | date: 'medium' : '+0530' }}
+              @if (n.jobId) { · <a [routerLink]="['/job-cards', n.jobId]">Open job card</a> }
+            </p>
+          </div>
+          @if (!n.read) {
+            <button type="button" class="btn" [disabled]="inbox.busy()" (click)="inbox.markRead(n.id)">Mark read</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

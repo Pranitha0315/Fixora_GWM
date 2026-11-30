@@ -77,6 +77,15 @@ export interface AdvisorActResult {
   readonly result: string;
 }
 
+/**
+ * Intents the backend chat can return (AdvisorService.ChatAsync): "ai" means a
+ * generated answer; the rest are template answers. Anything else is treated as
+ * "unknown" and never shown as an AI answer.
+ */
+export const CHAT_INTENTS = ['ai', 'mechanic', 'revenue', 'slots', 'stock', 'unknown'] as const;
+export type ChatIntent = (typeof CHAT_INTENTS)[number];
+export const AI_CHAT_INTENT: ChatIntent = 'ai';
+
 export interface ChatAnswer {
   readonly answer: string;
   readonly intent: string;

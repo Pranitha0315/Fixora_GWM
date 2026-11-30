@@ -738,6 +738,19 @@ export class Bookings implements OnInit {
     this.loadBookings();
   }
 
+  readonly copied = signal(false);
+
+  /** Copies the full booking identifier; a blocked clipboard fails silently. */
+  async copyId(id: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(id);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
+    } catch {
+      this.copied.set(false);
+    }
+  }
+
   closeDetails(): void {
     this.selectedBooking.set(null);
   }

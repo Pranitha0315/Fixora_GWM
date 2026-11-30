@@ -57,6 +57,30 @@ describe('Billing page', () => {
   });
   afterEach(() => TestBed.resetTestingModule());
 
+  it('V2: renders an invoice table, highlights the selected row and closes the details panel', async () => {
+    await create();
+    expect(el().querySelector('table.ws-table thead')?.textContent).toContain('Invoice number');
+    expect(el().querySelector('.invoice-detail')).toBeNull();
+    click('.invoice-item', 'INV-0001');
+    expect(el().querySelector('tr.is-selected')?.textContent).toContain('INV-0001');
+    expect(el().querySelector('.invoice-detail')?.textContent).toContain('Payment information');
+    click('button[aria-label="Close invoice details"]');
+    expect(el().querySelector('.invoice-detail')).toBeNull();
+  });
+
+  it('V2: labels totals as loaded-record totals and pages loaded invoices', async () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      invoice({ id: `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb${String(10 + i)}`, number: `INV-${i + 100}` }),
+    );
+    list$ = of(many);
+    await create();
+    expect(text()).toContain('(loaded)');
+    expect(el().querySelectorAll('table.ws-table tbody tr').length).toBe(10);
+    expect(el().querySelector('.pager')?.textContent).toContain('of 12 loaded invoices');
+    click('.pager button[aria-label="Next page"]');
+    expect(el().querySelectorAll('table.ws-table tbody tr').length).toBe(2);
+  });
+
   it('shows loading, then invoices with summary', async () => {
     list$ = new Subject<never>();
     await create();

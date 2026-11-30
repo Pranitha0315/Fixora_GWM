@@ -192,91 +192,55 @@
           [tone]="statusTone(booking.status)"
         />
 
-        <dl class="booking-details-grid">
-          <div>
-            <dt>Booking ID</dt>
-            <dd>{{ booking.id }}</dd>
-          </div>
-
-          <div>
-            <dt>Customer</dt>
-            <dd>{{ booking.customerName }}</dd>
-          </div>
-
-          <div>
-            <dt>Vehicle</dt>
-            <dd>{{ booking.vehicleLabel }}</dd>
-          </div>
-
-          <div>
-            <dt>Service</dt>
-            <dd>{{ booking.serviceName }}</dd>
-          </div>
-
-          <div>
-            <dt>Appointment Start</dt>
-            <dd>
-              {{ booking.slotStart | date:'medium':'+0530' }}
-            </dd>
-          </div>
-
-          <div>
-            <dt>Appointment End</dt>
-            <dd>
-              {{ booking.slotEnd | date:'medium':'+0530' }}
-            </dd>
-          </div>
-
-          <div>
-            <dt>Mechanic</dt>
-            <dd>{{ booking.mechanicName ?? 'Not assigned' }}</dd>
-          </div>
-
-          <div>
-            <dt>Bay</dt>
-            <dd>{{ booking.bayName ?? 'Not assigned' }}</dd>
-          </div>
-
-          <div>
-            <dt>Booking Source</dt>
-            <dd>{{ booking.source }}</dd>
-          </div>
-
-          <div>
-            <dt>Created At</dt>
-            <dd>
-              {{ booking.createdAt | date:'medium':'+0530' }}
-            </dd>
-          </div>
-
-          <div>
-            <dt>Job Card ID</dt>
-            <dd>{{ booking.jobCardId ?? 'Not created' }}</dd>
-          </div>
-
-          <div>
-            <dt>Promo Code</dt>
-            <dd>{{ booking.promoCode ?? 'None' }}</dd>
-          </div>
-
-          <div class="booking-detail-full">
-            <dt>Notes</dt>
-            <dd>{{ booking.notes ?? 'No notes' }}</dd>
-          </div>
-
-          <div class="booking-detail-full" data-testid="booking-manager-note">
-            <dt>Manager Note</dt>
-            <dd>{{ booking.managerNote ?? 'No manager note' }}</dd>
-            <p class="bookings-page-search-note">
-              Internal - staff and mechanic only.
-            </p>
-          </div>
-
-          <div class="booking-detail-full">
-            <dt>Decline Reason</dt>
-            <dd>{{ booking.declineReason ?? 'Not applicable' }}</dd>
-          </div>
-        </dl>
+        <section class="bd-group" aria-label="Booking summary">
+          <h3 class="bd-title">Booking summary</h3>
+          <dl class="booking-details-grid">
+            <div class="bd-id"><dt>Booking ID</dt><dd><code class="bd-code" data-testid="booking-id">{{ booking.id }}</code><button type="button" class="bd-copy" (click)="copyId(booking.id)" aria-label="Copy booking ID">{{ copied() ? 'Copied' : 'Copy' }}</button></dd></div>
+            <div><dt>Booking Source</dt><dd>{{ booking.source }}</dd></div>
+            <div><dt>Created At</dt><dd>{{ booking.createdAt | date:'medium':'+0530' }}</dd></div>
+            <div><dt>Job Card ID</dt><dd>{{ booking.jobCardId ?? 'Not created' }}</dd></div>
+            <div><dt>Promo Code</dt><dd>{{ booking.promoCode ?? 'None' }}</dd></div>
+          </dl>
+        </section>
+        <section class="bd-group" aria-label="Customer">
+          <h3 class="bd-title">Customer</h3>
+          <dl class="booking-details-grid">
+            <div><dt>Customer</dt><dd>{{ booking.customerName }}</dd></div>
+          </dl>
+        </section>
+        <section class="bd-group" aria-label="Vehicle">
+          <h3 class="bd-title">Vehicle</h3>
+          <dl class="booking-details-grid">
+            <div><dt>Vehicle</dt><dd>{{ booking.vehicleLabel }}</dd></div>
+          </dl>
+        </section>
+        <section class="bd-group" aria-label="Appointment and service">
+          <h3 class="bd-title">Appointment and service</h3>
+          <dl class="booking-details-grid">
+            <div><dt>Service</dt><dd>{{ booking.serviceName }}</dd></div>
+            <div><dt>Appointment Start</dt><dd>{{ booking.slotStart | date:'medium':'+0530' }}</dd></div>
+            <div><dt>Appointment End</dt><dd>{{ booking.slotEnd | date:'medium':'+0530' }}</dd></div>
+          </dl>
+        </section>
+        <section class="bd-group" aria-label="Mechanic and bay">
+          <h3 class="bd-title">Mechanic and bay</h3>
+          <dl class="booking-details-grid">
+            <div><dt>Mechanic</dt><dd>{{ booking.mechanicName ?? 'Not assigned' }}</dd></div>
+            <div><dt>Bay</dt><dd>{{ booking.bayName ?? 'Not assigned' }}</dd></div>
+          </dl>
+        </section>
+        <section class="bd-group" aria-label="Notes">
+          <h3 class="bd-title">Notes</h3>
+          <dl class="booking-details-grid">
+            <div class="booking-detail-full"><dt>Notes</dt><dd>{{ booking.notes ?? 'No notes' }}</dd></div>
+            <div class="booking-detail-full" data-testid="booking-manager-note">
+              <dt>Manager Note</dt>
+              <dd>{{ booking.managerNote ?? 'No manager note' }}</dd>
+              <p class="bookings-page-search-note">Internal - staff and mechanic only.</p>
+            </div>
+            <div class="booking-detail-full"><dt>Decline Reason</dt><dd>{{ booking.declineReason ?? 'Not applicable' }}</dd></div>
+          </dl>
+        </section>
       </div>
     }
 

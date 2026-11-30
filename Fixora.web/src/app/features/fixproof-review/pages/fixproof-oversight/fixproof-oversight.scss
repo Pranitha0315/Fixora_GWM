@@ -31,3 +31,10 @@
 .fp-compact-list { margin: 0; padding: 0; list-style: none; }
 .fp-compact-list li, .fp-advisory-box { padding: var(--fx-space-2); border: 1px solid var(--fx-color-border); border-radius: var(--fx-radius-md); background: var(--fx-color-background); }
 @media (max-width: 1024px) { .fp-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.fp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--fx-color-border); overflow-x: auto; }
+.fp-tab { padding: 10px 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--fx-color-text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.fp-tab[aria-selected='true'] { color: var(--fx-color-primary); border-bottom-color: var(--fx-color-primary); }
+.fp-tab:focus-visible { outline: 2px solid var(--fx-color-focus); outline-offset: -2px; }
+.fp-layout--single { grid-template-columns: minmax(0, 1fr); }
+.fp-detail-column[hidden], fx-card[hidden] { display: none; }

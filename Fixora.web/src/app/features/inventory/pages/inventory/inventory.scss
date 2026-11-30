@@ -1,6 +1,5 @@
 .inventory-page {
-  padding: 1.5rem;
-  max-width: 1200px;
+  max-width: var(--fx-page-max-width);
   margin: 0 auto;
 }
 
@@ -115,7 +114,7 @@
 
   &--active {
     background: var(--fx-primary, #2563eb);
-    color: #fff;
+    color: var(--fx-color-on-primary);
 
     &:hover {
       background: var(--fx-primary-hover, #1d4ed8);

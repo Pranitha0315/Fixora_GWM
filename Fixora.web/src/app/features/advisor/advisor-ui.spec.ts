@@ -130,6 +130,37 @@ describe('Advisor page', () => {
   });
   afterEach(() => TestBed.resetTestingModule());
 
+  it('V2: filters insights by loaded priorities and expands cards', async () => {
+    await create();
+    const cards = () => el().querySelectorAll('app-insight-card').length;
+    const total = cards();
+    expect(total).toBeGreaterThan(0);
+    const toggles = el().querySelectorAll<HTMLButtonElement>('.insight-toggle');
+    expect(toggles[0].getAttribute('aria-expanded')).toBe('true');
+    if (toggles.length > 1) {
+      expect(toggles[1].getAttribute('aria-expanded')).toBe('false');
+      toggles[1].click();
+      fixture.detectChanges();
+      expect(el().querySelectorAll<HTMLButtonElement>('.insight-toggle')[1].getAttribute('aria-expanded')).toBe('true');
+    }
+    const filters = Array.from(el().querySelectorAll<HTMLButtonElement>('.filter-row .ws-seg button'));
+    expect(filters[0].textContent).toContain(`All (${total})`);
+    expect(el().textContent).not.toContain('Estimated impact total');
+  });
+
+  it('V2: chat suggestions only prefill the input and quick actions stay labelled mock', async () => {
+    await create();
+    const chip = el().querySelector<HTMLButtonElement>('.chip')!;
+    chip.click();
+    fixture.detectChanges();
+    expect(api.ask).not.toHaveBeenCalled();
+    expect(el().querySelector<HTMLInputElement>('#advisor-question')!.value).toBe(chip.querySelector('span')!.textContent!.trim());
+    const quick = el().querySelector('.quick')?.textContent ?? '';
+    expect(quick).toContain('Finance demo (mock)');
+    expect(quick).toContain('Service-plan demo (mock)');
+    expect(el().textContent).not.toContain('Online');
+  });
+
   it('shows loading, briefing, empty, error and restricted states', async () => {
     brief$ = new Subject<never>();
     await create();

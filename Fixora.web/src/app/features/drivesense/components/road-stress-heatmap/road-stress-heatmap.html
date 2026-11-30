@@ -14,6 +14,13 @@
     }
   </p>
 
+  <fx-osm-map
+    [circles]="circles()"
+    [height]="340"
+    ariaLabel="Geographical road-stress map of aggregated areas"
+  />
+  <p class="ds-privacy">Areas with fewer than 3 vehicles are never shown. The map plots coarse area centres only, not trips or customer locations.</p>
+
   <figure class="ds-figure">
     <svg
       class="ds-map"
@@ -73,7 +80,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (cell of view().cells; track trackCell($index, cell)) {
+      @for (cell of topCells(); track trackCell($index, cell)) {
         <tr [class.ds-row-selected]="selectedCell()?.geohash === cell.geohash">
           <th scope="row">{{ cell.geohash }}</th>
           <td>{{ cell.level }}</td>
@@ -85,4 +92,26 @@
       }
     </tbody>
   </table>
+
+  <p class="ds-privacy" data-testid="top-note">Showing the 8 highest rough-road areas of {{ sortedCells().length }}.</p>
+  @if (otherCells().length > 0) {
+    <details class="ds-more">
+      <summary>Show the other {{ otherCells().length }} areas</summary>
+      <table class="ds-table">
+        <caption class="sr-only">Remaining aggregated road-stress areas</caption>
+        <tbody>
+          @for (cell of otherCells(); track trackCell($index, cell)) {
+            <tr>
+              <th scope="row">{{ cell.geohash }}</th>
+              <td>{{ cell.level }}</td>
+              <td>{{ cell.vehicles }}</td>
+              <td>{{ cell.trips }}</td>
+              <td>{{ cell.roughRoadPct | number: '1.0-1' }}%</td>
+              <td>{{ cell.potholesPer100Km | number: '1.0-1' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
 }

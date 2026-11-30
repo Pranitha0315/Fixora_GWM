@@ -13,8 +13,8 @@
   max-height: 90vh;
   overflow: auto;
   border-radius: 12px;
-  background: #17212e;
-  color: #f8fafc;
+  background: var(--fx-color-surface);
+  color: var(--fx-color-text);
 }
 
 .assignment-header,
@@ -39,7 +39,7 @@
 
 .assignment-summary {
   padding: 0.85rem;
-  border: 1px solid #475569;
+  border: 1px solid var(--fx-color-border);
   border-radius: 8px;
 }
 
@@ -50,9 +50,9 @@
 select,
 button {
   padding: 0.65rem;
-  border: 1px solid #64748b;
+  border: 1px solid var(--fx-color-text-muted);
   border-radius: 6px;
-  background: #243244;
+  background: var(--fx-color-surface-muted);
   color: inherit;
 }
 
@@ -66,16 +66,17 @@ button:disabled {
 }
 
 .assignment-primary {
-  background: #2563eb;
+  background: var(--fx-color-primary);
+  color: var(--fx-color-on-primary);
 }
 
 .assignment-warning {
-  color: #fcd34d;
+  color: var(--fx-color-warning);
   font-size: 0.85rem;
 }
 
 .assignment-error {
-  color: #fca5a5;
+  color: var(--fx-color-danger);
 }
 
 .assignment-footer {

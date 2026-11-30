@@ -7,7 +7,7 @@ export function rawMetrics(overrides: Record<string, unknown> = {}): Record<stri
     weekStart: '2026-11-23',
     revenueThisWeek: 15000.5,
     revenueFourWeekAvg: 12000,
-    slots: [{ day: 'Tuesday', window: '10:00-12:00', idlePct: 40, idleHours: 2.5, sampleDays: 4 }],
+    slots: [{ day: 'Tuesday', window: '10:00-12:00', idlePct: 0.4, idleHours: 2.5, sampleDays: 4 }],
     comebacks: [{ mechanicId: MECH_1, name: 'Mech One', comebacks: 1, jobs: 8, services: ['Oil change'] }],
     garageComebackRate: 0.05,
     stock: [{ partId: PART_1, name: 'Filter', quantity: 2, daysLeft: 6.5, jobsLastMonth: 9, unitCost: 450 }],

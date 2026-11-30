@@ -49,3 +49,84 @@ button:disabled {
     --fx-transition-normal: 0ms;
   }
 }
+
+/* ---- Global control defaults (zero specificity so components can override) ---- */
+:where(h1, h2, h3, h4) {
+  color: var(--fx-color-text);
+  line-height: 1.25;
+}
+
+:where(h1) { font-size: var(--fx-font-2xl); font-weight: var(--fx-weight-bold); }
+:where(h2) { font-size: var(--fx-font-xl); font-weight: var(--fx-weight-semibold); }
+:where(h3) { font-size: var(--fx-font-lg); font-weight: var(--fx-weight-semibold); }
+
+:where(a) {
+  color: var(--fx-color-primary);
+}
+
+:where(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  min-height: 40px;
+  padding: 8px 12px;
+  color: var(--fx-color-text);
+  background: var(--fx-color-surface);
+  border: 1px solid var(--fx-color-border);
+  border-radius: var(--fx-radius-md);
+  font-size: var(--fx-font-sm);
+  transition: border-color var(--fx-transition-fast), box-shadow var(--fx-transition-fast);
+}
+
+:where(textarea) {
+  min-height: 80px;
+}
+
+:where(input, select, textarea)::placeholder {
+  color: var(--fx-color-text-muted);
+  opacity: 1;
+}
+
+:where(input, select, textarea):hover:not(:disabled) {
+  border-color: var(--fx-color-text-muted);
+}
+
+:where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--fx-color-focus);
+  outline-offset: 1px;
+  border-color: var(--fx-color-focus);
+}
+
+:where(input, select, textarea):disabled {
+  color: var(--fx-color-disabled-text);
+  background: var(--fx-color-disabled);
+  opacity: 0.8;
+}
+
+:where(input[type='checkbox'], input[type='radio']) {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--fx-color-primary);
+}
+
+:where(select option) {
+  color: var(--fx-color-text);
+  background: var(--fx-color-surface);
+}
+
+:where(table) {
+  border-collapse: collapse;
+}
+
+:where(th) {
+  color: var(--fx-color-text-muted);
+  font-weight: var(--fx-weight-semibold);
+}
+
+:where(th, td) {
+  border-color: var(--fx-color-border);
+}
+
+/* Roomier touch targets on small screens */
+@media (pointer: coarse) {
+  :where(button, a.navigation-link) {
+    min-height: 44px;
+  }
+}

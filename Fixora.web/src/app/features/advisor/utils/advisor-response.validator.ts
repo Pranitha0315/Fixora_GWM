@@ -1,4 +1,4 @@
-import { INSIGHT_SEVERITIES, INSIGHT_STATUSES } from '../models/advisor.model';
+import { INSIGHT_SEVERITIES, INSIGHT_STATUSES, CHAT_INTENTS } from '../models/advisor.model';
 import type {
   ActionOutcome,
   AdvisorActResult,
@@ -167,7 +167,12 @@ export function validateChatAnswer(data: unknown): ChatAnswer {
   const r = rec(data, 'root');
   return {
     answer: str(r['answer'], 'answer', true),
-    intent: str(r['intent'], 'intent', true),
+    intent: normaliseIntent(str(r['intent'], 'intent', true)),
     numbers: stringMap(r['numbers'], 'numbers'),
   };
+}
+
+/** Unknown or unexpected intents are mapped to "unknown" (never to "ai"). */
+function normaliseIntent(value: string): string {
+  return (CHAT_INTENTS as readonly string[]).includes(value) ? value : 'unknown';
 }

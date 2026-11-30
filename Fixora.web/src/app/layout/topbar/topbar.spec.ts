@@ -1,4 +1,4 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
@@ -219,5 +219,19 @@ describe('Topbar', () => {
       ['/login'],
       { replaceUrl: true },
     );
+  });
+
+  it('shows the breadcrumb for the current page', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('nav[aria-label="Breadcrumb"]')).not.toBeNull();
+    expect(element.querySelector('.breadcrumb-current')?.getAttribute('aria-current')).toBe('page');
+    expect(component.pageTitle()).toBe('Dashboard');
+  });
+
+  it('emits menuToggle from the navigation button', () => {
+    const toggled = vi.fn();
+    component.menuToggle.subscribe(toggled);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.menu-toggle')!.click();
+    expect(toggled).toHaveBeenCalledTimes(1);
   });
 });

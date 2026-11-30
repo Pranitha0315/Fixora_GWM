@@ -184,7 +184,8 @@ describe('Sos page', () => {
     const entries = el().querySelectorAll('.timeline-entry');
     expect(entries).toHaveLength(2);
     expect(entries[1].textContent).toContain('Acknowledged');
-    expect(el().querySelector('a[href*="maps"]')).toBeNull();
+    // Premium integration: an explicit, validated Google Maps navigation link is offered (opened only by a click).
+    expect(el().querySelector('a[href*="google.com/maps"]')?.getAttribute('href')).toContain('destination=6.927100,79.861200');
     const items = el().querySelectorAll<HTMLElement>('.request-item');
     items[1].click();
     fixture.detectChanges();

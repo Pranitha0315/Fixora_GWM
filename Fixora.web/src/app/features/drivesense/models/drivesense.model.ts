@@ -18,6 +18,13 @@
 
 export const MAX_ROAD_STRESS_CELLS = 1000;
 
+/**
+ * Privacy guard (frontend, defence in depth): an area is only displayed when at
+ * least this many different vehicles drove there. The backend enforces its own
+ * configurable minimum (default 3); the web app never shows less than this.
+ */
+export const MIN_AGGREGATION_VEHICLES = 3;
+
 export const ROAD_STRESS_WINDOWS = [7, 30, 90] as const;
 
 export type RoadStressWindow = (typeof ROAD_STRESS_WINDOWS)[number];

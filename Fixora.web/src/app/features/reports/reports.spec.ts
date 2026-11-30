@@ -117,6 +117,26 @@ describe('Reports state and page', () => {
     expect(fixture.nativeElement.querySelector('input[type="date"]')).toBeNull();
   });
 
+  it('renders backend fractions (idle share, comeback rate) as percentages', async () => {
+    const fixture = await render();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('40.0%');
+    expect(text).toContain('5.0%');
+    expect(text).not.toContain('0.4');
+  });
+
+  it('V2: draws the revenue comparison, heatmap, donut and gauge with text alternatives', async () => {
+    const fixture = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[aria-label^="Revenue comparison"]')?.getAttribute('aria-label')).toContain('Rs 15,000.50');
+    expect(el.querySelectorAll('.heat-cell').length).toBeGreaterThan(0);
+    expect(el.querySelector('.heat-cell')?.textContent).toContain('40.0%');
+    expect(el.querySelector('svg.donut')?.getAttribute('aria-label')).toContain('40 appointments');
+    expect(el.querySelector('svg.gauge')?.getAttribute('aria-label')).toContain('5.0%');
+    expect(el.textContent).toContain('presentation aid only');
+    expect(el.querySelector('.slot-details table')).toBeTruthy();
+  });
+
   it('shows a loading state', async () => {
     metrics$ = new Subject<never>();
     const fixture = await render();

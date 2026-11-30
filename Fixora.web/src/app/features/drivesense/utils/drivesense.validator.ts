@@ -2,6 +2,7 @@ import {
   DriveSenseRequestError,
   DriveSenseResponseError,
   MAX_ROAD_STRESS_CELLS,
+  MIN_AGGREGATION_VEHICLES,
   ROAD_STRESS_LEVELS,
   ROAD_STRESS_WINDOWS,
 } from '../models/drivesense.model';
@@ -82,7 +83,11 @@ export function validateRoadStressResponse(
     }
 
     seenGeohashes.add(cell.geohash);
-    cells.push(cell);
+
+    // Privacy: areas below the minimum vehicle count are excluded, never displayed.
+    if (cell.vehicles >= MIN_AGGREGATION_VEHICLES) {
+      cells.push(cell);
+    }
   }
 
   return cells;

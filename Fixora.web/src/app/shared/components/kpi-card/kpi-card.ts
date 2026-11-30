@@ -36,6 +36,8 @@ export class KpiCard {
   readonly trendTone = input<KpiTone>('primary');
 
   readonly showIcon = input(true);
+  /** Renders the value in the accent colour (e.g. financial figures). */
+  readonly accent = input(false);
   readonly loading = input(false);
   readonly loadingText = input('Loading statistic...');
 

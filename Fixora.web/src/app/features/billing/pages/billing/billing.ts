@@ -15,7 +15,6 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
 import { LoadingState } from '../../../../shared/components/loading-state/loading-state';
 import { Modal } from '../../../../shared/components/modal/modal';
-import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 
 import {
   PAYMENT_METHODS,
@@ -24,12 +23,12 @@ import {
 import type { InvoiceFilter } from '../../services/billing-state.service';
 import type { PaymentMethod } from '../../models/invoice.model';
 import { BillingStateService } from '../../services/billing-state.service';
-import { formatRupees, formatTimestamp } from '../../utils/money';
+import { formatRupees, formatTimestamp, sumAmounts } from '../../utils/money';
 
 @Component({
   selector: 'app-billing',
   standalone: true,
-  imports: [Alert, Button, EmptyState, ErrorState, LoadingState, Modal, StatusBadge],
+  imports: [Alert, Button, EmptyState, ErrorState, LoadingState, Modal],
   templateUrl: './billing.html',
   styleUrl: './billing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +54,27 @@ export class Billing implements OnInit, OnDestroy {
       this.state.unknownPayment() === null,
   );
 
+  /** Loaded-record totals only (the list is capped by the server). */
+  protected readonly paidTotal = computed(() =>
+    sumAmounts(this.state.invoices().filter((i) => i.status === 'Paid').map((i) => i.total)),
+  );
+
+  protected readonly pageSize = 10;
+  protected readonly page = signal(1);
+  protected readonly pageCount = computed(() => Math.max(1, Math.ceil(this.state.visible().length / this.pageSize)));
+  protected readonly pageRows = computed(() => {
+    const start = (Math.min(this.page(), this.pageCount()) - 1) * this.pageSize;
+    return this.state.visible().slice(start, start + this.pageSize);
+  });
+  protected readonly pageStart = computed(() =>
+    this.state.visible().length === 0 ? 0 : (Math.min(this.page(), this.pageCount()) - 1) * this.pageSize + 1,
+  );
+  protected readonly pageEnd = computed(() => this.pageStart() === 0 ? 0 : this.pageStart() + this.pageRows().length - 1);
+
+  protected goTo(page: number): void {
+    this.page.set(Math.min(this.pageCount(), Math.max(1, page)));
+  }
+
   constructor() {
     effect(() => {
       if (this.paymentOpen() && this.state.selected() === null) {
@@ -71,11 +91,15 @@ export class Billing implements OnInit, OnDestroy {
     this.state.reset();
   }
 
+  protected readonly closeDetails = (): void => this.state.selectedId.set(null);
+
   protected setFilter(filter: InvoiceFilter): void {
+    this.page.set(1);
     this.state.setFilter(filter);
   }
 
   protected onSearch(event: Event): void {
+    this.page.set(1);
     this.state.search.set((event.target as HTMLInputElement).value);
   }
 

@@ -128,6 +128,24 @@
       description="There are no requests in the loaded list."
     />
   } @else if (state.loaded()) {
+    <section class="map-card" aria-labelledby="sos-map-heading" data-testid="sos-map">
+      <h2 id="sos-map-heading" class="map-title">Live map</h2>
+      <fx-osm-map
+        [markers]="markers()"
+        [selectedId]="state.selectedId()"
+        [height]="320"
+        ariaLabel="Map of SOS requests in the loaded list"
+        (markerSelected)="onMarkerSelected($event)"
+      />
+      <p class="map-legend">
+        Red pulsing = received · amber = acknowledged or dispatched · blue = on site · grey = closed.
+        Select a marker to open its request. Every request is also listed below.
+        @if (withoutLocation() > 0) {
+          <span data-testid="no-location">{{ withoutLocation() }} request(s) have no location and are not on the map.</span>
+        }
+      </p>
+    </section>
+
     <div class="board">
       <div class="request-list">
         @if (state.filtered().length === 0) {
@@ -143,6 +161,7 @@
               <button
                 type="button"
                 class="request-item"
+                [id]="'sos-item-' + item.id"
                 [class.request-item--selected]="state.selectedId() === item.id"
                 [attr.aria-pressed]="state.selectedId() === item.id"
                 (click)="state.select(item.id)"
@@ -183,6 +202,12 @@
             <dd>
               @if (coordinates(item.lat, item.lng); as position) {
                 {{ position }} <span class="muted">(latitude, longitude)</span>
+                @if (navUrl(item.lat, item.lng); as url) {
+                  <br />
+                  <a class="nav-link" [href]="url" target="_blank" rel="noopener noreferrer" data-testid="sos-navigate">
+                    Navigate in Google Maps (opens a new tab)
+                  </a>
+                }
               } @else {
                 Location not available for this record.
               }
