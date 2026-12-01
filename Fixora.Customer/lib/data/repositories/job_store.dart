@@ -30,7 +30,28 @@ class JobStore extends ChangeNotifier {
   bool decisionSent = false;
 
   bool get isLive => remoteJobId != null;
-  final List<EstimateItem> items = List.of(MockData.estimateItems);
+
+// Check whether the customer has a valid active job.
+bool get hasActiveRemoteJob {
+  final id = remoteJobId;
+  final vehicleId = _vehicleId;
+
+  if (id == null || id.trim().isEmpty) {
+    return false;
+  }
+
+  if (vehicleId == null) {
+    return false;
+  }
+
+  final ownsVehicle = AppState.instance.vehicles.any(
+    (v) => v.id == vehicleId,
+  );
+
+  return ownsVehicle && status != JobStatus.paid;
+}
+
+final List<EstimateItem> items = List.of(MockData.estimateItems);
 
   JobStatus _status = JobStatus.awaitingApproval;
   JobStatus get status => _status;

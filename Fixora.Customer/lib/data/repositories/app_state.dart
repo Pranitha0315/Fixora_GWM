@@ -142,11 +142,23 @@ class AppState extends ChangeNotifier {
 
   List<Vehicle> get activeVehicles => vehicles.where((v) => v.active).toList();
 
-  Vehicle get selectedVehicle {
-    final found = vehicles.where((v) => v.id == _selectedId);
-    if (found.isNotEmpty) return found.first;
-    return vehicles.isNotEmpty ? vehicles.first : MockData.corolla;
+  bool get hasVehicles => vehicles.isNotEmpty;
+
+Vehicle? get selectedVehicleOrNull {
+  final found = vehicles.where(
+    (v) => v.id == _selectedId,
+  );
+
+  if (found.isNotEmpty) {
+    return found.first;
   }
+
+  return vehicles.isNotEmpty ? vehicles.first : null;
+}
+
+Vehicle get selectedVehicle {
+  return selectedVehicleOrNull ?? MockData.corolla;
+}
 
   void selectVehicle(String id) {
     _selectedId = id;
