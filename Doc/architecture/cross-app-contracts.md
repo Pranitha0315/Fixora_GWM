@@ -177,7 +177,7 @@ statuses must be agreed with the backend and frontend owners.
 
 - changeRequestId: Related change request
 - action: Forward or Decline
-- managerNote: Instructions or reason for declining
+- managerNote: Internal instructions when forwarding. On decline, this field carries the customer-facing reason.
 
 ### Mechanic Acknowledgement
 
@@ -510,10 +510,16 @@ Route declarations confirm endpoint presence, not all acceptance checks.
 - Walk-in overlap is not locked. Confirm and staff reschedule use CapacityLock and EnsureResourcesFree.
   WalkInAsync does not, so an overlapping walk-in is still accepted.
   BT09 and BT09b characterize that hole. The production change belongs in BookingService and needs Thanujan's approval.
-- A forwarded proposal manager note and a change-request forward note are internal.
-  Customer job detail, pending approvals, and the customer SignalR copy now clear ManagerNote.
-  Staff and the assigned mechanic still receive it. The decline notification text stays customer-facing.
-  ProposalChangeRequestNoteVisibilityTests and ProposalNoteRealtimeVisibilityTests lock that split.
+- Proposal manager notes and change-request forwarding instructions are internal.
+  Customer HTTP and SignalR projections clear these notes. Proposal projections
+  also clear internal detail from historical forward, Auto mode forward and
+  return-to-mechanic audit entries. Staff and the assigned mechanic retain
+  internal instructions in their workflow views.
+- A declined change request keeps its customer-facing reason in managerNote on
+  customer job detail and in the customer changeRequest.updated payload.
+  The decline notification includes the reason. Staff receive the status update
+  and the assigned mechanic is excluded from the decline broadcast.
+  ProposalChangeRequestNoteVisibilityTests and ProposalNoteRealtimeVisibilityTests cover these projections.
 - Review assignment concurrency, duplicate writes, workflow transitions,
   event payloads, recipients and ownership with the relevant sources.
 - The 22 passing tests cover their existing assertions only.

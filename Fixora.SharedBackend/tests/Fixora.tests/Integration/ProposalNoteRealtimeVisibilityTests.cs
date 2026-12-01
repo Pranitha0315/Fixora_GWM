@@ -14,7 +14,7 @@ namespace Fixora.Tests.Integration;
 /// <summary>
 /// Forwarding publishes the manager note to staff and the assigned mechanic.
 /// The customer copy of approval.updated and changeRequest.updated has that note removed.
-/// The decline notification text is a separate customer-facing message and is not asserted here.
+/// Decline sends a customer-facing reason in a separate realtime projection.
 /// </summary>
 [Collection("api")]
 public sealed class ProposalNoteRealtimeVisibilityTests : IDisposable
@@ -37,7 +37,7 @@ public sealed class ProposalNoteRealtimeVisibilityTests : IDisposable
     }
 
     [Fact]
-    public async Task Forwarded_proposal_realtime_still_includes_the_manager_note_for_the_customer()
+    public async Task Forwarded_proposal_realtime_hides_the_manager_note_from_the_customer()
     {
         Guid proposalId;
         using (var scope = _factory.Services.CreateScope())
@@ -74,8 +74,11 @@ public sealed class ProposalNoteRealtimeVisibilityTests : IDisposable
         Assert.Equal(ProposalSentinel, Assert.IsType<ProposalDto>(toMechanic.Payload).ManagerNote);
     }
 
-    [Fact]
-    public async Task Forwarded_change_request_realtime_includes_the_customer_on_the_same_note_payload()
+    [Theory]
+    [InlineData("forward", "ForwardedToMechanic", null)]
+    [InlineData("decline", "Declined", ChangeSentinel)]
+    public async Task Change_request_realtime_applies_note_and_recipient_rules(
+        string action, string expectedStatus, string? expectedCustomerNote)
     {
         Guid changeId;
         using (var scope = _factory.Services.CreateScope())
@@ -97,17 +100,23 @@ public sealed class ProposalNoteRealtimeVisibilityTests : IDisposable
         }
 
         var res = await (await ManagerAsync()).PostAsJsonAsync(
-            $"/api/v1/manager/approvals/change-requests/{changeId}/forward",
+            $"/api/v1/manager/approvals/change-requests/{changeId}/{action}",
             new { note = ChangeSentinel });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 
         var published = _factory.Notifier.Events.Where(e => e.Event == RealtimeEvents.ChangeRequestUpdated).ToList();
         var toStaff = Assert.Single(published, e => e.Groups.Contains(RealtimeGroups.Staff));
-        Assert.Contains(RealtimeGroups.User(DemoIds.MechanicRavi), toStaff.Groups);
+        var mechanicGroup = RealtimeGroups.User(DemoIds.MechanicRavi);
+        if (action == "forward")
+            Assert.Contains(mechanicGroup, toStaff.Groups);
+        else
+            Assert.DoesNotContain(published, e => e.Groups.Contains(mechanicGroup));
         Assert.DoesNotContain(RealtimeGroups.User(DemoIds.CustomerKavitha), toStaff.Groups);
         Assert.Equal(ChangeSentinel, Assert.IsType<ChangeRequestDto>(toStaff.Payload).ManagerNote);
 
         var toCustomer = Assert.Single(published, e => e.Groups.Contains(RealtimeGroups.User(DemoIds.CustomerKavitha)));
-        Assert.Null(Assert.IsType<ChangeRequestDto>(toCustomer.Payload).ManagerNote);
+        var customerPayload = Assert.IsType<ChangeRequestDto>(toCustomer.Payload);
+        Assert.Equal(expectedStatus, customerPayload.Status);
+        Assert.Equal(expectedCustomerNote, customerPayload.ManagerNote);
     }
 }
