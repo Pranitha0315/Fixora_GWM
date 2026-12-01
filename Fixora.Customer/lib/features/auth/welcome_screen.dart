@@ -6,6 +6,15 @@ import 'login_screen.dart';
 import 'register_screen.dart';
 import 'workshop_hero.dart' show AuthHeroHeading;
 
+/// After logout or account delete: rebuild the same stack as a fresh start
+/// (Welcome underneath, Login on top), so the back arrow on Login and on
+/// Create account goes back to Welcome instead of doing nothing.
+void openLoginAfterSignOut(BuildContext context) {
+  final nav = Navigator.of(context);
+  nav.pushAndRemoveUntil(fxRoute(const WelcomeScreen()), (_) => false);
+  nav.push(fxRoute(const LoginScreen()));
+}
+
 /// First screen after onboarding: Google / Login / Create account.
 /// UI: Pastel Garage – soft sky top with the Fixora title, an illustration of
 /// a mechanic shaking hands with a customer, standing behind the white sheet, then the
@@ -18,7 +27,6 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  bool _google = false;
 
   @override
   Widget build(BuildContext context) {
@@ -38,10 +46,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           onPressed: () => context.push(const LoginScreen()),
         ),
         const SizedBox(height: 12),
-        GoogleButton(
-          loading: _google,
-          onPressed: () => continueWithGoogle(context, (v) => setState(() => _google = v)),
-        ),
+        const GoogleSignInArea(),
         const SizedBox(height: 12),
         OutlineButton2(
           label: 'Create an Account',

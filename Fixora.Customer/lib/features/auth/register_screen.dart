@@ -27,7 +27,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _agree = false;
   bool _submitted = false;
   bool _loading = false;
-  bool _google = false;
   String? _emailTaken;
   String? _phoneTaken;
 
@@ -142,11 +141,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           subtitle: 'Join Fixora to book, track and pay in one place',
           logoWidth: 170,
         ),
-        GoogleButton(
-          label: 'Sign up with Google',
-          loading: _google,
-          onPressed: () => continueWithGoogle(context, (v) => setState(() => _google = v)),
-        ),
+        const GoogleSignInArea(signUp: true),
         const OrDivider(text: 'or sign up with email'),
         // Fields sit straight on the white sheet (same as Login).
         Column(

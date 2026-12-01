@@ -32,7 +32,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// The garage server could not be reached; demo data is offered, never chosen silently.
   bool _offline = false;
-  bool _google = false;
   bool _submitted = false;
   String? _authError;
   final _slides = SlideshowController(length: kWorkshopPhotos.length);
@@ -181,10 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: const Text('Use demo data (bookings and approvals stay on this phone)'),
           ),
         const OrDivider(),
-        GoogleButton(
-          loading: _google,
-          onPressed: () => continueWithGoogle(context, (v) => setState(() => _google = v)),
-        ),
+        const GoogleSignInArea(),
         const SizedBox(height: 8),
         AuthSwitchLink(
           question: 'New to Fixora?',

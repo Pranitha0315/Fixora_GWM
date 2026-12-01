@@ -1,10 +1,18 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../core/backend/api_client.dart';
+import '../../core/backend/fixora_config.dart';
+import '../../core/backend/google_auth.dart';
 import '../../core/core.dart';
 import '../../data/remote/customer_backend.dart';
 import '../shell/main_shell.dart';
 import '../sos/sos_screen.dart';
+import 'welcome_screen.dart';
 import 'workshop_hero.dart';
 
 const kLogo = 'assets/images/fixora_logo.png';
@@ -212,7 +220,11 @@ class _AuthTopBar extends StatelessWidget {
               ],
             ),
           ),
-          if (showBack) Align(alignment: Alignment.centerLeft, child: FxBackButton(onPhoto: true)),
+          if (showBack)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FxBackButton(onPhoto: true, onTap: () => authBack(context)),
+            ),
           if (trailing != null) Align(alignment: Alignment.centerRight, child: trailing!),
         ],
       ),
@@ -304,11 +316,114 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
-/// "Continue with Google" button.
+/// "Continue with Google" for Welcome, Login and Register.
 ///
-/// Replace the round "G" badge with Google's official sign-in button
-/// asset (developers.google.com/identity/branding-guidelines) when you
-/// connect real Google Sign-In.
+/// Live build: real Google Sign-In. The tap opens Google's account popup (web) or sheet (phone);
+/// the Google token goes to the backend, which checks it with Google and logs the customer in,
+/// or creates the account the first time. Demo build: the offline picker.
+class GoogleSignInArea extends StatefulWidget {
+  /// 'signup' on the register screen; changes the button text only.
+  final bool signUp;
+  const GoogleSignInArea({super.key, this.signUp = false});
+
+  @override
+  State<GoogleSignInArea> createState() => _GoogleSignInAreaState();
+}
+
+class _GoogleSignInAreaState extends State<GoogleSignInArea> {
+  bool _loading = false;
+  StreamSubscription<String>? _tokens;
+  StreamSubscription<Object>? _errors;
+
+  bool get _live => CustomerBackend.instance.enabled;
+  String get _label => widget.signUp ? 'Sign up with Google' : 'Continue with Google';
+
+  /// Welcome stays open under Login, so only the screen on top may act on a sign-in.
+  bool get _onTop => mounted && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_live) return;
+    _tokens = GoogleAuth.instance.idTokens.listen(_onIdToken);
+    _errors = GoogleAuth.instance.errors.listen(_onError);
+    GoogleAuth.instance.ensureReady().catchError((Object e) => _onError(e));
+  }
+
+  @override
+  void dispose() {
+    _tokens?.cancel();
+    _errors?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _onIdToken(String idToken) async {
+    if (!_onTop || _loading) return;
+    await _signIn(() => CustomerBackend.instance.googleLogin(idToken: idToken));
+  }
+
+  /// Web: our button opens Google's popup, then the access token goes to the backend.
+  Future<void> _tapOnWeb() async {
+    if (_loading) return;
+    final String token;
+    try {
+      token = await GoogleAuth.instance.webAccessToken();
+    } catch (e) {
+      _onError(e);
+      return;
+    }
+    if (!mounted) return;
+    await _signIn(() => CustomerBackend.instance.googleLogin(accessToken: token));
+  }
+
+  Future<void> _signIn(Future<String?> Function() login) async {
+    setState(() => _loading = true);
+    String? err;
+    try {
+      err = await login();
+    } on ApiException {
+      err = "Can't reach the garage server at ${FixoraConfig.apiBase}. Start the backend on the PC.";
+    }
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (err != null) {
+      showFxSnack(context, err, icon: Icons.error_outline_rounded);
+      return;
+    }
+    showFxSnack(context, 'Signed in as ${AppState.instance.profile.email}');
+    goToHome(context);
+  }
+
+  void _onError(Object e) {
+    if (!_onTop) return;
+    if (e is GoogleSignInException && e.code == GoogleSignInExceptionCode.canceled) return;
+    debugPrint('Google sign-in: $e');
+    showFxSnack(context, 'Google sign-in did not work. Try again, or log in with email.',
+        icon: Icons.error_outline_rounded);
+  }
+
+  Future<void> _tapOnPhone() async {
+    try {
+      await GoogleAuth.instance.signInNative();
+    } catch (e) {
+      _onError(e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_live) {
+      return GoogleButton(
+        label: _label,
+        loading: _loading,
+        onPressed: () => continueWithGoogle(context, (v) => setState(() => _loading = v)),
+      );
+    }
+    return GoogleButton(label: _label, loading: _loading, onPressed: kIsWeb ? _tapOnWeb : _tapOnPhone);
+  }
+}
+
+/// "Continue with Google" button, same shape as the other auth buttons.
 class GoogleButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String label;
@@ -468,14 +583,25 @@ class EyeToggle extends StatelessWidget {
   }
 }
 
+/// Back arrow on the auth screens. Normally goes back one screen; when there is
+/// nothing underneath (after logout, account delete or a browser reload) it opens Welcome,
+/// so the arrow never does nothing.
+void authBack(BuildContext context) {
+  final nav = Navigator.of(context);
+  if (nav.canPop()) {
+    nav.pop();
+  } else {
+    nav.pushReplacement(fxRoute(const WelcomeScreen()));
+  }
+}
+
 /// Clears the stack and opens the app.
 void goToHome(BuildContext context) {
   NavController.tab.value = 0;
   Navigator.of(context).pushAndRemoveUntil(fxRoute(const MainShell()), (_) => false);
 }
 
-/// Demo Google account chooser. Replace with the google_sign_in package
-/// (see README) to use real Google accounts.
+/// Demo build only (no backend): an offline account chooser. The live build uses real Google Sign-In.
 Future<GoogleAccount?> showGoogleAccountPicker(BuildContext context) {
   final app = AppState.instance;
   final known = <GoogleAccount>[
@@ -570,7 +696,7 @@ class _GooglePickerState extends State<_GooglePicker> {
         ],
         const SizedBox(height: 10),
         Text(
-          'Demo sign-in: no data is sent to Google. Real Google Sign-In can be connected later.',
+          'Demo mode: no data is sent to Google.',
           textAlign: TextAlign.center,
           style: AppText.small.copyWith(fontSize: 11),
         ),
@@ -579,14 +705,8 @@ class _GooglePickerState extends State<_GooglePicker> {
   }
 }
 
-/// Signs in with Google (demo) and opens Home. Shared by Welcome, Login, Register.
+/// Demo build only: picks an offline account and opens Home.
 Future<void> continueWithGoogle(BuildContext context, void Function(bool) setLoading) async {
-  if (CustomerBackend.instance.enabled) {
-    // Google sign-in is demo only; a demo account never reaches the garage.
-    showFxSnack(context, 'Google sign-in is not available yet. Log in with email, or create an account.',
-        icon: Icons.info_outline_rounded);
-    return;
-  }
   final account = await showGoogleAccountPicker(context);
   if (account == null || !context.mounted) return;
   setLoading(true);

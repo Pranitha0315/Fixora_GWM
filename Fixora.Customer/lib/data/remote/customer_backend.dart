@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../../core/backend/api_client.dart';
 import '../../core/backend/fixora_config.dart';
 import '../../core/backend/fixora_hub.dart';
+import '../../core/backend/google_auth.dart';
 import '../mock/mock_data.dart';
 import '../models/models.dart';
 import '../repositories/app_state.dart';
@@ -73,6 +74,24 @@ class CustomerBackend extends ChangeNotifier {
     return null;
   }
 
+  /// Google Sign-In: the backend checks the Google token, then logs in (or creates the account).
+  /// Send [idToken] (phone) or [accessToken] (web popup).
+  /// null on success; otherwise the server's message. Throws [ApiException] when the server is unreachable.
+  Future<String?> googleLogin({String? idToken, String? accessToken}) async {
+    try {
+      final tokens = await api.post('/customer/auth/google', body: {
+        if (idToken != null) 'idToken': idToken,
+        if (accessToken != null) 'accessToken': accessToken,
+      });
+      await api.saveSession(tokens as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
+      return e.message;
+    }
+    await _afterLogin();
+    return null;
+  }
+
   /// Starts registration: the server emails a one-time code. Returns the demo code when the server exposes it.
   Future<String?> register({required String name, required String email, required String phone, required String password}) async {
     final r = await api.post('/customer/auth/register', body: {'name': name, 'email': email, 'phone': phone, 'password': password});
@@ -89,6 +108,7 @@ class CustomerBackend extends ChangeNotifier {
     await hub.stop();
     hub.clearHandlers();
     await api.logout();
+    await GoogleAuth.instance.signOut();
     live = false;
     pendingProposal = null;
     LoyaltyStore.instance.resetDemo();

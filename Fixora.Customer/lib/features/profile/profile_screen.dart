@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/core.dart';
-import '../auth/login_screen.dart';
+import '../auth/welcome_screen.dart';
 import '../job/screens/invoice_screen.dart';
 import '../plans/my_subscription_screen.dart';
 import '../plans/offers_plans_screen.dart';
@@ -310,7 +310,7 @@ class ProfileScreen extends StatelessWidget {
       if (CustomerBackend.instance.live) await CustomerBackend.instance.logout();
       if (!context.mounted) return;
       NavController.tab.value = 0;
-      Navigator.of(context).pushAndRemoveUntil(fxRoute(const LoginScreen()), (_) => false);
+      openLoginAfterSignOut(context);
     }
   }
 }

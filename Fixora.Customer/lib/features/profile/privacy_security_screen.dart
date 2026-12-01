@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/core.dart';
-import '../auth/login_screen.dart';
+import '../auth/welcome_screen.dart';
 
 /// Privacy & Security: password, 2FA, biometric, privacy and sessions.
 class PrivacySecurityScreen extends StatelessWidget {
@@ -219,7 +219,7 @@ class PrivacySecurityScreen extends StatelessWidget {
       AppState.instance.deleteCurrentAccount();
       AppState.instance.resetDemo();
       NavController.tab.value = 0;
-      Navigator.of(context).pushAndRemoveUntil(fxRoute(const LoginScreen()), (_) => false);
+      openLoginAfterSignOut(context);
     }
   }
 }

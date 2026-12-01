@@ -22,6 +22,19 @@ public interface ITokenService
     Task RevokeAsync(string refreshToken, CancellationToken ct = default);
 }
 
+/// <summary>A Google account, proved by a Google Sign-In ID token.</summary>
+public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string Name);
+
+/// <summary>Checks Google Sign-In tokens: issued by Google, for our client ID, not expired.</summary>
+public interface IGoogleTokenVerifier
+{
+    /// <summary>ID token (phones, Google's own web button). Throws 401 when it is not valid for this app.</summary>
+    Task<GoogleIdentity> VerifyAsync(string idToken, CancellationToken ct = default);
+
+    /// <summary>Access token from the web popup (our own button). Google is asked who it belongs to. Throws 401 when not valid for this app.</summary>
+    Task<GoogleIdentity> VerifyAccessTokenAsync(string accessToken, CancellationToken ct = default);
+}
+
 public interface IPasswordService
 {
     string Hash(string secret);
