@@ -7,65 +7,27 @@
     }
   </p>
 } @else {
+  <app-road-stress-3d-map
+    [cells]="view().cells"
+    [selectedId]="selectedGeohash()"
+    [height]="480"
+    (cellSelected)="toggleSelect($event)"
+  />
+
+  <p class="ds-selection" aria-live="polite">
+    @if (selectedCell(); as cell) {
+      Selected area {{ cell.geohash }}: {{ cell.level }} stress, {{ cell.vehicles }} vehicles, {{ cell.trips }} trips, {{ cell.roughRoadPct | number: '1.0-1' }}% rough road, {{ cell.potholesPer100Km | number: '1.0-1' }} potholes per 100 km.
+    } @else {
+      Click a pin on the map, or choose an area in the table, to see its numbers.
+    }
+  </p>
+
   <p id="ds-map-help" class="ds-privacy">
-    Circles represent coarse 5-character geohash area centres aggregated and privacy-filtered by the backend; individual vehicles, customers, trips, and GPS traces are never shown. Use Tab to inspect plotted areas or read the table below.
+    Each pin marks the centre of one coarse 5-character geohash area (about 5 km), aggregated and privacy-filtered by the backend. Areas with fewer than 3 vehicles are never shown, and individual vehicles, customers, trips and GPS traces are never drawn.
     @if (view().omittedCount > 0) {
       {{ view().omittedCount }} areas are hidden by the {{ activeLevel() }} stress filter.
     }
   </p>
-
-  <fx-osm-map
-    [circles]="circles()"
-    [height]="340"
-    ariaLabel="Geographical road-stress map of aggregated areas"
-  />
-  <p class="ds-privacy">Areas with fewer than 3 vehicles are never shown. The map plots coarse area centres only, not trips or customer locations.</p>
-
-  <figure class="ds-figure">
-    <svg
-      class="ds-map"
-      viewBox="0 0 640 320"
-      role="group"
-      aria-label="Road-stress heatmap of aggregated areas"
-      aria-describedby="ds-map-help ds-table-caption"
-    >
-      @for (point of view().points; track point.geohash) {
-        <circle
-          [attr.cx]="point.x"
-          [attr.cy]="point.y"
-          [attr.r]="point.r"
-          tabindex="0"
-          role="button"
-          [attr.aria-label]="point.label"
-          [attr.aria-pressed]="selectedCell()?.geohash === point.geohash"
-          [attr.class]="
-            'ds-cell ds-cell-' +
-            point.level +
-            (selectedCell()?.geohash === point.geohash ? ' ds-cell-selected' : '')
-          "
-          (click)="toggleSelect(point.geohash)"
-          (keydown.enter)="toggleSelect(point.geohash)"
-          (keydown.space)="onPointSpace($event, point.geohash)"
-          (focus)="focusCell(point.geohash)"
-        >
-          <title>{{ point.label }}</title>
-        </circle>
-      }
-    </svg>
-    <figcaption class="ds-selection" aria-live="polite">
-      @if (selectedCell(); as cell) {
-        Selected area {{ cell.geohash }}: {{ cell.level }} stress, {{ cell.vehicles }} vehicles, {{ cell.trips }} trips, {{ cell.roughRoadPct | number: '1.0-1' }}% rough road, {{ cell.potholesPer100Km | number: '1.0-1' }} potholes per 100 km.
-      } @else {
-        Select or focus an area circle to inspect its aggregated metrics, or review the table below.
-      }
-    </figcaption>
-  </figure>
-
-  <ul class="ds-legend">
-    <li><span class="swatch ds-cell-low"></span> Low</li>
-    <li><span class="swatch ds-cell-medium"></span> Medium</li>
-    <li><span class="swatch ds-cell-high"></span> High</li>
-  </ul>
 
   <table class="ds-table" aria-describedby="ds-table-caption">
     <caption id="ds-table-caption">Aggregated road-stress areas (accessible tabular alternative)</caption>
@@ -82,7 +44,15 @@
     <tbody>
       @for (cell of topCells(); track trackCell($index, cell)) {
         <tr [class.ds-row-selected]="selectedCell()?.geohash === cell.geohash">
-          <th scope="row">{{ cell.geohash }}</th>
+          <th scope="row">
+            <button
+              type="button"
+              class="ds-area-link"
+              (click)="showOnMap(cell.geohash)"
+              [attr.aria-pressed]="selectedCell()?.geohash === cell.geohash"
+              [attr.aria-label]="'Show area ' + cell.geohash + ' on the map'"
+            >{{ cell.geohash }}</button>
+          </th>
           <td>{{ cell.level }}</td>
           <td>{{ cell.vehicles }}</td>
           <td>{{ cell.trips }}</td>
@@ -101,8 +71,10 @@
         <caption class="sr-only">Remaining aggregated road-stress areas</caption>
         <tbody>
           @for (cell of otherCells(); track trackCell($index, cell)) {
-            <tr>
-              <th scope="row">{{ cell.geohash }}</th>
+            <tr [class.ds-row-selected]="selectedCell()?.geohash === cell.geohash">
+              <th scope="row">
+                <button type="button" class="ds-area-link" (click)="showOnMap(cell.geohash)" [attr.aria-label]="'Show area ' + cell.geohash + ' on the map'">{{ cell.geohash }}</button>
+              </th>
               <td>{{ cell.level }}</td>
               <td>{{ cell.vehicles }}</td>
               <td>{{ cell.trips }}</td>

@@ -9,8 +9,8 @@
 
   <nav class="navigation" aria-label="Manager navigation">
     @for (group of navigationGroups; track group.heading) {
-      <section class="navigation-group" [attr.aria-label]="group.heading">
-        <span class="navigation-heading">{{ group.heading }}</span>
+      <section class="navigation-group" [attr.aria-label]="group.heading" [style.flex-grow]="group.items.length">
+        <span class="navigation-heading"><span class="navigation-heading-text">{{ group.heading }}</span></span>
 
         @for (item of group.items; track item.route) {
           <a
@@ -21,33 +21,27 @@
             [attr.title]="collapsed() ? item.label : null"
             (click)="navigated.emit()"
           >
-            @if (item.route === '/advisor') {
-              <fx-brain-circuit-icon class="navigation-icon" [size]="20" [strokeWidth]="1.8" />
-            } @else {
-              <svg
-                class="navigation-icon"
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path [attr.d]="item.iconPath" />
-              </svg>
-            }
+            <svg
+              class="navigation-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path [attr.d]="item.iconPath" />
+            </svg>
             <span class="navigation-label">{{ item.label }}</span>
-            @if (item.route === '/notifications' && unread(); as count) {
-              <span class="navigation-badge" data-testid="notifications-badge" [attr.aria-label]="count + ' unread notifications'">{{ count > 99 ? '99+' : count }}</span>
-            }
           </a>
         }
       </section>
     }
   </nav>
+
 </div>

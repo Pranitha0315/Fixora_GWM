@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/core.dart';
 import '../../core/backend/api_client.dart';
@@ -38,10 +39,69 @@ class _SosScreenState extends State<SosScreen> with SingleTickerProviderStateMix
   String? _sosKey;
   String? _receipt;
 
+  /// Where the SOS will point: the device GPS, or a point the customer tapped on the map.
+  SosFix? _fix;
+  bool _locating = false;
+  String? _place;
+  /// Changes on every new GPS fix so the map re-centres (taps on the map do not move it).
+  int _gpsVersion = 0;
+
   @override
   void initState() {
     super.initState();
     CustomerBackend.instance.sos.addListener(_onSosUpdate);
+    // Ask for the real location as soon as the screen is shown (not inside initState).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _locate();
+    });
+  }
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    final fix = await CustomerBackend.instance.locate();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (fix != null) {
+        _fix = fix;
+        _place = null;
+        _gpsVersion++;
+      }
+    });
+    if (fix != null) {
+      _lookupPlace(fix);
+    } else {
+      showFxSnack(context, 'Could not get your location. Turn on location, or tap the map where you are.',
+          icon: Icons.location_off_rounded);
+    }
+  }
+
+  Future<void> _lookupPlace(SosFix fix) async {
+    final name = await CustomerBackend.instance.placeName(fix.lat, fix.lng);
+    if (!mounted || !identical(_fix, fix)) return;
+    setState(() => _place = name);
+  }
+
+  void _setOnMap(LatLng point) {
+    final fix = SosFix(point.latitude, point.longitude, manual: true);
+    setState(() {
+      _fix = fix;
+      _place = null;
+    });
+    _lookupPlace(fix);
+  }
+
+  String get _locationTitle {
+    final fix = _fix;
+    if (fix == null) return _locating ? 'Finding your location…' : 'Location not set';
+    return _place ?? (fix.manual ? 'Location set on the map' : 'Your current location');
+  }
+
+  String get _locationSubtitle {
+    final fix = _fix;
+    if (fix == null) return 'Allow location access, or tap the map where you are.';
+    final source = fix.manual ? 'Set by you' : 'GPS ±${(fix.accuracyM ?? 0).round()} m';
+    return '$source · ${fix.lat.toStringAsFixed(5)}, ${fix.lng.toStringAsFixed(5)}';
   }
 
   @override
@@ -92,7 +152,7 @@ class _SosScreenState extends State<SosScreen> with SingleTickerProviderStateMix
     _sosKey ??= ApiClient.newIdempotencyKey();
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        final r = await CustomerBackend.instance.raiseSos(problem: _problems[_problem].$2, idempotencyKey: _sosKey);
+        final r = await CustomerBackend.instance.raiseSos(problem: _problems[_problem].$2, idempotencyKey: _sosKey, at: _fix);
         if (!mounted) return;
         final at = DateTime.tryParse((r['receivedAt'] as String?) ?? '')?.toLocal() ?? DateTime.now();
         _sosKey = null;
@@ -121,6 +181,12 @@ class _SosScreenState extends State<SosScreen> with SingleTickerProviderStateMix
   }
 
   void _send() {
+    if (_fix == null) {
+      showFxSnack(context, 'Set your location first: allow location access or tap the map.',
+          icon: Icons.location_off_rounded);
+      if (!_locating) _locate();
+      return;
+    }
     if (CustomerBackend.instance.live && !_offline) {
       _sendLive();
       return;
@@ -280,20 +346,45 @@ class _SosScreenState extends State<SosScreen> with SingleTickerProviderStateMix
         FxCard(
           padding: const EdgeInsets.all(12),
           shadow: false,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const IconTile(icon: Icons.my_location_rounded, size: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Peradeniya Rd, Kandy', style: AppText.h3),
-                    Text('GPS ±12 m · 7.2706° N, 80.5986° E', style: AppText.small),
-                  ],
-                ),
+              Row(
+                children: [
+                  const IconTile(icon: Icons.my_location_rounded, size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_locationTitle, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(_locationSubtitle, style: AppText.small),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Find my location again',
+                    onPressed: _locating ? null : _locate,
+                    icon: _locating
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Icon(Icons.gps_fixed_rounded, color: AppColors.link),
+                  ),
+                ],
               ),
-              Icon(Icons.edit_location_alt_outlined, color: AppColors.link),
+              const SizedBox(height: 10),
+              FxOsmMap(
+                key: ValueKey('sos-map-$_gpsVersion'),
+                center: _fix == null ? LatLng(9.6615, 80.0255) : LatLng(_fix!.lat, _fix!.lng),
+                zoom: _fix == null ? 12 : 16,
+                height: 190,
+                pins: [
+                  if (_fix != null)
+                    FxMapPin(LatLng(_fix!.lat, _fix!.lng), pulse: true, label: 'Your SOS location'),
+                ],
+                onTap: _setOnMap,
+              ),
+              const SizedBox(height: 6),
+              Text('Pin not where you are? Tap the map at your exact spot.', style: AppText.small),
             ],
           ),
         ),
@@ -401,7 +492,7 @@ class _SosScreenState extends State<SosScreen> with SingleTickerProviderStateMix
                     Text(
                       _accepted >= 0
                           ? '${MockData.garages[0].name} accepted · arriving in ${MockData.garages[0].etaMin} min'
-                          : '${_problems[_problem].$2} · Peradeniya Rd, Kandy',
+                          : '${_problems[_problem].$2} · ${_place ?? (_fix == null ? 'Location not set' : '${_fix!.lat.toStringAsFixed(4)}, ${_fix!.lng.toStringAsFixed(4)}')}',
                       style: TextStyle(color: Colors.white.o(0.88), fontSize: 12.5),
                     ),
                   ],

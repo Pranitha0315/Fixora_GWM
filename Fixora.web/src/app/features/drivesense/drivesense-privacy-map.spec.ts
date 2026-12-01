@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LEAFLET_LOADER } from '../../shared/components/osm-map/osm-map';
+import { MAPLIBRE_LOADER } from './components/road-stress-3d-map/road-stress-3d-map';
 import { MIN_AGGREGATION_VEHICLES } from './models/drivesense.model';
 import type { RoadStressCell } from './models/drivesense.model';
 import { RoadStressHeatmap } from './components/road-stress-heatmap/road-stress-heatmap';
@@ -65,11 +65,11 @@ describe('RoadStressHeatmap map and top areas', () => {
     loads.length = 0;
     await TestBed.configureTestingModule({
       imports: [RoadStressHeatmap],
-      providers: [{ provide: LEAFLET_LOADER, useValue: async () => { loads.push(1); throw new Error('no map in test'); } }],
+      providers: [{ provide: MAPLIBRE_LOADER, useValue: async () => { loads.push(1); throw new Error('no map in test'); } }],
     }).compileComponents();
   });
 
-  it('keeps the accessible SVG and table, adds the geographical map and falls back safely', async () => {
+  it('shows the 3D map with an accessible table and falls back safely without WebGL', async () => {
     const fixture = TestBed.createComponent(RoadStressHeatmap);
     fixture.componentRef.setInput('view', projectRoadStress([cellOf(1), cellOf(2)], 'all'));
     fixture.detectChanges();
@@ -77,8 +77,8 @@ describe('RoadStressHeatmap map and top areas', () => {
     await new Promise((r) => setTimeout(r, 0));
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('fx-osm-map')).toBeTruthy();
-    expect(el.querySelector('svg.ds-map')).toBeTruthy();
+    expect(el.querySelector('app-road-stress-3d-map')).toBeTruthy();
+    expect(el.querySelector('svg.ds-map')).toBeNull();
     expect(el.querySelector('table.ds-table')).toBeTruthy();
     expect(el.querySelector('[data-testid="map-unavailable"]')).toBeTruthy();
     expect(el.textContent).toContain('fewer than 3 vehicles are never shown');

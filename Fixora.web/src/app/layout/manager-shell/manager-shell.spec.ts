@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import { ManagerShell } from './manager-shell';
 import { AUTH_GATEWAY } from '../../core/auth/auth-gateway';
+import { API_CONFIG, DEFAULT_API_CONFIG } from '../../core/config/api.config';
 import type { AuthGateway } from '../../core/auth/auth-gateway';
 
 describe('ManagerShell', () => {
@@ -26,6 +27,7 @@ describe('ManagerShell', () => {
       imports: [ManagerShell],
       providers: [
         provideRouter([]),
+        { provide: API_CONFIG, useValue: { ...DEFAULT_API_CONFIG, baseUrl: 'https://api.example.test' } },
         {
           provide: AUTH_GATEWAY,
           useValue: gateway,

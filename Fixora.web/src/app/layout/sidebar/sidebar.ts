@@ -1,6 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { BrainCircuitIcon } from '../../shared/components/brain-circuit-icon/brain-circuit-icon';
-import { NotificationInboxService } from '../../features/notifications/services/notification-inbox.service';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 export interface NavigationItem {
@@ -26,10 +24,8 @@ const ICONS = {
   inventory: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
   billing: 'M6 2h12v20l-3-2-3 2-3-2-3 2z M9 7h6 M9 11h6 M9 15h4',
   reports: 'M4 20V10 M10 20V4 M16 20v-8 M22 20H2',
-  notifications: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
   driveSense: 'M12 21a9 9 0 1 1 9-9 M12 12l4-4 M12 3v2 M3 12h2',
   sos: 'M12 3l10 18H2z M12 10v4 M12 18h.01',
-  advisor: 'M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z',
 } as const;
 
 /** Grouped navigation. Route paths and guards are unchanged. */
@@ -57,10 +53,10 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
   {
     heading: 'SMART SERVICES',
     items: [
-      { label: 'Notifications', route: '/notifications', iconPath: ICONS.notifications },
       { label: 'DriveSense', route: '/drivesense', iconPath: ICONS.driveSense },
       { label: 'Roadside SOS', route: '/sos', iconPath: ICONS.sos },
-      { label: 'Smart Advisor', route: '/advisor', iconPath: ICONS.advisor },
+      // Not listed here: Notifications (the bell in the top bar, with the unread count)
+      // and Smart Advisor (the floating assistant on every page, layout/advisor-fab).
     ],
   },
 ];
@@ -68,7 +64,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [BrainCircuitIcon, RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,8 +76,4 @@ export class Sidebar {
   readonly navigated = output<void>();
 
   protected readonly navigationGroups = NAVIGATION_GROUPS;
-  private readonly inbox = inject(NotificationInboxService);
-
-  /** Authoritative unread count from the backend, shown only when known and above zero. */
-  protected readonly unread = this.inbox.unreadCount;
 }

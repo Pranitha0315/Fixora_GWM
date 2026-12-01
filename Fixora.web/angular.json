@@ -29,7 +29,8 @@
                 "input": "public"
               }
             ],
-            "styles": ["node_modules/leaflet/dist/leaflet.css", "src/styles.scss"]
+            "styles": ["node_modules/leaflet/dist/leaflet.css", "node_modules/maplibre-gl/dist/maplibre-gl.css", "src/styles.scss"],
+            "allowedCommonJsDependencies": ["maplibre-gl"]
           },
           "configurations": {
             "production": {

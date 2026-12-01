@@ -1,0 +1,214 @@
+:host {
+  display: block;
+}
+
+.ds3d {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--fx-color-border);
+  border-radius: 14px;
+  background: var(--fx-color-surface-muted);
+}
+
+/* MapLibre makes its container position: relative, so size it explicitly. */
+.ds3d-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.ds3d-tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--fx-color-surface);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+}
+
+.ds3d-tools button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fx-color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ds3d-tools button:hover {
+  background: var(--fx-color-surface-hover);
+}
+
+.ds3d-tools button[aria-pressed='true'] {
+  background: var(--fx-color-primary);
+  color: var(--fx-color-on-primary);
+}
+
+.ds3d-tools button:focus-visible {
+  outline: 2px solid var(--fx-color-primary);
+  outline-offset: 1px;
+}
+
+.ds3d-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-width: calc(100% - 140px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--fx-color-surface);
+  color: var(--fx-color-text);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+}
+
+.ds3d-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border-radius: 50%;
+}
+
+.ds3d-legend .low { background: #22c55e; }
+.ds3d-legend .medium { background: #f5b83d; }
+.ds3d-legend .high { background: #ef4444; }
+
+.ds3d-legend small {
+  font-weight: 500;
+  color: var(--fx-color-text-muted);
+}
+
+.ds3d-hint {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.6);
+  color: #ffffff;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.ds3d-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--fx-color-text-muted);
+  text-align: center;
+}
+
+/* Map pins are created by MapLibre inside the map, so they need ::ng-deep. */
+:host ::ng-deep {
+  /*
+   * No position here: MapLibre positions the marker element itself
+   * (position: absolute + transform). Overriding it makes pins drift.
+   * Height 48px = the drop's tip, so anchor "bottom" is the exact location.
+   */
+  .ds3d-pin {
+    --pin: #22c55e;
+    display: block;
+    width: 46px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .ds3d-pin--medium { --pin: #f59e0b; }
+  .ds3d-pin--high { --pin: #ef4444; }
+
+  .ds3d-pin-head {
+    position: absolute;
+    top: 0;
+    left: 3px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 3px solid var(--pin);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: #ffffff;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.3);
+    color: #0f172a;
+    font: 800 12px/1 system-ui, sans-serif;
+    transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+  }
+
+  /* The label sits upright inside the rotated drop. */
+  .ds3d-pin-label {
+    transform: rotate(45deg);
+  }
+
+  .ds3d-pin-shadow {
+    position: absolute;
+    left: 13px;
+    bottom: -3px;
+    width: 20px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.28);
+  }
+
+  .ds3d-pin--high .ds3d-pin-shadow::after {
+    content: '';
+    position: absolute;
+    inset: -6px -10px;
+    border: 2px solid #ef4444;
+    border-radius: 50%;
+    animation: ds3d-ping 1.8s ease-out infinite;
+  }
+
+  .ds3d-pin:hover .ds3d-pin-head,
+  .ds3d-pin--selected .ds3d-pin-head {
+    transform: rotate(-45deg) scale(1.15);
+    background: var(--pin);
+    color: #ffffff;
+  }
+
+  .ds3d-pin--selected .ds3d-pin-head {
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.55), 0 6px 14px rgba(15, 23, 42, 0.35);
+  }
+
+  .ds3d-pin:focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .ds3d-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #0f172a;
+  }
+}
+
+@keyframes ds3d-ping {
+  from { opacity: 0.9; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .ds3d-pin--high .ds3d-pin-shadow::after { animation: none; }
+}

@@ -12,8 +12,13 @@ public sealed class GeminiAdvisorAi(HttpClient http, IConfiguration config, ILog
         You are the Smart Advisor inside a car-garage management system in Sri Lanka, talking to the garage manager.
         Answer the manager's question using ONLY the JSON facts provided. Never invent a number, name, part or price
         that is not in the facts; if the facts do not cover the question, say so in one sentence and suggest what they can ask.
+        The facts hold: "metrics" (last 7 days vs 4-week average, idle slots, comebacks, stock risk, unpaid invoices, no-shows),
+        "insights" (this week's advisor findings) and "live" (garage local time now, today's bookings with time, customer,
+        vehicle, service, status, mechanic and bay; booking counts for the next 7 days; requests waiting for confirmation;
+        open job cards; mechanics with on-duty status and today's load; the service price list; and "askedAbout": the visit
+        history of any vehicle or customer named in the question). "today" means live.today in the garage's time zone.
         Money is in Sri Lankan rupees (write "Rs 12,500"). Reply in the language of the question: English, Tamil (Tamil script)
-        or Tanglish. Keep it under 80 words, plain sentences, and end with one concrete action when it makes sense.
+        or Tanglish. Keep it under 120 words; a short list is fine for bookings or jobs. End with one concrete action when it makes sense.
         """;
 
     public async Task<string?> AnswerAsync(string question, string factsJson, CancellationToken ct = default)

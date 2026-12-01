@@ -1,4 +1,4 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -35,6 +35,8 @@ describe('Login', () => {
   };
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
     auth.login.mockReset();
     auth.logout.mockReset();
 
@@ -90,7 +92,7 @@ describe('Login', () => {
     expect(auth.login).toHaveBeenCalledWith({
       email: 'manager@example.test',
       password: 'test-password',
-    });
+    }, false);
   });
 
   it('LG-05 navigates to dashboard after login', () => {
@@ -180,10 +182,36 @@ describe('Login', () => {
     expect(component.showPassword()).toBe(false);
   });
 
-  it('LG-11 disables persistent login', () => {
-    expect(
-      component.loginForm.controls.rememberMe.disabled,
-    ).toBe(true);
+  it('LG-11 passes Remember Me to the login call', () => {
+    fillValidForm();
+    component.loginForm.controls.rememberMe.setValue(true);
+
+    auth.login.mockReturnValue(of(user));
+
+    component.onSubmit();
+
+    expect(component.loginForm.controls.rememberMe.enabled).toBe(true);
+    expect(auth.login).toHaveBeenCalledWith(
+      expect.objectContaining({ password: expect.any(String) }),
+      true,
+    );
+  });
+
+  it('LG-11b shows the open eye only while the password is visible', () => {
+    const input: HTMLInputElement =
+      fixture.nativeElement.querySelector('#password');
+    const toggle: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.password-toggle');
+
+    expect(input.type).toBe('password');
+    expect(toggle.querySelector('path[d="M3 3l18 18"]')).not.toBeNull();
+
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(input.type).toBe('text');
+    expect(toggle.querySelector('path[d="M3 3l18 18"]')).toBeNull();
+    expect(toggle.querySelector('circle')).not.toBeNull();
   });
 
   it('LG-12 clears session when navigation fails', async () => {
@@ -228,12 +256,11 @@ describe('Login', () => {
       expect(el().querySelector('.feature-list')?.textContent).toContain('Bookings & Job Management');
     });
 
-    it('LG-15 keeps unsupported controls unavailable', () => {
+    it('LG-15 keeps forgot password unavailable and has no Google sign-in', () => {
       const forgot = el().querySelector<HTMLButtonElement>('.forgot-password');
-      const google = el().querySelector<HTMLButtonElement>('.google-login-button');
 
       expect(forgot?.disabled).toBe(true);
-      expect(google?.disabled).toBe(true);
+      expect(el().querySelector('.google-login-button')).toBeNull();
     });
 
     it('LG-16 labels inputs and announces validation errors', () => {

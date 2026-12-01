@@ -15,7 +15,7 @@ describe('Sidebar', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render all 14 navigation links', () => {
+  it('should render all 12 navigation links', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -23,7 +23,7 @@ describe('Sidebar', () => {
 
     expect(
       element.querySelectorAll('.navigation-link').length
-    ).toBe(14);
+    ).toBe(12);
   });
 
   it('should list Adaptive Queue directly after Job Cards', () => {
@@ -62,20 +62,19 @@ describe('Sidebar', () => {
       element.querySelectorAll('svg.navigation-icon path'),
     ).map((path) => path.getAttribute('d'));
 
-    // 13 single-path icons plus the Smart Advisor Lucide brain-circuit icon.
-    expect(paths).toHaveLength(13);
-    expect(new Set(paths).size).toBe(13);
-    expect(element.querySelectorAll('.navigation-icon').length).toBe(14);
-    expect(
-      element.querySelector('a[href="/advisor"] [data-testid="brain-circuit-icon"]'),
-    ).toBeTruthy();
+    // 12 single-path icons; Smart Advisor (floating assistant) and Notifications (top bar bell) are not in the sidebar.
+    expect(paths).toHaveLength(12);
+    expect(new Set(paths).size).toBe(12);
+    expect(element.querySelectorAll('.navigation-icon').length).toBe(12);
+    expect(element.querySelector('a[href="/advisor"]')).toBeNull();
+    expect(element.querySelector('a[href="/notifications"]')).toBeNull();
     for (const icon of Array.from(element.querySelectorAll('.navigation-icon'))) {
       expect(icon.getAttribute('aria-hidden')).toBe('true');
       expect(icon.textContent?.trim()).toBe('');
     }
   });
 
-  it('should group the 14 modules under three headings in the approved order', () => {
+  it('should group the 12 modules under three headings in the approved order', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -94,7 +93,7 @@ describe('Sidebar', () => {
     expect(groups).toEqual([
       ['/dashboard', '/bookings', '/vehicles', '/job-cards', '/adaptive-queue', '/mechanics'],
       ['/spare-parts', '/inventory', '/billing', '/reports'],
-      ['/notifications', '/drivesense', '/sos', '/advisor'],
+      ['/drivesense', '/sos'],
     ]);
   });
 
@@ -106,5 +105,6 @@ describe('Sidebar', () => {
     expect(element.querySelector('a[href="/dashboard"] .navigation-label')?.textContent?.trim()).toBe('Dashboard');
     expect(element.querySelector('a[href="/sos"] .navigation-label')?.textContent?.trim()).toBe('Roadside SOS');
   });
+
 
 });

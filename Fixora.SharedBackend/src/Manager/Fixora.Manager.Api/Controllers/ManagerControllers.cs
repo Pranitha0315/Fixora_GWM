@@ -9,6 +9,7 @@ using Fixora.Manager.Application.Inventory;
 using Fixora.Manager.Application.Jobs;
 using Fixora.Manager.Application.Staff;
 using Fixora.Manager.Contracts;
+using Fixora.Mechanic.Contracts;
 using Fixora.Shared.Contracts;
 using Fixora.SharedKernel;
 using Microsoft.AspNetCore.Authorization;
@@ -92,11 +93,24 @@ public sealed class ApprovalsController(ApprovalWorkflowService approvals, Chang
 }
 
 [Route("api/v1/manager/sos")]
-public sealed class SosDispatchController(ISosOperations sos) : StaffControllerBase
+public sealed class SosDispatchController(ISosOperations sos, IMechanicDirectory mechanics) : StaffControllerBase
 {
     [HttpGet] public Task<IReadOnlyList<SosDto>> List([FromQuery] bool openOnly = true, CancellationToken ct = default) => sos.ListAsync(openOnly, ct);
     [HttpPost("{id:guid}/acknowledge")] public Task<SosDto> Acknowledge(Guid id, NoteRequest req, CancellationToken ct) => sos.AcknowledgeAsync(id, StaffId, req.Note, ct);
-    [HttpPost("{id:guid}/dispatch")] public Task<SosDto> Dispatch(Guid id, DispatchRequest req, CancellationToken ct) => sos.DispatchAsync(id, StaffId, req.MechanicId, req.Note, ct);
+    /// <summary>
+    /// Sends a mechanic to a roadside SOS. The mechanic must exist, be an active
+    /// employee and be on duty right now (roadside help cannot wait for a shift).
+    /// </summary>
+    [HttpPost("{id:guid}/dispatch")]
+    public async Task<SosDto> Dispatch(Guid id, DispatchRequest req, CancellationToken ct)
+    {
+        var mechanic = await mechanics.GetAsync(req.MechanicId, ct) ?? throw new NotFoundException("Mechanic");
+        if (!mechanic.Active)
+            throw new ConflictException("mechanic_inactive", $"{mechanic.Name} is not an active mechanic. Choose another mechanic.");
+        if (!mechanic.OnDuty)
+            throw new ConflictException("mechanic_off_duty", $"{mechanic.Name} is off duty. Choose a mechanic who is on duty.");
+        return await sos.DispatchAsync(id, StaffId, req.MechanicId, req.Note, ct);
+    }
     [HttpPost("{id:guid}/status")] public Task<SosDto> Status(Guid id, SosStatusRequest req, CancellationToken ct) => sos.UpdateStatusAsync(id, Roles.Manager, StaffId, req.Status, req.Note, ct);
 }
 

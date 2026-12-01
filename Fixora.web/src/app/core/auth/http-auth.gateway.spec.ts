@@ -1,4 +1,4 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -113,7 +113,9 @@ describe('HttpAuthGateway', () => {
     expect(session.user.email).toBe(credentials.email);
     expect(session.user.roles).toEqual(['Manager']);
 
-    expect(session).not.toHaveProperty('refreshToken');
+    expect(session.refreshToken).toBe(response.refreshToken);
+    expect(session.refreshExpiresAt)
+      .toBe(Date.parse(response.refreshTokenExpiresAt));
   });
 
   it('GW-05 accepts the owner role', async () => {

@@ -34,18 +34,19 @@ describe('RoadStressHeatmap', () => {
     }).compileComponents();
   });
 
-  it('renders keyboard-focusable heatmap points and an accessible tabular alternative', () => {
+  it('renders the 3D map and an accessible table with one button per area', () => {
     const fixture = TestBed.createComponent(RoadStressHeatmap);
     fixture.componentRef.setInput('view', projectRoadStress(CELLS, 'all'));
     fixture.componentRef.setInput('activeLevel', 'all');
     fixture.detectChanges();
 
-    const circles = fixture.nativeElement.querySelectorAll(
-      'circle[role="button"]',
-    ) as NodeListOf<SVGCircleElement>;
-    expect(circles).toHaveLength(2);
-    expect(circles[0].getAttribute('tabindex')).toBe('0');
-    expect(circles[0].getAttribute('aria-label')).toContain('Area tc8yv');
+    expect(fixture.nativeElement.querySelector('app-road-stress-3d-map')).toBeTruthy();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'tbody .ds-area-link',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].getAttribute('aria-label')).toContain('tc8yv');
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(2);
@@ -54,23 +55,22 @@ describe('RoadStressHeatmap', () => {
     ).toContain('Aggregated road-stress areas');
   });
 
-  it('updates live region and row highlight on keyboard activation', () => {
+  it('updates the live region and row highlight when an area is chosen', () => {
     const fixture = TestBed.createComponent(RoadStressHeatmap);
     fixture.componentRef.setInput('view', projectRoadStress(CELLS, 'all'));
     fixture.detectChanges();
 
-    const circles = fixture.nativeElement.querySelectorAll(
-      'circle[role="button"]',
-    ) as NodeListOf<SVGCircleElement>;
-
-    circles[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'tbody .ds-area-link',
+    ) as NodeListOf<HTMLButtonElement>;
+    buttons[0].click();
     fixture.detectChanges();
 
     const liveText =
       fixture.nativeElement.querySelector('[aria-live="polite"]')?.textContent ??
       '';
     expect(liveText).toContain('Selected area tc8yv');
-    expect(circles[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows[0].classList.contains('ds-row-selected')).toBe(true);
@@ -82,7 +82,7 @@ describe('RoadStressHeatmap', () => {
     fixture.componentRef.setInput('activeLevel', 'medium');
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('svg')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-road-stress-3d-map')).toBeNull();
     expect(
       fixture.nativeElement.querySelector('.ds-empty')?.textContent,
     ).toContain('medium stress filter');

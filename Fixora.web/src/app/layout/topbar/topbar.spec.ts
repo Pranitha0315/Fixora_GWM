@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 import { Topbar } from './topbar';
 import { AuthService } from '../../core/auth/auth.service';
+import { NotificationInboxService } from '../../features/notifications/services/notification-inbox.service';
 import type { AuthUser } from '../../core/models/auth-user.model';
 
 describe('Topbar', () => {
@@ -69,6 +70,25 @@ describe('Topbar', () => {
     expect(
       element.querySelector('a[href="/notifications"]'),
     ).toBeTruthy();
+  });
+
+  it('TB-03b shows the unread count on the bell only when above zero', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const inbox = TestBed.inject(NotificationInboxService);
+
+    expect(element.querySelector('[data-testid="notifications-badge"]')).toBeNull();
+
+    inbox.unreadCount.set(7);
+    fixture.detectChanges();
+
+    const bell = element.querySelector('a[href="/notifications"]');
+    expect(bell?.querySelector('[data-testid="notifications-badge"]')?.textContent?.trim()).toBe('7');
+    expect(bell?.getAttribute('aria-label')).toBe('Open notifications, 7 unread');
+
+    inbox.unreadCount.set(0);
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-testid="notifications-badge"]')).toBeNull();
   });
 
   it('TB-04 displays the authenticated manager name', () => {

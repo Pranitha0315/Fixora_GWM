@@ -681,10 +681,10 @@ describe('WorkshopRealtimeService (K17)', () => {
     devService.ngOnDestroy();
     TestBed.resetTestingModule();
 
-    // 2. Insecure HTTP base URL is strictly rejected (zero silent HTTPS downgrade)
+    // 2. Insecure HTTP base URL on a non-local host is strictly rejected (plain HTTP is allowed only for the local dev backend)
     TestBed.configureTestingModule({
       providers: [
-        { provide: API_CONFIG, useValue: { baseUrl: 'http://localhost:5080' } },
+        { provide: API_CONFIG, useValue: { baseUrl: 'http://api.example.test' } },
         { provide: WORKSHOP_HUB_CONNECTION_FACTORY, useValue: factorySpy },
         WorkshopRealtimeService,
       ],

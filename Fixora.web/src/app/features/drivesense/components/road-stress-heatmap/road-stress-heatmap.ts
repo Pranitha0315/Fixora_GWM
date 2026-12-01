@@ -7,15 +7,14 @@ import {
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 
-import { OsmMap } from '../../../../shared/components/osm-map/osm-map';
-import type { MapCircle } from '../../../../shared/components/osm-map/osm-map';
+import { RoadStress3dMap } from '../road-stress-3d-map/road-stress-3d-map';
 
 import type { LevelFilter, RoadStressCell } from '../../models/drivesense.model';
 import type { RoadStressView } from '../../utils/road-stress.util';
 
 @Component({
   selector: 'app-road-stress-heatmap',
-  imports: [DecimalPipe, OsmMap],
+  imports: [DecimalPipe, RoadStress3dMap],
   templateUrl: './road-stress-heatmap.html',
   styleUrl: './road-stress-heatmap.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,27 +24,6 @@ export class RoadStressHeatmap {
   readonly activeLevel = input<LevelFilter>('all');
 
   protected readonly selectedGeohash = signal<string | null>(null);
-
-  /** Presentation colours per backend level (same meaning as the SVG legend). */
-  private static readonly LEVEL_COLOURS: Readonly<Record<string, string>> = {
-    low: '#22c55e',
-    medium: '#f5b83d',
-    high: '#ef4444',
-  };
-
-  /** Geohash precision 5 is roughly a 5 km cell, so a 2.5 km radius covers it. */
-  protected readonly circles = computed<readonly MapCircle[]>(() =>
-    this.view().cells.map(cell => ({
-      id: cell.geohash,
-      lat: cell.lat,
-      lng: cell.lng,
-      radiusM: 2500,
-      color: RoadStressHeatmap.LEVEL_COLOURS[cell.level] ?? '#8a8f98',
-      label:
-        `Area ${cell.geohash}: ${cell.level} stress, ${cell.vehicles} vehicles, ` +
-        `${cell.roughRoadPct}% rough road`,
-    })),
-  );
 
   /** Highest rough-road areas first. Only aggregated cells, never trips. */
   protected readonly sortedCells = computed<readonly RoadStressCell[]>(() =>
@@ -74,12 +52,8 @@ export class RoadStressHeatmap {
     );
   }
 
-  protected focusCell(geohash: string): void {
+  /** Table row button: select the area and fly the 3D map to it. */
+  protected showOnMap(geohash: string): void {
     this.selectedGeohash.set(geohash);
-  }
-
-  protected onPointSpace(event: Event, geohash: string): void {
-    event.preventDefault();
-    this.toggleSelect(geohash);
   }
 }

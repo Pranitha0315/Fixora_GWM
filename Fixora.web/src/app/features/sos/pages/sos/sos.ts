@@ -149,8 +149,9 @@ export class Sos implements OnInit, OnDestroy {
     }
   });
 
+  /** Only an on-duty mechanic from the loaded roster can be dispatched (the backend checks it too). */
   protected readonly selectedMechanicEligible = computed(() =>
-    this.state.roster().some((mechanic) => mechanic.id === this.mechanicId()),
+    this.state.roster().some((mechanic) => mechanic.id === this.mechanicId() && mechanic.onDuty),
   );
 
   constructor() {

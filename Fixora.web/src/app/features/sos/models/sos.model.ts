@@ -68,13 +68,12 @@ export type SosView = 'open' | 'recent';
 export const SOS_LIST_LIMIT = 100;
 
 /**
- * BACKEND BLOCKER (Day10): `SosService.DispatchAsync` persists the supplied
- * mechanic ID without verifying that the mechanic exists, is active, or is on
- * duty, and `SosRequest.AssignedMechanicId` has no foreign key / cross-context
- * check. The frontend cannot repair that integrity gap, so dispatch execution
- * stays restricted until the backend validates eligibility.
+ * Dispatch is enabled: `POST /api/v1/manager/sos/{id}/dispatch` now checks that
+ * the mechanic exists (404), is active (409 mechanic_inactive) and is on duty
+ * (409 mechanic_off_duty) before assigning. The page also offers only on-duty
+ * mechanics. Tests can still switch it off through SOS_DISPATCH_EXECUTION.
  */
-export const SOS_DISPATCH_EXECUTION_ENABLED: boolean = false;
+export const SOS_DISPATCH_EXECUTION_ENABLED: boolean = true;
 
 export const SOS_DISPATCH_BLOCKER_MESSAGE =
   'Dispatch is restricted: the backend does not yet verify that the selected mechanic exists, is active and is eligible. Arrange dispatch with the garage team until this check is added.';

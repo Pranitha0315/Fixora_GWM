@@ -18,6 +18,8 @@ describe('SessionService', () => {
   });
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({});
     service = TestBed.inject(SessionService);
   });
@@ -91,5 +93,35 @@ describe('SessionService', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(service.getAccessToken()).toBeNull();
     expect(service.getUser()).toBeNull();
+  });
+
+  it('should keep a Remember Me session in localStorage', () => {
+    service.setSession(createSession(), 'device');
+
+    expect(localStorage.getItem('fixora.manager.session')).not.toBeNull();
+    expect(sessionStorage.getItem('fixora.manager.session')).toBeNull();
+    expect(service.loadStoredSession()?.accessToken).toBe('test-access-token');
+  });
+
+  it('should keep a normal session only for this tab', () => {
+    service.setSession(createSession(), 'tab');
+
+    expect(sessionStorage.getItem('fixora.manager.session')).not.toBeNull();
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+  });
+
+  it('should not store a session unless asked', () => {
+    service.setSession(createSession());
+
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+    expect(sessionStorage.getItem('fixora.manager.session')).toBeNull();
+  });
+
+  it('should remove the stored session on clear', () => {
+    service.setSession(createSession(), 'device');
+    service.clearSession();
+
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+    expect(service.loadStoredSession()).toBeNull();
   });
 });

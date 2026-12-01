@@ -3,6 +3,7 @@ import type { OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { NotificationInboxService } from '../../features/notifications/services/notification-inbox.service';
+import { AdvisorFab } from '../advisor-fab/advisor-fab';
 import { Sidebar } from '../sidebar/sidebar';
 import { Topbar } from '../topbar/topbar';
 
@@ -11,7 +12,7 @@ const MOBILE_QUERY = '(max-width: 768px)';
 @Component({
   selector: 'app-manager-shell',
   standalone: true,
-  imports: [RouterOutlet, Sidebar, Topbar],
+  imports: [RouterOutlet, Sidebar, Topbar, AdvisorFab],
   templateUrl: './manager-shell.html',
   styleUrl: './manager-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

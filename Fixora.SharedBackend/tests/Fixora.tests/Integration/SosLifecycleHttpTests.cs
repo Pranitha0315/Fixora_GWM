@@ -153,6 +153,32 @@ public sealed class SosLifecycleHttpTests
     }
 
     [Fact]
+    public async Task Dispatch_refuses_off_duty_and_unknown_mechanics_and_keeps_sos_open()
+    {
+        await using var factory = NewFactory();
+        var kavitha = await factory.Customer();
+        var manager = await factory.Manager();
+        var receipt = await CreateSosAsync(
+            kavitha, ValidCreate(null, "dispatch-check"), $"d10-dispatch-check-{Guid.NewGuid():N}");
+
+        // Senthil is seeded off duty.
+        var offDuty = await manager.PostAsJsonAsync(
+            $"{ManagerSosUrl}/{receipt.ReceiptId}/dispatch",
+            new { mechanicId = DemoIds.MechanicSenthil, note = "go" });
+        Assert.Equal(HttpStatusCode.Conflict, offDuty.StatusCode);
+        Assert.Equal("mechanic_off_duty", (await offDuty.Content.ReadFromJsonAsync<ApiErrorResponse>())!.Code);
+
+        var unknown = await manager.PostAsJsonAsync(
+            $"{ManagerSosUrl}/{receipt.ReceiptId}/dispatch",
+            new { mechanicId = Guid.NewGuid(), note = "go" });
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+
+        var still = await kavitha.GetFromJsonAsync<SosDto>($"{CustomerSosUrl}/{receipt.ReceiptId}");
+        Assert.Equal("Received", still!.Status);
+        Assert.Null(still.AssignedMechanicId);
+    }
+
+    [Fact]
     public async Task Create_without_location_consent_returns_validation_failed()
     {
         await using var factory = NewFactory();

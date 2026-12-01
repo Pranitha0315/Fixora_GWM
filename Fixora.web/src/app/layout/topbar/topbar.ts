@@ -9,10 +9,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { ThemeService } from '../../core/services/theme.service';
+import { NotificationInboxService } from '../../features/notifications/services/notification-inbox.service';
 import { AuthService } from '../../core/auth/auth.service';
 
 const PAGE_TITLES: Readonly<Record<string, string>> = {
@@ -35,7 +36,7 @@ const PAGE_TITLES: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +66,13 @@ export class Topbar {
   });
 
   readonly isDarkMode = this.themeService.isDarkMode;
+
+  /** Unread notifications from the backend; the bell shows it only when known and above zero. */
+  private readonly inbox = inject(NotificationInboxService);
+  readonly unread = computed(() => {
+    const count = this.inbox.unreadCount();
+    return count !== null && count > 0 ? count : null;
+  });
   readonly isLoggingOut = signal(false);
   readonly logoutError = signal('');
 

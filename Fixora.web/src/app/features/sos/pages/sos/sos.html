@@ -320,7 +320,7 @@
             <select [value]="mechanicId()" (change)="onMechanic($event)">
               <option value="">Select a mechanic</option>
               @for (mechanic of state.roster(); track mechanic.id) {
-                <option [value]="mechanic.id">
+                <option [value]="mechanic.id" [disabled]="!mechanic.onDuty">
                   {{ mechanic.name }} ({{ mechanic.employeeCode }}) —
                   {{ mechanic.onDuty ? 'on duty' : 'off duty' }}, {{ mechanic.activeJobs }} active jobs
                 </option>

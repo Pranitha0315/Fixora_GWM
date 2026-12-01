@@ -1,4 +1,9 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
@@ -12,6 +17,7 @@ import {
 
 import { AUTH_GATEWAY } from './core/auth/auth-gateway';
 import { HttpAuthGateway } from './core/auth/http-auth.gateway';
+import { AuthService } from './core/auth/auth.service';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -30,5 +36,7 @@ export const appConfig: ApplicationConfig = {
       provide: AUTH_GATEWAY,
       useExisting: HttpAuthGateway,
     },
+    // Bring back a saved sign-in (page refresh / Remember Me) before the first route runs.
+    provideAppInitializer(() => inject(AuthService).restoreSession()),
   ],
 };

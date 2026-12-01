@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 import '../../core/backend/api_client.dart';
 import '../../core/backend/fixora_config.dart';
@@ -376,17 +378,28 @@ class CustomerBackend extends ChangeNotifier {
 
   /// Sends the SOS and returns the server receipt (SosReceipt). "Delivered" may only be shown after this returns.
   /// Retries with the same idempotency key, so a retry never creates a second request.
-  Future<Map<String, dynamic>> raiseSos({required String problem, String? note, String? idempotencyKey}) async {
-    final pos = await _position();
+  /// [at] is the location the customer confirmed on the SOS screen (GPS, or a point they tapped on the map).
+  /// There is no silent fallback: without a real location the SOS is not sent.
+  Future<Map<String, dynamic>> raiseSos({required String problem, String? note, String? idempotencyKey, SosFix? at}) async {
+    final fix = at ?? await locate();
+    if (fix == null) {
+      throw ApiException(400, 'location_required', 'Set your location first: allow location access or tap the map.');
+    }
     final key = idempotencyKey ?? ApiClient.newIdempotencyKey();
     final vehicleId = AppState.instance.selectedVehicle.id;
+    final accuracy = fix.accuracyM;
     final r = await api.post('/customer/sos/requests',
         body: {
-          'lat': pos.$1,
-          'lng': pos.$2,
+          'lat': fix.lat,
+          'lng': fix.lng,
           'category': sosCategories[problem] ?? 'Other',
           'vehicleId': vehicleId.length == 36 ? vehicleId : null,
-          'note': [problem, if (!pos.$3) 'GPS unavailable: location is approximate', if (note != null && note.isNotEmpty) note].join(' · '),
+          'note': [
+            problem,
+            if (fix.manual) 'Location set on the map by the customer'
+            else if (accuracy != null && accuracy > 100) 'GPS accuracy about ${accuracy.round()} m',
+            if (note != null && note.isNotEmpty) note,
+          ].join(' · '),
           'locationConsent': true,
         },
         headers: {'Idempotency-Key': key}) as Map<String, dynamic>;
@@ -404,19 +417,64 @@ class CustomerBackend extends ChangeNotifier {
     sos.value = await api.post('/customer/sos/requests/$id/cancel') as Map<String, dynamic>;
   }
 
-  /// (lat, lng, fromGps). Falls back to the garage's town when GPS is off or refused.
-  Future<(double, double, bool)> _position() async {
+  /// The device's real location (GPS / browser location), or null when location is off,
+  /// refused or times out. Never invents a place: the SOS screen then asks the customer to tap the map.
+  Future<SosFix?> locate() async {
     try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw StateError('no permission');
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
       final p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)),
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 15)),
       );
-      return (p.latitude, p.longitude, true);
+      return SosFix(p.latitude, p.longitude, accuracyM: p.accuracy);
     } catch (_) {
-      return (9.6615, 80.0255, false);
+      try {
+        final last = kIsWeb ? null : await Geolocator.getLastKnownPosition();
+        return last == null ? null : SosFix(last.latitude, last.longitude, accuracyM: last.accuracy);
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  /// Short place name for a point (street, area, town) from OpenStreetMap Nominatim, or null.
+  /// Display only; the SOS always sends the exact coordinates.
+  Future<String?> placeName(double lat, double lng) async {
+    try {
+      final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+        'format': 'jsonv2',
+        'lat': lat.toStringAsFixed(6),
+        'lon': lng.toStringAsFixed(6),
+        'zoom': '17',
+        'accept-language': 'en',
+      });
+      final res = await http.get(uri, headers: kIsWeb ? const {} : const {'User-Agent': 'lk.fixora.customer'}).timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(res.body);
+      final a = body is Map ? body['address'] : null;
+      if (a is! Map) return null;
+      final parts = <String>[
+        for (final k in ['road', 'suburb', 'village', 'town', 'city'])
+          if (a[k] is String && (a[k] as String).isNotEmpty) a[k] as String,
+      ];
+      return parts.isEmpty ? null : parts.take(2).join(', ');
+    } catch (_) {
+      return null;
     }
   }
 }
 
+/// A location for a Roadside SOS: where the customer is, how precise the GPS was,
+/// and whether the customer placed it by hand on the map.
+class SosFix {
+  const SosFix(this.lat, this.lng, {this.accuracyM, this.manual = false});
+
+  final double lat;
+  final double lng;
+
+  /// GPS accuracy radius in metres (null when set on the map).
+  final double? accuracyM;
+  final bool manual;
+}

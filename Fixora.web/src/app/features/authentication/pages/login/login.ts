@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   DestroyRef,
   inject,
@@ -47,11 +47,16 @@ export class Login {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    rememberMe: new FormControl(
-      { value: false, disabled: true },
-      { nonNullable: true },
-    ),
+    rememberMe: new FormControl(false, { nonNullable: true }),
   });
+
+  constructor() {
+    // Remember Me also fills in the last email used on this computer.
+    const savedEmail = readRememberedEmail();
+    if (savedEmail) {
+      this.loginForm.patchValue({ email: savedEmail, rememberMe: true });
+    }
+  }
 
   togglePassword(): void {
     this.showPassword.update((visible) => !visible);
@@ -74,15 +79,16 @@ export class Login {
       return;
     }
 
-    const { email, password } = this.loginForm.getRawValue();
+    const { email, password, rememberMe } = this.loginForm.getRawValue();
 
     this.isLoading.set(true);
 
-    this.authService.login({ email, password }).pipe(
+    this.authService.login({ email, password }, rememberMe).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.isLoading.set(false)),
     ).subscribe({
       next: () => {
+        writeRememberedEmail(rememberMe ? email.trim() : null);
         this.loginForm.controls.password.reset();
         this.showPassword.set(false);
 
@@ -131,5 +137,32 @@ export class Login {
       default:
         return 'Unable to sign in. Please try again.';
     }
+  }
+}
+
+const REMEMBERED_EMAIL_KEY = 'fixora.manager.rememberedEmail';
+
+function readRememberedEmail(): string | null {
+  try {
+    return typeof localStorage !== 'undefined'
+      ? localStorage.getItem(REMEMBERED_EMAIL_KEY)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeRememberedEmail(email: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+    if (email) {
+      localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+    } else {
+      localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+    }
+  } catch {
+    // Storage may be unavailable in restricted browsers.
   }
 }

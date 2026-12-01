@@ -20,6 +20,9 @@ public sealed class WorkshopReadModel(IManagerDb db, IMechanicDirectory mechanic
         return _mechanicNames.TryGetValue(id.Value, out var n) ? n : null;
     }
 
+    /// <summary>All mechanics with their duty status (Smart Advisor "who is on duty").</summary>
+    public Task<IReadOnlyList<MechanicSummary>> MechanicsAsync(CancellationToken ct = default) => mechanics.ListAsync(ct);
+
     public async Task<string?> BayNameAsync(Guid? id, CancellationToken ct = default)
     {
         if (id is null) return null;

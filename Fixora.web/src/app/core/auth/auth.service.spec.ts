@@ -16,6 +16,8 @@ describe('AuthService', () => {
 
   const gateway = {
     login: vi.fn<AuthGateway['login']>(),
+    refresh: vi.fn<NonNullable<AuthGateway['refresh']>>(),
+    logout: vi.fn<NonNullable<AuthGateway['logout']>>(),
   };
 
   const credentials = {
@@ -37,7 +39,11 @@ describe('AuthService', () => {
   });
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     gateway.login.mockReset();
+    gateway.refresh.mockReset();
+    gateway.logout.mockReset();
 
     TestBed.configureTestingModule({
       providers: [
@@ -176,5 +182,95 @@ describe('AuthService', () => {
     );
 
     expect(service.isAuthenticated()).toBe(false);
+  });
+
+  it('AS-RM1 Remember Me keeps the session after the browser is closed', async () => {
+    gateway.login.mockReturnValue(of(createSession()));
+
+    await firstValueFrom(service.login(credentials, true));
+
+    expect(localStorage.getItem('fixora.manager.session')).not.toBeNull();
+    expect(sessionStorage.getItem('fixora.manager.session')).toBeNull();
+  });
+
+  it('AS-RM2 without Remember Me the session lives only in this tab', async () => {
+    gateway.login.mockReturnValue(of(createSession()));
+
+    await firstValueFrom(service.login(credentials));
+
+    expect(sessionStorage.getItem('fixora.manager.session')).not.toBeNull();
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+  });
+
+  it('AS-RM3 restores a saved session on page load', async () => {
+    localStorage.setItem(
+      'fixora.manager.session',
+      JSON.stringify({ ...createSession(), expiresAt: Date.now() + 10 * 60_000 }),
+    );
+
+    await service.restoreSession();
+
+    expect(service.isAuthenticated()).toBe(true);
+    expect(gateway.refresh).not.toHaveBeenCalled();
+  });
+
+  it('AS-RM4 renews an expired saved session with the refresh token', async () => {
+    localStorage.setItem(
+      'fixora.manager.session',
+      JSON.stringify({
+        ...createSession(),
+        expiresAt: Date.now() - 1000,
+        refreshToken: 'old-refresh',
+        refreshExpiresAt: Date.now() + 86_400_000,
+      }),
+    );
+    gateway.refresh.mockReturnValue(of({
+      ...createSession(),
+      accessToken: 'new-access-token',
+      expiresAt: Date.now() + 30 * 60_000,
+      refreshToken: 'new-refresh',
+    }));
+
+    await service.restoreSession();
+
+    expect(gateway.refresh).toHaveBeenCalledWith('old-refresh', expect.anything());
+    expect(sessionService.getAccessToken()).toBe('new-access-token');
+    expect(
+      JSON.parse(localStorage.getItem('fixora.manager.session') ?? '{}').refreshToken,
+    ).toBe('new-refresh');
+    gateway.logout.mockReturnValue(of(null));
+    service.logout();
+  });
+
+  it('AS-RM5 drops a saved session that cannot be renewed', async () => {
+    localStorage.setItem(
+      'fixora.manager.session',
+      JSON.stringify({
+        ...createSession(),
+        expiresAt: Date.now() - 1000,
+        refreshToken: 'revoked',
+      }),
+    );
+    gateway.refresh.mockReturnValue(throwError(() => new Error('401')));
+
+    await service.restoreSession();
+
+    expect(service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+  });
+
+  it('AS-RM6 logout clears storage and revokes the refresh token', async () => {
+    gateway.login.mockReturnValue(of({
+      ...createSession(),
+      expiresAt: Date.now() + 30 * 60_000,
+      refreshToken: 'r1',
+    }));
+    gateway.logout.mockReturnValue(of(null));
+
+    await firstValueFrom(service.login(credentials, true));
+    service.logout();
+
+    expect(localStorage.getItem('fixora.manager.session')).toBeNull();
+    expect(gateway.logout).toHaveBeenCalledWith('r1');
   });
 });
