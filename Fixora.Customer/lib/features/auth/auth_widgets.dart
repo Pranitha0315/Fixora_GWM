@@ -572,13 +572,26 @@ class PasswordStrengthBar extends StatelessWidget {
 class EyeToggle extends StatelessWidget {
   final bool visible;
   final VoidCallback onTap;
-  const EyeToggle({super.key, required this.visible, required this.onTap});
+
+  const EyeToggle({
+    super.key,
+    required this.visible,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onTap,
-      icon: Icon(visible ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: AppColors.textMuted),
+      tooltip: visible
+          ? 'Hide password'
+          : 'Show password',
+      icon: Icon(
+        visible
+            ? Icons.visibility_outlined
+            : Icons.visibility_off_outlined,
+        color: AppColors.textMuted,
+      ),
     );
   }
 }
