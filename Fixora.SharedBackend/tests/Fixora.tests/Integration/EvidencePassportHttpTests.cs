@@ -49,17 +49,18 @@ public sealed class EvidencePassportHttpTests
         return doc.RootElement.Clone();
     }
 
-    private static async Task<string> UploadMediaRefAsync(HttpClient mechanic, Guid jobId)
+    private static async Task<string> UploadMediaRefAsync(HttpClient mechanic, Guid jobId, string phase = "Before")
     {
         using var content = new MultipartFormDataContent();
         var file = new ByteArrayContent(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9, 0x01, 0x02, 0x03, 0x04 });
         file.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         content.Add(file, "file", "nid8-pad.jpg");
-        content.Add(new StringContent("Before"), "phase");
+        content.Add(new StringContent(phase), "phase");
 
         var response = await mechanic.PostAsync(MediaUploadUrl(jobId), content);
         response.EnsureSuccessStatusCode();
         var body = await ReadJsonAsync(response);
+        Assert.Equal(phase, body.GetProperty("phase").GetString());
         return body.GetProperty("mediaRef").GetString()
                ?? throw new InvalidOperationException("mediaRef missing from upload response");
     }
@@ -158,7 +159,13 @@ public sealed class EvidencePassportHttpTests
         var jobId = DemoIds.JobKavithaToday;
 
         var mediaRef = await UploadMediaRefAsync(ravi, jobId);
-        await ConfirmFindingAsync(ravi, jobId, marker, mediaRef);
+        var afterRef = await UploadMediaRefAsync(ravi, jobId, "After");
+        Assert.NotEqual(mediaRef, afterRef);
+        var beforeIssue = await ConfirmFindingAsync(ravi, jobId, marker, mediaRef);
+        var afterIssue = await ConfirmFindingAsync(ravi, jobId, marker + "-AFTER", afterRef);
+        var hidden = await ReadJsonAsync((await kavitha.GetAsync(EvidenceUrl)).EnsureSuccessStatusCode());
+        Assert.False(EvidenceContainsFinding(hidden, beforeIssue.Marker));
+        Assert.False(EvidenceContainsFinding(hidden, afterIssue.Marker));
         await ForwardProposalAsync(ravi, manager, jobId);
 
         var response = await kavitha.GetAsync(EvidenceUrl);
@@ -180,6 +187,19 @@ public sealed class EvidencePassportHttpTests
         Assert.Contains("/api/v1/media/", url, StringComparison.Ordinal);
         Assert.Contains("exp=", url, StringComparison.Ordinal);
         Assert.Contains("sig=", url, StringComparison.Ordinal);
+        Assert.StartsWith($"/api/v1/media/{mediaRef}?", url, StringComparison.Ordinal);
+        var related = list.EnumerateArray().Where(x => x.GetProperty("jobId").GetGuid() == jobId)
+            .Select(x => x.GetProperty("issue"))
+            .Where(x => new[] { beforeIssue.IssueId, afterIssue.IssueId }.Contains(x.GetProperty("id").GetGuid()))
+            .ToList();
+        Assert.Equal(new[] { beforeIssue.IssueId, afterIssue.IssueId }, related.Select(x => x.GetProperty("id").GetGuid()));
+        Assert.True(related[0].GetProperty("confirmedAt").GetDateTime() <= related[1].GetProperty("confirmedAt").GetDateTime());
+        var afterUrl = Assert.Single(related[1].GetProperty("mediaUrls").EnumerateArray()).GetString();
+        Assert.StartsWith($"/api/v1/media/{afterRef}?", afterUrl, StringComparison.Ordinal);
+        Assert.Contains("exp=", afterUrl, StringComparison.Ordinal);
+        Assert.Contains("sig=", afterUrl, StringComparison.Ordinal);
+        // Current projection publishes both media links but omits phase metadata.
+        Assert.All(related, x => Assert.False(x.TryGetProperty("phase", out _)));
     }
 
     [Fact]

@@ -34,14 +34,15 @@ public sealed class ApprovalDecideReleaseHttpTests
     private static async Task<ProposalDto> SubmitForwardedProposalAsync(
         HttpClient ravi,
         HttpClient manager,
-        Guid jobId)
+        Guid jobId,
+        int padQuantity = 1)
     {
         var submit = await ravi.PostAsJsonAsync(
             $"/api/v1/mechanic/jobs/{jobId}/proposals",
             new SubmitProposalRequest(
                 new[]
                 {
-                    new ProposalItemInput("Front brake pads", "Part", 1, 4200m, null, DemoIds.PartBrakePads),
+                    new ProposalItemInput("Front brake pads", "Part", padQuantity, 4200m, null, DemoIds.PartBrakePads),
                     new ProposalItemInput("Brake labour", "Labour", 1, 1500m, null, null),
                     new ProposalItemInput("Wiper blades", "Part", 1, 1800m, null, null),
                 },
@@ -148,6 +149,55 @@ public sealed class ApprovalDecideReleaseHttpTests
         var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
         var movement = Assert.Single(db.StockMovements.Where(m => m.JobCardId == jobId && m.PartId == part.Id));
         Assert.Equal(-1, movement.Delta);
+    }
+
+    [Fact]
+    public async Task Changed_payload_with_same_key_returns_original_decision_without_new_rows()
+    {
+        await using var factory = NewFactory();
+        using var mechanic = await factory.Mechanic();
+        using var manager = await factory.Manager();
+        using var customer = await factory.Customer();
+        var proposal = await SubmitForwardedProposalAsync(mechanic, manager, DemoIds.JobKavithaToday);
+        var item = (await CustomerPendingAsync(customer, proposal.Id)).Items[0];
+        var key = Guid.NewGuid().ToString("N");
+        var first = await DecideAsync(customer, proposal.Id,
+            new DecideItemsRequest([new ItemDecision(item.Id, true, item.Version)], "First"), key);
+        var retry = await DecideAsync(customer, proposal.Id,
+            new DecideItemsRequest([new ItemDecision(item.Id, false, item.Version)], "Changed"), key);
+        Assert.Equal("Approved", Assert.Single(first.Items, i => i.Id == item.Id).Status);
+        Assert.Equal("Approved", Assert.Single(retry.Items, i => i.Id == item.Id).Status);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        Assert.True(Assert.Single(db.ApprovalDecisions.Where(d => d.ProposalId == proposal.Id
+            && d.IdempotencyKey == key)).Approved);
+    }
+
+    [Fact]
+    public async Task Short_stock_clamps_on_hand_but_ledger_records_the_requested_quantity()
+    {
+        await using var factory = NewFactory();
+        using var mechanic = await factory.Mechanic();
+        using var manager = await factory.Manager();
+        using var customer = await factory.Customer();
+        var partId = DemoIds.PartBrakePads;
+        var job = DemoIds.JobKavithaToday;
+        var before = (await manager.GetFromJsonAsync<List<PartDto>>("/api/v1/manager/inventory/parts"))!
+            .Single(p => p.Id == partId).Quantity;
+        Assert.True(before > 0);
+        var requested = before + 1;
+        var proposal = await SubmitForwardedProposalAsync(mechanic, manager, job, requested);
+        var pending = await CustomerPendingAsync(customer, proposal.Id);
+        await DecideAsync(customer, proposal.Id, new DecideItemsRequest(
+            pending.Items.Select(i => new ItemDecision(i.Id, i.Title == "Front brake pads", i.Version)).ToList(),
+            null), Guid.NewGuid().ToString("N"));
+        (await manager.PostAsJsonAsync($"/api/v1/manager/approvals/proposals/{proposal.Id}/release",
+            new { note = "" })).EnsureSuccessStatusCode();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        Assert.Equal(0, db.Parts.Single(p => p.Id == partId).Quantity);
+        Assert.Equal(-requested, Assert.Single(db.StockMovements.Where(m => m.JobCardId == job
+            && m.PartId == partId)).Delta);
     }
 
     [Fact]

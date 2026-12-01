@@ -146,6 +146,16 @@ public sealed class DriveSenseSuggestionHttpTests
         var otherNotes = (await other.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
         Assert.DoesNotContain(otherNotes, n => n.EntityId == suggestion.Id);
 
+        var repeatResponse = (await owner.PostAsync($"{vehiclePath}/simulate", null)).EnsureSuccessStatusCode();
+        var repeat = (await repeatResponse.Content.ReadFromJsonAsync<ReplayResult>())!;
+        Assert.NotEqual(replay.Trip.Id, repeat.Trip.Id);
+        Assert.Empty(repeat.NewSuggestions);
+        var open = (await owner.GetFromJsonAsync<List<SuggestionDto>>(SuggestionsUrl))!;
+        Assert.Equal(suggestion.Id, Assert.Single(open, s => s.VehicleId == vehicle.Id
+            && s.Component == "Brake pads" && s.Status == "Open").Id);
+        var afterRepeat = (await owner.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        Assert.Single(afterRepeat, n => n.Type == NotificationTypes.MaintenanceSuggested && n.EntityId == suggestion.Id);
+
         var slot = await FirstFreeSlotAsync(owner, suggestion.SuggestedServiceId,
             today: DateOnly.FromDateTime(clock.UtcNow.AddMinutes(330)));
         using var book = new HttpRequestMessage(HttpMethod.Post, $"{SuggestionsUrl}/{suggestion.Id}/book")
