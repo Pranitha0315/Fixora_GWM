@@ -180,3 +180,27 @@ Live Gemini, TTS, target SDK correction, device/browser checks,
 live media expiry, SQL Server demo acceptance and team approval.
 
 Official tracker status: 2 Done, 25 Review.
+
+
+## Remaining acceptance verification on 1 December 2026
+
+Git verified nid-work at 34e0cc6 and fetched origin/develop at 439cb66. The two focused test files have no overlap with incoming teammate changes. The separately saved 11-file D02 review patch passed the read-only Git applicability check and remains unapplied pending shared backend owner approval. Its isolated runs passed 30 focused and 391 full cases, including nine real LocalDB tests. The integrated migration run passed 384 cases and stopped nine SQL cases at fixture setup because Appointment.UseLoyaltyPoints lacks a migration. The disposable model-schema integration passed all 393. These counts belong to the invitation prototype.
+
+| Task | Verified in this session | Remaining acceptance |
+| --- | --- | --- |
+| FX13-D08-NID-1 | EvidencePassportHttpTests verifies the 15-minute preview deadline, a validly signed expired URL returning 404, tampered expiry and signature rejection, and renewed URL access to the same media bytes and MIME type. | Hosted storage or CDN expiry awaits a deployed environment. The repository wires local-disk signed media. |
+| FX13-D09-NID-2 | DriveSenseSuggestionHttpTests exercises a fresh vehicle through consent and ownership, a 100-to-72 score, persisted trip and wear summary, customer-only maintenance notification, booking attribution and suggestion closure. | The fetched customer Flutter source has no call to the replay endpoint. Client wiring and device acceptance for G-12 remain with Koopija. |
+| FX13-D12-NID-2 | Advisor text and grounded fallback tests passed, including simulated 429 and 503 provider responses. Source review on both refs found no Advisor synthesis provider, audio API, or Manager playback and delivery integration. | BR-SA-05 Tamil audio synthesis and delivery require shared backend and Manager client implementation. Live Gemini remains blocked. |
+
+Working-branch regression with the two test edits passed 32 focused and 383 full tests with zero failures or skips. The D02 SQL suite remains excluded on this branch and is represented only by the isolated runs above. SQL Server 2022 remains externally unverified.
+
+Updated the five corresponding NID evidence cells after backing up the workbook. The original 2 Done and 25 Review statuses and all other workbook cells were preserved. Repository edits are this report, EvidencePassportHttpTests.cs, and DriveSenseSuggestionHttpTests.cs.
+
+
+## Final pre-commit replay rollover verification on 1 December 2026
+
+The FX13-D09-NID-2 HTTP regression issues JWTs against wall time, then freezes the application clock. Sunday 23:59 UTC stays in the ending aggregation week. Monday 00:20 UTC yields a trip at exactly 00:00 UTC in the new week. Both cases assert the persisted timestamp, weekly aggregate date, distance, pothole count, score, notification and booking attribution. Only the test fixture changed. Device replay acceptance remains open.
+
+Focused media and replay regression passed 14 tests. Full local regression passed 384 tests. The isolated integration of nid-work 34e0cc6 and origin/develop 439cb66 with the exact test edits passed 386 tests. All three runs had zero failures and skips. Merge simulation was conflict-free. The integrated archive used a temporary SDK manifest correction, and the original SDK manifest was preserved. The D02 review patch remains unapplied and its prior SQL evidence remains separate.
+
+Appended evidence to the FX13-D09-NID-2 tracker cell after backing up the workbook. All other cells and styles were verified against the backup. Official statuses remain 2 Done and 25 Review.

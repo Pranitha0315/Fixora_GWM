@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Fixora.Manager.Contracts;
+using Fixora.Shared.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Fixora.Shared.Infrastructure.Seeding;
 
 namespace Fixora.Tests.Integration;
@@ -259,7 +261,9 @@ public sealed class EvidencePassportHttpTests
         content.Add(file, "file", "nid8-sig.jpg");
         content.Add(new StringContent("Before"), "phase");
 
+        var beforeUpload = DateTimeOffset.UtcNow;
         var upload = await ravi.PostAsync(MediaUploadUrl(DemoIds.JobKavithaToday), content);
+        var afterUpload = DateTimeOffset.UtcNow;
         upload.EnsureSuccessStatusCode();
         var uploaded = await ReadJsonAsync(upload);
         var previewUrl = uploaded.GetProperty("previewUrl").GetString()
@@ -276,8 +280,22 @@ public sealed class EvidencePassportHttpTests
         Assert.True(query.TryGetValue("sig", out var sig) && !string.IsNullOrWhiteSpace(sig));
         Assert.True(query.TryGetValue("exp", out var exp) && !string.IsNullOrWhiteSpace(exp));
 
-        var expired = await anon.GetAsync($"{path}?exp=1&sig={sig}");
-        Assert.Equal(HttpStatusCode.NotFound, expired.StatusCode);
+        Assert.True(long.TryParse(exp, out var expiry));
+        Assert.InRange(expiry, beforeUpload.AddMinutes(15).ToUnixTimeSeconds(), afterUpload.AddMinutes(15).ToUnixTimeSeconds());
+
+        var storage = factory.Services.GetRequiredService<IMediaStorage>();
+        var mediaRef = uploaded.GetProperty("mediaRef").GetString()!;
+        var expiredUrl = storage.GetSignedUrl(mediaRef, TimeSpan.FromMinutes(-1));
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(expiredUrl)).StatusCode);
+
+        var renewedUrl = storage.GetSignedUrl(mediaRef, TimeSpan.FromMinutes(15));
+        var renewed = await anon.GetAsync(renewedUrl);
+        renewed.EnsureSuccessStatusCode();
+        Assert.Equal("image/jpeg", renewed.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(await file.ReadAsByteArrayAsync(), await renewed.Content.ReadAsByteArrayAsync());
+
+        var tamperedExpiry = await anon.GetAsync($"{path}?exp={expiry + 60}&sig={sig}");
+        Assert.Equal(HttpStatusCode.NotFound, tamperedExpiry.StatusCode);
 
         var badSig = await anon.GetAsync($"{path}?exp={exp}&sig=deadbeef");
         Assert.Equal(HttpStatusCode.NotFound, badSig.StatusCode);
