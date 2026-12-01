@@ -81,6 +81,8 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
   int? _slot;
   late final _note = TextEditingController(text: widget.note ?? '');
   bool _loading = false;
+  /// "Use my loyalty points" on this booking (points come off the invoice for this job).
+  bool _useLoyalty = false;
   late final String _garage = widget.garage ?? MockData.garageName;
 
   @override
@@ -230,6 +232,7 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
           serviceName: _services[_service].$2,
           slotStart: d,
           notes: _picked.isEmpty ? null : _picked.join(', '),
+          useLoyaltyPoints: _useLoyalty,
         );
         remoteId = b['id'] as String?;
         statusLabel = 'Waiting for garage';
@@ -557,6 +560,40 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
                   valueStyle: AppText.body.copyWith(fontSize: 13.5, color: AppColors.success, fontWeight: FontWeight.w700),
                 ),
               if (_picked.isNotEmpty) KVRow('Symptoms', '${_picked.length} selected'),
+              if (LoyaltyStore.instance.enabled && LoyaltyStore.instance.balance > 0) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySofter,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.stars_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Use my loyalty points',
+                                style: AppText.body.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                            Text(
+                              '${LoyaltyStore.instance.balance} pts · up to ${LoyaltyStore.instance.percent.toStringAsFixed(0)}% '
+                              'of the bill, max ${lkr(LoyaltyStore.instance.cap)}',
+                              style: AppText.small.copyWith(fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: _useLoyalty,
+                        onChanged: (v) => setState(() => _useLoyalty = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),

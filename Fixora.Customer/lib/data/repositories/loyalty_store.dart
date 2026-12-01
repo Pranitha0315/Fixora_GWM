@@ -43,10 +43,11 @@ class PointsEntry {
 /// Garage loyalty points for the signed-in customer.
 ///
 /// Rules (same as the backend, Customer + Manager billing):
-/// * 1 point per LKR 100 paid on an invoice (lasts 12 months).
-/// * DriveSense week with score 80+ over 20 km: 100 points, 200 at score 90+ (lasts 6 months).
-/// * At billing the points turn into a discount line automatically: at most the owner's
-///   percent of the subtotal and at most the owner's rupee cap per invoice.
+/// * Points are earned only by safe driving: a DriveSense week with score 80+ over 20 km
+///   gives 100 points, 200 at score 90+ (lasts 6 months). Paying a bill earns nothing.
+/// * Points are used only when the customer turns on "Use my loyalty points" while booking;
+///   that job's invoice then gets a discount line: at most the owner's percent of the
+///   subtotal and at most the owner's rupee cap.
 ///
 /// [CustomerBackend] fills this store from `/customer/loyalty` and `/customer/garage`;
 /// without a backend it shows the same demo ledger the server seeds for Kavitha.

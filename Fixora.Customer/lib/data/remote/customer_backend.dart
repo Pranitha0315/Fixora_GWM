@@ -338,7 +338,8 @@ class CustomerBackend extends ChangeNotifier {
   // ------------------------------------------------------------------ bookings (USP 5)
 
   /// Requests a booking against real bay capacity. 409 means the slot was just taken.
-  Future<Map<String, dynamic>> book({required String vehicleId, required String serviceName, required DateTime slotStart, String? notes}) async {
+  /// [useLoyaltyPoints]: the customer wants their safe-driving points taken off this job's invoice.
+  Future<Map<String, dynamic>> book({required String vehicleId, required String serviceName, required DateTime slotStart, String? notes, bool useLoyaltyPoints = false}) async {
     final svc = services.where((s) => _sameService(s['name'] as String, serviceName)).firstOrNull ?? services.firstOrNull;
     if (svc == null) throw ApiException(404, 'no_services', 'The garage has no services to book yet.');
     final r = await api.post('/customer/appointments',
@@ -349,6 +350,7 @@ class CustomerBackend extends ChangeNotifier {
           'notes': notes,
           'promoCode': null,
           'suggestionId': null,
+          'useLoyaltyPoints': useLoyaltyPoints,
         },
         headers: {'Idempotency-Key': ApiClient.newIdempotencyKey()});
     return r as Map<String, dynamic>;

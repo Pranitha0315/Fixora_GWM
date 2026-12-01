@@ -71,13 +71,7 @@ public sealed class CustomerDirectory(ICustomerDb db, IOptions<CustomerOptions> 
         return new LoyaltyRedemption(points * options.Value.RupeesPerPoint, points);
     }
 
-    public async Task AwardSpendPointsAsync(Guid customerId, decimal paidAmount, string invoiceNumber, CancellationToken ct = default)
-    {
-        var points = (int)Math.Floor(paidAmount / 100m); // 1 point per Rs 100 spent
-        if (points <= 0 || await db.Loyalty.AnyAsync(l => l.Source == $"spend:{invoiceNumber}", ct)) return;
-        db.Loyalty.Add(new LoyaltyEntry { CustomerId = customerId, Points = points, Source = $"spend:{invoiceNumber}", Description = $"Spend on {invoiceNumber}", CreatedAt = clock.UtcNow, ExpiresAt = clock.UtcNow.AddMonths(12) });
-        await db.SaveChangesAsync(ct);
-    }
+    // Points are earned only for safe driving (DriveSense weekly run), never for spending.
 
     public async Task<LoyaltyDto> GetLoyaltyAsync(Guid customerId, CancellationToken ct = default)
     {

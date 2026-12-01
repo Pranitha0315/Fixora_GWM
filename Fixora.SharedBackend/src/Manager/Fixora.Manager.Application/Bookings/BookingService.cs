@@ -86,6 +86,7 @@ public sealed class BookingService(
                 Notes = req.Notes,
                 PromoCode = string.IsNullOrWhiteSpace(req.PromoCode) ? null : req.PromoCode.Trim().ToUpperInvariant(),
                 SuggestionId = req.SuggestionId,
+                UseLoyaltyPoints = req.UseLoyaltyPoints,
                 Source = req.SuggestionId is not null ? BookingSource.DriveSense : !string.IsNullOrWhiteSpace(req.PromoCode) ? BookingSource.Promo : BookingSource.App,
                 IdempotencyKey = idempotencyKey,
                 CreatedAt = now,

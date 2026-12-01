@@ -18,8 +18,8 @@ class PointsBalanceCard extends StatelessWidget {
         final next = !l.enabled
             ? 'Rewards are paused by the garage'
             : l.balance <= 0
-                ? 'Earn points on your next service'
-                : 'Up to ${lkr(l.balanceValue < l.cap ? l.balanceValue : l.cap)} off your next invoice';
+                ? 'Drive gently with DriveSense to earn points'
+                : 'Use up to ${lkr(l.balanceValue < l.cap ? l.balanceValue : l.cap)} when you book';
         return Semantics(
           button: true,
           label: 'Fixora points ${l.balance}. $next. Open My Rewards',

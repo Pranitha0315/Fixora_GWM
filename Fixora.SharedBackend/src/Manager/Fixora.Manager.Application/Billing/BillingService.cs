@@ -10,7 +10,11 @@ namespace Fixora.Manager.Application.Billing;
 
 public sealed record RecordPaymentRequest(string Method, string? Reference);
 
-/// <summary>Invoice from the booked service plus released (customer-approved) items, with the loyalty discount line.</summary>
+/// <summary>
+/// Invoice from the booked service plus released (customer-approved) items.
+/// Loyalty: points are earned only by safe driving (DriveSense); they are spent only
+/// when the customer chose "use my points" on the booking, capped by the owner's % and rupee cap.
+/// </summary>
 public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, INotificationService notifier, IClock clock)
 {
     public async Task<InvoiceDto> CreateInvoiceForJobAsync(Guid jobId, CancellationToken ct = default)
@@ -23,9 +27,11 @@ public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, 
         var now = clock.UtcNow;
         var invoice = new Invoice { JobCardId = job.Id, CustomerId = job.CustomerId, IssuedAt = now, Number = await JobNumbers.NextInvoiceNumberAsync(db, now, ct) };
 
+        var customerWantsLoyalty = false;
         if (job.AppointmentId is { } apptId)
         {
             var appt = await db.Appointments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == apptId, ct);
+            customerWantsLoyalty = appt?.UseLoyaltyPoints == true;
             var service = appt is null ? null : await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == appt.ServiceId, ct);
             if (service is not null)
                 invoice.Lines.Add(new InvoiceLine { InvoiceId = invoice.Id, Description = service.Name, Qty = 1, UnitPrice = service.BasePrice, Amount = service.BasePrice });
@@ -35,7 +41,7 @@ public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, 
             invoice.Lines.Add(new InvoiceLine { InvoiceId = invoice.Id, Description = i.Title, Qty = i.Qty, UnitPrice = i.UnitPrice, Amount = i.Amount });
 
         invoice.Subtotal = invoice.Lines.Sum(l => l.Amount);
-        if (workshop.LoyaltyEnabled && job.CustomerId != Guid.Empty && invoice.Subtotal > 0)
+        if (customerWantsLoyalty && workshop.LoyaltyEnabled && job.CustomerId != Guid.Empty && invoice.Subtotal > 0)
         {
             var redemption = await customers.RedeemForInvoiceAsync(job.CustomerId, invoice.Subtotal, workshop.LoyaltyPercent, workshop.LoyaltyCapRupees, invoice.Number, ct);
             invoice.LoyaltyDiscount = redemption.DiscountRupees;
@@ -62,7 +68,6 @@ public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, 
 
         if (invoice.CustomerId != Guid.Empty)
         {
-            await customers.AwardSpendPointsAsync(invoice.CustomerId, invoice.Total, invoice.Number, ct);
             await notifier.NotifyAsync(new NotificationMessage(NotificationTypes.PaymentRecorded, "Payment received",
                 $"{invoice.Number}: Rs {invoice.Total:N0} by {(req.Method == "Cash" ? "cash" : "bank transfer")}. Thank you!", "invoice", invoice.Id, job.Id),
                 new[] { Recipient.User(Roles.Customer, invoice.CustomerId) }, ct);

@@ -81,8 +81,8 @@ class _MyRewardsScreenState extends State<MyRewardsScreen> {
                 icon: Icons.stars_outlined,
                 title: _tab == 2 ? 'No points used yet' : 'No points yet',
                 message: _tab == 2
-                    ? 'Points come off your bill automatically when the garage issues the invoice.'
-                    : 'Pay a service bill or turn on DriveSense to start earning.',
+                    ? 'Turn on "Use my loyalty points" when you book a service to spend them.'
+                    : 'Turn on DriveSense and drive gently to start earning.',
               )
             else
               FxCard(
@@ -213,14 +213,14 @@ class _NextInvoiceCard extends StatelessWidget {
           : 'No points used on ${store.invoiceNumber ?? 'this invoice'}';
       body = store.loyaltyDiscount > 0
           ? 'Already taken off your current bill. You pay ${lkr(store.total)}.'
-          : 'You had no points to use when this invoice was issued.';
+          : 'Points were not used on this booking. Turn on "Use my loyalty points" next time you book.';
     } else if (l.balance <= 0) {
       title = 'No discount on your next invoice yet';
-      body = 'Earn points from paid bills and gentle driving; they come off the next bill by themselves.';
+      body = 'Earn points by driving gently with DriveSense.';
     } else {
       final example = l.billForFullUse;
-      title = 'Up to ${lkr(l.balanceValue < l.cap ? l.balanceValue : l.cap)} off your next invoice';
-      body = 'Points come off automatically when the garage issues your bill: '
+      title = 'Use up to ${lkr(l.balanceValue < l.cap ? l.balanceValue : l.cap)} on your next service';
+      body = 'Turn on "Use my loyalty points" when you book; the garage takes it off that bill: '
           'up to ${_pct(l.percent)} of the bill, max ${lkr(l.cap)} per invoice. '
           'A bill of ${lkr(example)} or more uses ${l.balanceValue < l.cap ? 'all your points' : 'the full ${lkr(l.cap)}'}; '
           'on ${lkr(10000)} you save ${lkr(l.discountFor(10000))}.';
@@ -319,10 +319,8 @@ class _HowToEarn extends StatelessWidget {
     final steps = <(IconData, String, String)>[
       (Icons.route_rounded, 'Drive gently with DriveSense',
           'A week with score 80+ over at least 20 km earns 100 points; score 90+ earns 200. Valid for 6 months.'),
-      (Icons.payments_outlined, 'Pay your service bill',
-          '1 point for every LKR 100 you pay at the garage. Valid for 12 months.'),
-      (Icons.redeem_rounded, 'Save on the next invoice',
-          '1 point = ${lkr(l.rupeesPerPoint)}. Up to ${_NextInvoiceCard._pct(l.percent)} of the bill and ${lkr(l.cap)} per invoice, applied for you.'),
+      (Icons.redeem_rounded, 'Use them when you book',
+          'Turn on "Use my loyalty points" on the booking screen. 1 point = ${lkr(l.rupeesPerPoint)}; up to ${_NextInvoiceCard._pct(l.percent)} of the bill and ${lkr(l.cap)} per invoice.'),
     ];
     return FxCard(
       padding: const EdgeInsets.all(14),

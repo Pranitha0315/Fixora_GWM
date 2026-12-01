@@ -318,8 +318,7 @@ class _InvoiceTable extends StatelessWidget {
   }
 }
 
-/// One line about loyalty points on this bill: the discount already applied, the
-/// discount the points will give when the garage issues it, or the points this bill earns.
+/// One line about loyalty points on this bill: the discount the customer's points gave.
 class _PointsStrip extends StatelessWidget {
   final JobStore store;
   final bool paid;
@@ -330,25 +329,15 @@ class _PointsStrip extends StatelessWidget {
     final l = LoyaltyStore.instance;
     final IconData icon;
     final String text;
+    // Points are earned only by safe driving, and used only when the customer chose
+    // "Use my loyalty points" on the booking; so a bill only shows what was saved.
+    if (store.loyaltyDiscount <= 0) return const SizedBox.shrink();
     if (paid) {
-      final earned = ((store.paidAmount ?? store.total) / 100).floor();
-      if (earned <= 0) return const SizedBox.shrink();
       icon = Icons.stars_rounded;
-      text = store.loyaltyDiscount > 0
-          ? 'You saved ${lkr(store.loyaltyDiscount)} with points, and this bill earns $earned new points.'
-          : 'This bill earns $earned points for your next service.';
-    } else if (store.loyaltyDiscount > 0) {
+      text = 'You saved ${lkr(store.loyaltyDiscount)} with your safe-driving points.';
+    } else {
       icon = Icons.redeem_rounded;
       text = '${(store.loyaltyDiscount / l.rupeesPerPoint).round()} points took ${lkr(store.loyaltyDiscount)} off this invoice.';
-    } else if (store.invoiceIssued) {
-      return const SizedBox.shrink();
-    } else {
-      final base = store.invoiceSubtotal ?? store.subtotal;
-      final off = l.discountFor(base);
-      if (off <= 0) return const SizedBox.shrink();
-      icon = Icons.redeem_rounded;
-      text = 'Your ${groupDigits(l.pointsFor(base))} points will take ${lkr(off)} off this bill when the garage issues it. '
-          'You pay about ${lkr(store.total - off * (1 + (store.isLive ? 0 : MockData.vatRate)))}.';
     }
     return Semantics(
       button: true,
