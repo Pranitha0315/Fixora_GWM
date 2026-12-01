@@ -38,6 +38,20 @@ class HomeScreen extends StatelessWidget {
             listenable: Listenable.merge([app, store, CustomerBackend.instance]),
             builder: (context, _) {
               final v = app.selectedVehicle;
+
+final selected = app.selectedVehicleOrNull;
+final hasVehicle = selected != null;
+final backend = CustomerBackend.instance;
+
+final hasActiveService = hasVehicle &&
+    (backend.live
+        ? store.hasActiveRemoteJob
+        : !backend.api.signedIn);
+
+final hasNextService = selected != null &&
+    !backend.live &&
+    !backend.api.signedIn &&
+    app.upcomingFor(selected.id).isNotEmpty;
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
                 physics: const BouncingScrollPhysics(),
@@ -80,10 +94,79 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   // Loyalty points: balance and what the next invoice saves.
                   const FadeSlide(index: 2, child: PointsBalanceCard()),
-                  SectionTitle('Current Service', action: 'See all', onAction: () => context.push(const JobTrackerScreen())),
-                  FadeSlide(index: 2, child: _CurrentServiceCard(store: store)),
-                  const SizedBox(height: 12),
-                  FadeSlide(index: 3, child: _NextServiceCard(vehicle: v)),
+                  if (hasActiveService) ...[
+  SectionTitle(
+    'Current Service',
+    action: 'See all',
+    onAction: () => context.push(
+      const JobTrackerScreen(),
+    ),
+  ),
+  FadeSlide(
+    index: 2,
+    child: _CurrentServiceCard(store: store),
+  ),
+] else ...[
+  const SectionTitle('Current Service'),
+  Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      children: [
+        Icon(
+          Icons.directions_car_outlined,
+          size: 42,
+          color: AppColors.primary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'No Active Service',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: AppColors.navy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          hasVehicle
+              ? 'You have no active service.'
+              : 'Add your vehicle to get started.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        PrimaryButton(
+          label: hasVehicle
+              ? 'Book a Service'
+              : 'Add Vehicle',
+          onPressed: () {
+            if (selected == null) {
+              context.push(const AddVehicleScreen());
+            } else {
+              context.push(
+                BookServiceScreen(
+                  vehicleId: selected.id,
+                ),
+              );
+            }
+          },
+        ),
+      ],
+    ),
+  ),
+],
+
+const SizedBox(height: 12),
+
+if (hasNextService)
+  FadeSlide(
+    index: 3,
+    child: _NextServiceCard(vehicle: v),
+  ),
                   SectionTitle('Nearest Garages', action: 'See all', onAction: () => showAllGarages(context)),
                   FadeSlide(
                     index: 4,
