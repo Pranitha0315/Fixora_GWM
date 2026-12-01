@@ -446,7 +446,7 @@ describe('FixProofOversight (K14)', () => {
     expect(el.querySelector('[data-testid="proposal-pricing-review"]')).toBeTruthy();
     expect(el.textContent).toContain('Job: AwaitingManagerReview');
     expect(el.textContent).toContain('Front brake pad set');
-    expect(el.textContent).toContain('Release: Disabled (B-01)');
+    expect(el.textContent).toContain('Release: Blocked');
     expect(el.textContent).toContain('Front brake pads worn to 2mm.');
     expect(el.textContent).toContain('முன் பிரேக் பேடுகள் தேய்ந்துள்ளன.');
     expect(

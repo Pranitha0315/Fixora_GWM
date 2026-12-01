@@ -147,7 +147,7 @@ describe('Application Route Security', () => {
       expect.arrayContaining(menuPaths),
     );
 
-    expect(configuredPaths).toHaveLength(14);
+    expect(configuredPaths).toHaveLength(15); // + workshop settings
   });
 
   it('should keep the adaptive queue route separate from job cards', () => {

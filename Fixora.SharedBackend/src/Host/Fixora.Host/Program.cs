@@ -51,7 +51,11 @@ builder.Services.AddControllers()
     .AddApplicationPart(typeof(MechanicControllerBase).Assembly)
     .AddApplicationPart(typeof(StaffControllerBase).Assembly)
     .AddApplicationPart(typeof(NotificationsController).Assembly)
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());   // times always leave as UTC ("Z")
+    });
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();

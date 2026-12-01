@@ -60,4 +60,13 @@
       </dd>
     </div>
   </dl>
+
+  @if (canExtend()) {
+    <div class="job-card-extend" role="group" [attr.aria-label]="'Add time to ' + item().job.number">
+      <span>Taking longer?</span>
+      @for (m of extendSteps; track m) {
+        <button type="button" class="job-card-extend-btn" [attr.data-testid]="'extend-' + m" [disabled]="extendBusy()" (click)="extend.emit(m)">+{{ m }} min</button>
+      }
+    </div>
+  }
 </article>

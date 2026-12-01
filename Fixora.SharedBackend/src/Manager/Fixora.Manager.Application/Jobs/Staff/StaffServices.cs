@@ -98,7 +98,7 @@ public sealed class WorkshopSettingsService(IManagerDb db)
 
     public async Task<IReadOnlyList<ServiceDto>> ServicesAsync(bool includeInactive, CancellationToken ct = default)
         => await db.Services.AsNoTracking().Where(s => includeInactive || s.Active).OrderBy(s => s.Category).ThenBy(s => s.Name)
-            .Select(s => new ServiceDto(s.Id, s.Name, s.Category, s.StandardMinutes, s.BasePrice)).ToListAsync(ct);
+            .Select(s => new ServiceDto(s.Id, s.Name, s.Category, s.StandardMinutes, s.BasePrice, s.Active)).ToListAsync(ct);
 
     public async Task<ServiceDto> UpsertServiceAsync(Guid? id, ServiceUpsert req, CancellationToken ct = default)
     {
@@ -108,7 +108,7 @@ public sealed class WorkshopSettingsService(IManagerDb db)
         else s = await db.Services.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Service");
         s.Name = req.Name; s.Category = req.Category; s.StandardMinutes = req.StandardMinutes; s.BasePrice = req.BasePrice; s.Active = req.Active;
         await db.SaveChangesAsync(ct);
-        return new ServiceDto(s.Id, s.Name, s.Category, s.StandardMinutes, s.BasePrice);
+        return new ServiceDto(s.Id, s.Name, s.Category, s.StandardMinutes, s.BasePrice, s.Active);
     }
 
     public static WorkshopSettingsDto ToDto(Workshop w) => new(w.Name, w.Phone, w.EmergencyPhone, w.Address, w.OpenTime.ToString("HH:mm"), w.CloseTime.ToString("HH:mm"),

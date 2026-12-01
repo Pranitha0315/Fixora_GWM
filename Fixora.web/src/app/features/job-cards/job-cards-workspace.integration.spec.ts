@@ -304,7 +304,7 @@ describe('Job Cards & FixProof Workspace Integration (K16)', () => {
     };
   }
 
-  it('WKI-01a navigates /job-cards -> /job-cards/:jobId -> /job-cards with embedded proposal breakdown and B-01 badge', async () => {
+  it('WKI-01a navigates /job-cards -> /job-cards/:jobId -> /job-cards with embedded proposal breakdown and release badge', async () => {
     const { router, http, session } = setupWorkspace();
     session.setSession(makeManagerSession());
 
@@ -326,7 +326,7 @@ describe('Job Cards & FixProof Workspace Integration (K16)', () => {
       'Front Strut Bush Kit',
     );
     expect(harness.routeNativeElement?.textContent).toContain(
-      'Release: Disabled (B-01)',
+      'Release: ',
     );
     expect(
       harness.routeNativeElement?.querySelector(

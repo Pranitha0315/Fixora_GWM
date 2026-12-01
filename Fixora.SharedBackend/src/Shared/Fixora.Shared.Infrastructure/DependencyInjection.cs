@@ -87,7 +87,8 @@ public static class DependencyInjection
                 PartitionKey(ctx), _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
         });
 
-        services.AddSignalR();
+        // Realtime payloads carry the same UTC times as the REST API.
+        services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new Web.UtcDateTimeJsonConverter()));
         return services;
     }
 

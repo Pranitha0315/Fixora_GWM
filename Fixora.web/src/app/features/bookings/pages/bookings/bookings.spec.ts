@@ -10,6 +10,8 @@ import {
   throwError,
 } from 'rxjs';
 
+import { Router } from '@angular/router';
+import type { DataTableActionEvent } from '../../../../shared/components/data-table/data-table.models';
 import { Bookings } from './bookings';
 import { BookingCalendar } from '../../components/booking-calendar/booking-calendar';
 import { WalkInBooking } from '../../components/walk-in-booking/walk-in-booking';
@@ -134,6 +136,7 @@ describe('Bookings', () => {
   const toast = {
     success: vi.fn(),
     warning: vi.fn(),
+    error: vi.fn(),
   };
 
   const actionApi = {
@@ -147,6 +150,7 @@ describe('Bookings', () => {
     createWalkIn: vi.fn(),
     getJobDetails: vi.fn(),
     assignJob: vi.fn(),
+    changeBookingStatus: vi.fn(),
   };
 
   const mechanicId = '20000000-0000-4000-8000-000000000001';
@@ -173,6 +177,8 @@ describe('Bookings', () => {
 
     toast.success.mockReset();
     toast.warning.mockReset();
+    toast.error.mockReset();
+    actionApi.changeBookingStatus.mockReset();
 
     actionApi.getMechanics.mockReset();
     actionApi.getBays.mockReset();
@@ -2587,5 +2593,74 @@ describe('Bookings', () => {
       .toBe(unsafeNote);
 
     expect(note?.querySelector('img')).toBeNull();
+  });
+
+  // ------------------------------------------------------------ check-in / no-show / cancel
+
+  const actionFor = (id: string) => component.actions.find(item => item.id === id)!;
+  const trigger = (actionId: string, row: Booking) =>
+    component.handleAction({ actionId, row } as DataTableActionEvent<Booking>);
+
+  it('BS-01 offers check-in and no-show only for confirmed bookings, cancel before arrival', () => {
+    fixture.detectChanges();
+    const disabled = (id: string, row: Booking) => actionFor(id).disabled?.(row) ?? false;
+
+    expect(disabled('check-in', BOOKING)).toBe(true);
+    expect(disabled('no-show', BOOKING)).toBe(true);
+    expect(disabled('cancel', BOOKING)).toBe(false);
+
+    expect(disabled('check-in', confirmedBooking)).toBe(false);
+    expect(disabled('no-show', confirmedBooking)).toBe(false);
+    expect(disabled('cancel', confirmedBooking)).toBe(false);
+
+    const cancelled: Booking = { ...BOOKING, status: 'Cancelled' };
+    expect(disabled('cancel', cancelled)).toBe(true);
+  });
+
+  it('BS-02 check-in asks first, then opens the new job card', () => {
+    response$ = of(bookingPage([confirmedBooking]));
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    actionApi.changeBookingStatus.mockReturnValue(of({ ...confirmedBooking, status: 'CheckedIn', jobCardId: 'job-1' }));
+
+    trigger('check-in', confirmedBooking);
+    fixture.detectChanges();
+    expect(component.statusAction()?.action).toBe('check-in');
+    expect(actionApi.changeBookingStatus).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('this opens a job card');
+
+    component.confirmStatusAction();
+    expect(actionApi.changeBookingStatus).toHaveBeenCalledWith(confirmedBooking.id, 'check-in');
+    expect(navigate).toHaveBeenCalledWith(['/job-cards', 'job-1']);
+    expect(toast.success).toHaveBeenCalledWith('Vehicle checked in', expect.any(String));
+    expect(component.statusAction()).toBeNull();
+  });
+
+  it('BS-03 going back from the cancel dialog sends nothing', () => {
+    fixture.detectChanges();
+    trigger('cancel', BOOKING);
+    expect(component.statusAction()?.action).toBe('cancel');
+    expect(component.actionModalOpen()).toBe(true);
+
+    component.closeStatusAction();
+    expect(component.statusAction()).toBeNull();
+    expect(actionApi.changeBookingStatus).not.toHaveBeenCalled();
+  });
+
+  it('BS-04 a refused no-show shows the server reason and reloads the list', () => {
+    response$ = of(bookingPage([confirmedBooking]));
+    fixture.detectChanges();
+    const before = requestCount;
+    actionApi.changeBookingStatus.mockReturnValue(
+      throwError(() => new ApiError(409, 'CONFLICT', 'Only confirmed bookings can be marked as no-show.')),
+    );
+
+    trigger('no-show', confirmedBooking);
+    component.confirmStatusAction();
+
+    expect(toast.error).toHaveBeenCalledWith('Booking not updated', 'Only confirmed bookings can be marked as no-show.');
+    expect(requestCount).toBe(before + 1);
+    expect(component.statusAction()).toBeNull();
   });
 });

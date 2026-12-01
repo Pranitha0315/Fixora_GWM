@@ -54,6 +54,9 @@ import {
 
 const MANAGER_API = 'api/v1/manager';
 
+/** Booking status changes that need no form: arrived, did not come, or called off. */
+export type BookingStatusAction = 'check-in' | 'no-show' | 'cancel';
+
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -263,6 +266,31 @@ export class BookingActionApiService {
           throw new BookingResponseError('booking.id');
         }
 
+        return booking;
+      }),
+    );
+  }
+
+  /**
+   * POST bookings/{id}/check-in | no-show | cancel (no body). Check-in turns a
+   * confirmed booking into a job card (the response carries `jobCardId`).
+   */
+  changeBookingStatus(
+    bookingId: string,
+    action: BookingStatusAction,
+  ): Observable<Booking> {
+    return defer(() => {
+      const id = validateResourceId(bookingId, 'bookingId');
+      return this.http.post<unknown>(
+        this.apiUrl.resolve(`${MANAGER_API}/bookings/${id}/${action}`),
+        {},
+      );
+    }).pipe(
+      map(response => validateBookingResponse(response)),
+      map(booking => {
+        if (booking.id.toLowerCase() !== bookingId.toLowerCase()) {
+          throw new BookingResponseError('booking.id');
+        }
         return booking;
       }),
     );

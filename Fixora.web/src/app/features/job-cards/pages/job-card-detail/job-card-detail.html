@@ -483,8 +483,8 @@
                         />
                         <fx-status-badge
                           size="sm"
-                          tone="warning"
-                          label="Release: Disabled (B-01)"
+                          [tone]="entry.releaseEligible ? 'info' : 'neutral'"
+                          [label]="'Release: ' + (entry.releaseEligible ? 'Eligible (FixProof Oversight)' : 'Blocked')"
                         />
                         @if (entry.isReleasedPostBlock) {
                           <fx-status-badge

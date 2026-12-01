@@ -15,6 +15,7 @@ import { filter, map } from 'rxjs';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationInboxService } from '../../features/notifications/services/notification-inbox.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ControlSwitch } from '../control-switch/control-switch';
 
 const PAGE_TITLES: Readonly<Record<string, string>> = {
   dashboard: 'Dashboard',
@@ -31,12 +32,13 @@ const PAGE_TITLES: Readonly<Record<string, string>> = {
   drivesense: 'DriveSense',
   sos: 'Roadside SOS',
   advisor: 'Smart Advisor',
+  settings: 'Workshop Settings',
 };
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, ControlSwitch],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

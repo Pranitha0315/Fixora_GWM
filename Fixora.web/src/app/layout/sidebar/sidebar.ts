@@ -26,6 +26,7 @@ const ICONS = {
   reports: 'M4 20V10 M10 20V4 M16 20v-8 M22 20H2',
   driveSense: 'M12 21a9 9 0 1 1 9-9 M12 12l4-4 M12 3v2 M3 12h2',
   sos: 'M12 3l10 18H2z M12 10v4 M12 18h.01',
+  settings: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4',
 } as const;
 
 /** Grouped navigation. Route paths and guards are unchanged. */
@@ -48,6 +49,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
       { label: 'Inventory', route: '/inventory', iconPath: ICONS.inventory },
       { label: 'Billing', route: '/billing', iconPath: ICONS.billing },
       { label: 'Reports', route: '/reports', iconPath: ICONS.reports },
+      { label: 'Settings', route: '/settings', iconPath: ICONS.settings },
     ],
   },
   {

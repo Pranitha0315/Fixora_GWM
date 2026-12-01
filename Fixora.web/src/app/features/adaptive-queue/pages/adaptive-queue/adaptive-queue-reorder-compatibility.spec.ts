@@ -199,8 +199,11 @@ describe('Adaptive Queue walk-in reorder compatibility (K16)', () => {
     render();
   }
 
+  /** Buttons on the board, leaving out "+N min" (Add time on running jobs, not a reorder). */
   function controls(): string[] {
-    return all('button').map(element => element.textContent?.trim() ?? '');
+    return all('button')
+      .map(element => element.textContent?.trim() ?? '')
+      .filter(label => !/^\+\d+ min$/.test(label));
   }
 
   function expectOnlyGets(): void {
@@ -532,7 +535,9 @@ describe('Adaptive Queue walk-in reorder compatibility (K16)', () => {
             typeof Object.getOwnPropertyDescriptor(type.prototype, name)?.value
               === 'function',
           )
-          .filter(name => pattern.test(name));
+          .filter(name => pattern.test(name))
+          // Add time on a running job (POST jobs/{id}/extend) is allowed; reordering is not.
+          .filter(name => !(type === AdaptiveQueuePage && name === 'onExtend'));
 
         expect(offenders, type.name).toEqual([]);
       }

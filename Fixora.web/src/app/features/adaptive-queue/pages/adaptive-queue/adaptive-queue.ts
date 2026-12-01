@@ -3,9 +3,15 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { ToastService } from '../../../../shared/services/toast.service';
+import { AdaptiveQueueExtendApiService } from '../../services/adaptive-queue-extend-api.service';
 
 import type { OnInit } from '@angular/core';
 
@@ -100,6 +106,37 @@ export class AdaptiveQueuePage implements OnInit {
   /** Walk-in reorder is backend-limited: explained, never offered. */
   protected readonly reorderAvailability =
     getAdaptiveQueueReorderAvailability();
+
+  private readonly extendApi = inject(AdaptiveQueueExtendApiService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Job id whose "Add time" request is in flight. */
+  protected readonly extendingJobId = signal<string | null>(null);
+
+  /** A running job takes longer: add minutes, then re-read the queue (new ready times). */
+  protected onExtend(entry: AdaptiveQueueJob, minutes: number): void {
+    if (this.extendingJobId() !== null) {
+      return;
+    }
+    this.extendingJobId.set(entry.job.id);
+    this.extendApi
+      .extend(entry.job.id, minutes, 'Added from the Adaptive Queue')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.extendingJobId.set(null);
+          this.toast.success(
+            `+${minutes} min for ${entry.job.number}`,
+            'Ready times of the jobs behind it are updated.',
+          );
+          this.state.refresh();
+        },
+        error: () => {
+          this.extendingJobId.set(null);
+          this.toast.error('Time not added', 'Refresh the queue and try again.');
+        },
+      });
+  }
 
   protected readonly connectionTone = computed(
     () => CONNECTION_TONES[this.realtime.connection().state],

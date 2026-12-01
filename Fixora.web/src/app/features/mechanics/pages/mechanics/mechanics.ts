@@ -20,16 +20,16 @@ import { LoadingState } from '../../../../shared/components/loading-state/loadin
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import type { MechanicRosterDto } from '../../../bookings/models/booking-support.model';
 import { BookingActionApiService } from '../../../bookings/services/booking-action-api.service';
+import { MechanicInvitations } from '../../components/mechanic-invitations/mechanic-invitations';
 
 /**
- * Read-only mechanic roster. Reuses the verified `GET api/v1/manager/mechanics`
- * read (active mechanics; id, name, employee code, on-duty flag, active jobs).
- * No mechanic management, performance metrics or availability rules exist.
+ * Mechanic roster (`GET api/v1/manager/mechanics`: id, name, employee code,
+ * on-duty flag, active jobs) plus invitations for new mechanics.
  */
 @Component({
   selector: 'app-mechanics',
   standalone: true,
-  imports: [Button, EmptyState, ErrorState, LoadingState, StatusBadge],
+  imports: [Button, EmptyState, ErrorState, LoadingState, StatusBadge, MechanicInvitations],
   styleUrl: './mechanics.scss',
   templateUrl: './mechanics.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

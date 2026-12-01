@@ -3,7 +3,7 @@ namespace Fixora.Manager.Contracts;
 public sealed record GarageDto(Guid Id, string Name, string Phone, string EmergencyPhone, string Address, double Lat, double Lng,
     string OpenTime, string CloseTime, bool OpenNow, string? NextOpening, bool LoyaltyEnabled, decimal LoyaltyPercent, decimal LoyaltyCapRupees);
 
-public sealed record ServiceDto(Guid Id, string Name, string Category, int StandardMinutes, decimal BasePrice);
+public sealed record ServiceDto(Guid Id, string Name, string Category, int StandardMinutes, decimal BasePrice, bool Active = true);
 
 public sealed record SlotDto(DateTime Start, DateTime End, int FreeBays);
 

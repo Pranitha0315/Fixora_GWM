@@ -53,6 +53,7 @@ export interface JobDetailProposalSummaryView {
   readonly proposal: ProposalDto;
   readonly forwardEligible: boolean;
   readonly returnEligible: boolean;
+  readonly releaseEligible: boolean;
   readonly isReleasedPostBlock: boolean;
 }
 
@@ -193,6 +194,11 @@ export class JobCardDetail implements OnInit {
       returnEligible: evaluateProposalActionEligibility(
         proposal.status,
         'return',
+        ctx,
+      ).frontendAllowed,
+      releaseEligible: evaluateProposalActionEligibility(
+        proposal.status,
+        'release',
         ctx,
       ).frontendAllowed,
       isReleasedPostBlock: proposal.status === 'ReleasedToMechanic',

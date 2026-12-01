@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
 
 import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
@@ -34,6 +35,14 @@ export class AdaptiveQueueJobCard {
 
   /** Show the backend queue position (waiting jobs only). */
   readonly showQueuePosition = input(false);
+
+  /** Running jobs: show "Add time" (moves the ready time of every job behind it). */
+  readonly canExtend = input(false);
+  /** Disables the buttons while a request is in flight. */
+  readonly extendBusy = input(false);
+  /** Extra minutes the manager picked. */
+  readonly extend = output<number>();
+  protected readonly extendSteps = [15, 30, 60] as const;
 
   protected readonly statusLabel = computed(() => {
     const { phase, job } = this.item();

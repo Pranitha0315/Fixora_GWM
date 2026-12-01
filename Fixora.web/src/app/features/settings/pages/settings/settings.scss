@@ -1,0 +1,35 @@
+:host { display: block; }
+.st { display: grid; gap: 16px; max-width: 1100px; }
+.st-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; h1 { margin: 0; } }
+.st-muted { margin: 4px 0 0; color: var(--fx-color-text-muted); font-size: 13px; }
+.st-note { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--fx-color-info-light); font-size: 13px; }
+.st-card {
+  margin: 0; padding: 16px 18px; border: 1px solid var(--fx-color-border); border-radius: 14px; background: var(--fx-color-surface);
+  legend { padding: 0 6px; font-weight: 700; }
+}
+.st-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px;
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+}
+.st-wide { grid-column: 1 / -1; }
+input:not([type='checkbox']) {
+  height: 36px; padding: 0 10px; font: inherit; font-weight: 400; color: var(--fx-color-text);
+  background: var(--fx-color-surface); border: 1px solid var(--fx-color-border); border-radius: 8px;
+}
+.st-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; font-weight: 600; }
+.st-error { margin: 0; color: var(--fx-color-danger); font-size: 13px; }
+.st-row-head { display: flex; align-items: center; justify-content: space-between; h2 { margin: 0; font-size: 16px; } }
+.st-table {
+  width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px;
+  th, td { padding: 8px; text-align: left; border-top: 1px solid var(--fx-color-border); }
+  thead th { color: var(--fx-color-text-muted); font-weight: 600; border-top: 0; }
+  input:not([type='checkbox']) { width: 100%; box-sizing: border-box; }
+}
+.st-actions { white-space: nowrap; }
+.st-link {
+  margin-right: 10px; padding: 0; font: inherit; font-weight: 600; color: var(--fx-color-primary);
+  background: none; border: 0; cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: default; }
+}
+.st-link--muted { color: var(--fx-color-text-muted); }
+.st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

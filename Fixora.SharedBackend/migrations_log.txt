@@ -1,31 +1,31 @@
-FIXORA loyalty-on-booking migration 01/12/2026 15:03:58.61 
+FIXORA loyalty-on-booking migration 01/12/2026 16:28:41.46 
   Determining projects to restore...
   All projects are up-to-date for restore.
   Fixora.SharedKernel -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Shared\Fixora.SharedKernel\bin\Debug\net10.0\Fixora.SharedKernel.dll
-  Fixora.Mechanic.Domain -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Domain\bin\Debug\net10.0\Fixora.Mechanic.Domain.dll
-  Fixora.Manager.Domain -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Domain\bin\Debug\net10.0\Fixora.Manager.Domain.dll
   Fixora.Customer.Domain -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Domain\bin\Debug\net10.0\Fixora.Customer.Domain.dll
   Fixora.Shared.Contracts -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Shared\Fixora.Shared.Contracts\bin\Debug\net10.0\Fixora.Shared.Contracts.dll
-  Fixora.Mechanic.Contracts -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Contracts\bin\Debug\net10.0\Fixora.Mechanic.Contracts.dll
+  Fixora.Manager.Domain -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Domain\bin\Debug\net10.0\Fixora.Manager.Domain.dll
+  Fixora.Mechanic.Domain -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Domain\bin\Debug\net10.0\Fixora.Mechanic.Domain.dll
   Fixora.Manager.Contracts -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Contracts\bin\Debug\net10.0\Fixora.Manager.Contracts.dll
+  Fixora.Mechanic.Contracts -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Contracts\bin\Debug\net10.0\Fixora.Mechanic.Contracts.dll
   Fixora.Customer.Contracts -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Contracts\bin\Debug\net10.0\Fixora.Customer.Contracts.dll
-  Fixora.Manager.Application -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Application\bin\Debug\net10.0\Fixora.Manager.Application.dll
   Fixora.Mechanic.Application -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Application\bin\Debug\net10.0\Fixora.Mechanic.Application.dll
-  Fixora.Shared.Infrastructure -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Shared\Fixora.Shared.Infrastructure\bin\Debug\net10.0\Fixora.Shared.Infrastructure.dll
-  Fixora.Manager.Api -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Api\bin\Debug\net10.0\Fixora.Manager.Api.dll
   Fixora.Mechanic.Api -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Api\bin\Debug\net10.0\Fixora.Mechanic.Api.dll
+  Fixora.Shared.Infrastructure -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Shared\Fixora.Shared.Infrastructure\bin\Debug\net10.0\Fixora.Shared.Infrastructure.dll
+  Fixora.Manager.Application -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Application\bin\Debug\net10.0\Fixora.Manager.Application.dll
   Fixora.Mechanic.Infrastructure -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Mechanic\Fixora.Mechanic.Infrastructure\bin\Debug\net10.0\Fixora.Mechanic.Infrastructure.dll
+  Fixora.Manager.Api -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Api\bin\Debug\net10.0\Fixora.Manager.Api.dll
   Fixora.Manager.Infrastructure -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Manager\Fixora.Manager.Infrastructure\bin\Debug\net10.0\Fixora.Manager.Infrastructure.dll
   Fixora.Customer.Application -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Application\bin\Debug\net10.0\Fixora.Customer.Application.dll
-  Fixora.Customer.Api -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Api\bin\Debug\net10.0\Fixora.Customer.Api.dll
   Fixora.Customer.Infrastructure -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Infrastructure\bin\Debug\net10.0\Fixora.Customer.Infrastructure.dll
+  Fixora.Customer.Api -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Customer\Fixora.Customer.Api\bin\Debug\net10.0\Fixora.Customer.Api.dll
   Fixora.Host -> C:\Users\thanu\OneDrive\Desktop\New folder (4)\Fixora_GWM\Fixora.SharedBackend\src\Host\Fixora.Host\bin\Debug\net10.0\Fixora.Host.dll
 
 Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:01:07.83
+Time Elapsed 00:00:49.00
 Migration already exists - skipping create. 
 Build started...
 Build succeeded.

@@ -198,7 +198,13 @@
             <div class="bd-id"><dt>Booking ID</dt><dd><code class="bd-code" data-testid="booking-id">{{ booking.id }}</code><button type="button" class="bd-copy" (click)="copyId(booking.id)" aria-label="Copy booking ID">{{ copied() ? 'Copied' : 'Copy' }}</button></dd></div>
             <div><dt>Booking Source</dt><dd>{{ booking.source }}</dd></div>
             <div><dt>Created At</dt><dd>{{ booking.createdAt | date:'medium':'+0530' }}</dd></div>
-            <div><dt>Job Card ID</dt><dd>{{ booking.jobCardId ?? 'Not created' }}</dd></div>
+            <div><dt>Job Card</dt><dd>
+              @if (booking.jobCardId) {
+                <a [routerLink]="['/job-cards', booking.jobCardId]" data-testid="booking-job-link">Open job card</a>
+              } @else {
+                Not created (check in to open one)
+              }
+            </dd></div>
             <div><dt>Promo Code</dt><dd>{{ booking.promoCode ?? 'None' }}</dd></div>
           </dl>
         </section>
@@ -253,6 +259,23 @@
       </fx-button>
     </div>
   </fx-modal>
+
+  @if (statusAction(); as pending) {
+    <fx-confirmation-dialog
+      dialogId="booking-status-dialog"
+      data-testid="booking-status-dialog"
+      [open]="true"
+      [title]="statusTitle(pending.action)"
+      [message]="statusMessage(pending.booking, pending.action)"
+      [confirmText]="statusConfirmText(pending.action)"
+      cancelText="Back"
+      [tone]="statusActionTone(pending.action)"
+      [busy]="statusBusy()"
+      processingText="Saving..."
+      (confirmed)="confirmStatusAction()"
+      (cancelled)="closeStatusAction()"
+    />
+  }
 
   @if (walkInOpen()) {
     <app-walk-in-booking

@@ -200,4 +200,23 @@ describe('AdaptiveQueueJobCard', () => {
     expect(text(host, '.job-card-customer'))
       .toBe('<img src=x onerror=alert(1)>');
   });
+
+  it('AQJ-EXT shows Add time only when allowed and emits the minutes', () => {
+    fixture = TestBed.createComponent(AdaptiveQueueJobCard);
+    fixture.componentRef.setInput('item', toItem(makeJob({ status: 'InProgress', startedAt: '2026-11-27T07:00:00Z' })));
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.job-card-extend')).toBeNull();
+
+    fixture.componentRef.setInput('canExtend', true);
+    fixture.detectChanges();
+    const picked: number[] = [];
+    fixture.componentInstance.extend.subscribe((m: number) => picked.push(m));
+    host.querySelector<HTMLButtonElement>('[data-testid="extend-30"]')!.click();
+    expect(picked).toEqual([30]);
+
+    fixture.componentRef.setInput('extendBusy', true);
+    fixture.detectChanges();
+    expect(host.querySelector<HTMLButtonElement>('[data-testid="extend-15"]')!.disabled).toBe(true);
+  });
 });

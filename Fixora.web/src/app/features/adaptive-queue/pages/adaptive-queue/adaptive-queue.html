@@ -273,7 +273,12 @@
                   <ul class="queue-job-list">
                     @for (entry of column.activePhaseJobs; track entry.job.id) {
                       <li>
-                        <app-adaptive-queue-job-card [item]="entry" />
+                        <app-adaptive-queue-job-card
+                          [item]="entry"
+                          [canExtend]="true"
+                          [extendBusy]="extendingJobId() !== null"
+                          (extend)="onExtend(entry, $event)"
+                        />
                       </li>
                     }
                   </ul>

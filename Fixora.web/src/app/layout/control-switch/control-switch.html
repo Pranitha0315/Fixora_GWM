@@ -1,0 +1,78 @@
+<button
+  type="button"
+  class="mode-pill"
+  [class.mode-pill--auto]="auto()"
+  data-testid="control-switch"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  [attr.title]="status()?.reason ?? 'Manager mode / Auto mode'"
+  (click)="toggle()"
+>
+  <span class="mode-dot" aria-hidden="true"></span>
+  <span class="mode-label">{{ label() }}</span>
+  @if (status()?.unseenActions; as n) {
+    <span class="mode-badge" data-testid="control-unseen" [attr.aria-label]="n + ' new'">{{ n > 9 ? '9+' : n }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="mode-panel" role="dialog" aria-label="Manager mode and Auto mode" data-testid="control-panel">
+    @if (status(); as s) {
+      <div class="mode-seg" role="radiogroup" aria-label="How the garage runs">
+        <button type="button" role="radio" data-testid="mode-manager" [class.on]="s.mode === 'Manager'"
+          [attr.aria-checked]="s.mode === 'Manager'" [disabled]="saving()" (click)="choose('Manager')">Manager mode</button>
+        <button type="button" role="radio" data-testid="mode-auto" [class.on]="s.mode === 'Auto'"
+          [attr.aria-checked]="s.mode === 'Auto'" [disabled]="saving()" (click)="choose('Auto')">Auto mode</button>
+      </div>
+      <p class="mode-reason" data-testid="control-reason">{{ s.reason }}</p>
+      <p class="mode-hint">{{ hint() }}</p>
+      @if (takeOver(); as t) {
+        <p class="mode-hint">{{ t }}</p>
+      }
+
+      @if (draft(); as d) {
+        <details class="mode-rules">
+          <summary>Auto mode rules</summary>
+          <label class="mode-row">
+            <input type="checkbox" [checked]="d.autoWhenAway" (change)="onCheck('autoWhenAway', $event)" />
+            Start Auto when no manager is online for
+            <input type="number" min="1" max="240" [value]="d.awayMinutes" (change)="onNumber('awayMinutes', $event)" aria-label="Minutes" /> min
+          </label>
+          <label class="mode-row">
+            Hold proposals above Rs
+            <input type="number" min="0" step="500" [value]="d.holdAboveRupees" (change)="onNumber('holdAboveRupees', $event)" aria-label="Rupees" />
+            <small>(0 = no limit)</small>
+          </label>
+          <label class="mode-row">
+            <input type="checkbox" [checked]="d.autoBookings" (change)="onCheck('autoBookings', $event)" /> Confirm bookings automatically
+          </label>
+          <label class="mode-row">
+            <input type="checkbox" [checked]="d.autoSos" (change)="onCheck('autoSos', $event)" /> Dispatch SOS automatically
+          </label>
+          <button type="button" class="mode-save" data-testid="control-save" [disabled]="saving()" (click)="saveRules()">Save rules</button>
+        </details>
+      }
+
+      <h3 class="mode-title">What Auto mode did</h3>
+      @if (s.heldWaiting) {
+        <p class="mode-held" data-testid="control-held">{{ s.heldWaiting }} item(s) wait for you</p>
+      }
+      <ul class="mode-list">
+        @for (a of recent(); track a.id) {
+          <li [class.held]="a.held">
+            <span class="t">{{ a.title }}</span>
+            <span class="d">{{ a.detail }}</span>
+            <time>{{ timeOf(a.at) }}</time>
+          </li>
+        } @empty {
+          <li class="empty">Nothing yet.</li>
+        }
+      </ul>
+    } @else {
+      <p class="mode-hint">Reading the control mode…</p>
+    }
+    @if (error(); as e) {
+      <p class="mode-error" role="alert">{{ e }}</p>
+    }
+  </div>
+}

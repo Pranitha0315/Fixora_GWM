@@ -131,7 +131,7 @@ const REALTIME_TONES: Readonly<
  * - Hosts FixProof oversight lists, linked inspection context, pricing review,
  *   K15 cost editor (`ProposalCostEditor`), K15 confirmed workflow actions
  *   (`FixProofWorkflowActions`), session notices, and manual recovery controls.
- * - Live `releaseProposal` remains disabled/gated (`B-01`), post-release
+ * - `releaseProposal` is live once the customer answered; post-release
  *   `reviseItem` remains blocked (`B-07`), and live inspection media
  *   preview/download remains disabled while `BE-01`/`BE-02`/`F-A04-06` are
  *   unresolved; raw signed media URLs are never rendered or bound to DOM.

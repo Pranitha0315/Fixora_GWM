@@ -993,4 +993,16 @@ describe('BookingActionApiService', () => {
     expect(failure?.status).toBe(0);
     http.expectNone(() => true);
   });
+
+  it('BAS-CS1 posts check-in, no-show and cancel with no form body', () => {
+    for (const action of ['check-in', 'no-show', 'cancel'] as const) {
+      let result: unknown;
+      service.changeBookingStatus(ID, action).subscribe(value => (result = value));
+      const req = http.expectOne(`${BASE}/bookings/${ID}/${action}`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({});
+      req.flush(BOOKING);
+      expect(result).toBeTruthy();
+    }
+  });
 });

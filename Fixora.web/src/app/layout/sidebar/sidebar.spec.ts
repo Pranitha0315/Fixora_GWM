@@ -15,7 +15,7 @@ describe('Sidebar', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render all 12 navigation links', () => {
+  it('should render all 13 navigation links', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -23,7 +23,7 @@ describe('Sidebar', () => {
 
     expect(
       element.querySelectorAll('.navigation-link').length
-    ).toBe(12);
+    ).toBe(13);
   });
 
   it('should list Adaptive Queue directly after Job Cards', () => {
@@ -62,10 +62,10 @@ describe('Sidebar', () => {
       element.querySelectorAll('svg.navigation-icon path'),
     ).map((path) => path.getAttribute('d'));
 
-    // 12 single-path icons; Smart Advisor (floating assistant) and Notifications (top bar bell) are not in the sidebar.
-    expect(paths).toHaveLength(12);
-    expect(new Set(paths).size).toBe(12);
-    expect(element.querySelectorAll('.navigation-icon').length).toBe(12);
+    // 13 single-path icons; Smart Advisor (floating assistant) and Notifications (top bar bell) are not in the sidebar.
+    expect(paths).toHaveLength(13);
+    expect(new Set(paths).size).toBe(13);
+    expect(element.querySelectorAll('.navigation-icon').length).toBe(13);
     expect(element.querySelector('a[href="/advisor"]')).toBeNull();
     expect(element.querySelector('a[href="/notifications"]')).toBeNull();
     for (const icon of Array.from(element.querySelectorAll('.navigation-icon'))) {
@@ -74,7 +74,7 @@ describe('Sidebar', () => {
     }
   });
 
-  it('should group the 12 modules under three headings in the approved order', () => {
+  it('should group the 13 modules under three headings in the approved order', () => {
     const fixture = TestBed.createComponent(Sidebar);
     fixture.detectChanges();
 
@@ -92,7 +92,7 @@ describe('Sidebar', () => {
     );
     expect(groups).toEqual([
       ['/dashboard', '/bookings', '/vehicles', '/job-cards', '/adaptive-queue', '/mechanics'],
-      ['/spare-parts', '/inventory', '/billing', '/reports'],
+      ['/spare-parts', '/inventory', '/billing', '/reports', '/settings'],
       ['/drivesense', '/sos'],
     ]);
   });

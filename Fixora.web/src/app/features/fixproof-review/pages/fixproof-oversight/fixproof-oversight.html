@@ -888,8 +888,7 @@
                     @if (state.proposalActions(); as actions) {
                       <div class="fp-advisory-box" data-testid="proposal-advisory-box">
                         <p class="fp-hint">
-                          Advisory action readiness (live release remains disabled pending
-                          backend B-01 and post-release revision remains blocked pending B-07):
+                          Advisory action readiness (post-release revision remains blocked pending B-07):
                         </p>
                         <div class="fp-badge-row">
                           <fx-status-badge
@@ -904,8 +903,8 @@
                           />
                           <fx-status-badge
                             size="sm"
-                            tone="warning"
-                            label="Release: Disabled (B-01)"
+                            [tone]="actions.release.actionReady ? 'info' : 'neutral'"
+                            [label]="'Release: ' + (actions.release.actionReady ? 'Eligible' : 'Blocked')"
                           />
                         </div>
                       </div>

@@ -29,6 +29,9 @@ import { StatusBadge } from '../../../../shared/components/status-badge/status-b
 import { LoadingState } from '../../../../shared/components/loading-state/loading-state';
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
 import { Modal } from '../../../../shared/components/modal/modal';
+import { ConfirmationDialog } from '../../../../shared/components/confirmation-dialog/confirmation-dialog';
+import type { ConfirmationTone } from '../../../../shared/components/confirmation-dialog/confirmation-dialog';
+import { Router, RouterLink } from '@angular/router';
 
 import type {
   DataTableAction,
@@ -53,6 +56,8 @@ import type {
 } from '../../models/booking.model';
 
 import { BookingApiService } from '../../services/booking-api.service';
+import { BookingActionApiService } from '../../services/booking-action-api.service';
+import type { BookingStatusAction } from '../../services/booking-action-api.service';
 import { ConfirmBooking } from '../../components/confirm-booking/confirm-booking';
 import { RejectBooking } from '../../components/reject-booking/reject-booking';
 import { RescheduleBooking } from '../../components/reschedule-booking/reschedule-booking';
@@ -139,6 +144,8 @@ const COLUMNS: readonly DataTableColumn<Booking>[] = [
     AssignBooking,
     WalkInBooking,
     BookingCalendar,
+    ConfirmationDialog,
+    RouterLink,
   ],
   selector: 'app-bookings',
   styleUrl: './bookings.scss',
@@ -147,6 +154,8 @@ const COLUMNS: readonly DataTableColumn<Booking>[] = [
 })
 export class Bookings implements OnInit {
   private readonly bookingApi = inject(BookingApiService);
+  private readonly actionApi = inject(BookingActionApiService);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -198,11 +207,16 @@ export class Bookings implements OnInit {
 
   readonly walkInOpen = signal(false);
 
+  /** Check-in / no-show / cancel waiting for the manager's confirmation. */
+  readonly statusAction = signal<{ readonly booking: Booking; readonly action: BookingStatusAction } | null>(null);
+  readonly statusBusy = signal(false);
+
   readonly actionModalOpen = computed(() =>
     this.confirmingBooking() !== null ||
     this.rejectingBooking() !== null ||
     this.reschedulingBooking() !== null ||
     this.assigningBooking() !== null ||
+    this.statusAction() !== null ||
     this.walkInOpen(),
   );
 
@@ -235,6 +249,30 @@ export class Bookings implements OnInit {
       label: 'Reschedule',
       disabled: row =>
         !this.canReschedule(row) ||
+        this.isLoading() ||
+        this.actionModalOpen(),
+    },
+    {
+      id: 'check-in',
+      label: 'Check In (open job card)',
+      disabled: row =>
+        !this.canChangeStatus(row, 'check-in') ||
+        this.isLoading() ||
+        this.actionModalOpen(),
+    },
+    {
+      id: 'no-show',
+      label: 'Mark No-show',
+      disabled: row =>
+        !this.canChangeStatus(row, 'no-show') ||
+        this.isLoading() ||
+        this.actionModalOpen(),
+    },
+    {
+      id: 'cancel',
+      label: 'Cancel Booking',
+      disabled: row =>
+        !this.canChangeStatus(row, 'cancel') ||
         this.isLoading() ||
         this.actionModalOpen(),
     },
@@ -430,6 +468,20 @@ export class Bookings implements OnInit {
     }
 
     if (
+      event.actionId === 'check-in' ||
+      event.actionId === 'no-show' ||
+      event.actionId === 'cancel'
+    ) {
+      const row = this.bookings().find(booking => booking.id === event.row.id);
+      if (!row || !this.canChangeStatus(row, event.actionId)) {
+        return;
+      }
+      this.selectedBooking.set(null);
+      this.statusAction.set({ booking: row, action: event.actionId });
+      return;
+    }
+
+    if (
       event.actionId !== 'confirm' &&
       event.actionId !== 'reject' &&
       event.actionId !== 'reschedule' &&
@@ -482,6 +534,94 @@ export class Bookings implements OnInit {
 
   closeConfirmation(): void {
     this.confirmingBooking.set(null);
+  }
+
+  // ---------------------------------------------------------- check-in / no-show / cancel
+
+  /** Check-in and no-show need a confirmed booking; cancel works before arrival. */
+  canChangeStatus(booking: Booking, action: BookingStatusAction): boolean {
+    if (action === 'cancel') {
+      return booking.status === 'Requested' || booking.status === 'Confirmed';
+    }
+    return booking.status === 'Confirmed';
+  }
+
+  statusTitle(action: BookingStatusAction): string {
+    return action === 'check-in'
+      ? 'Check in this vehicle'
+      : action === 'no-show'
+        ? 'Mark as no-show'
+        : 'Cancel this booking';
+  }
+
+  statusMessage(booking: Booking, action: BookingStatusAction): string {
+    const who = `${booking.customerName} · ${booking.vehicleLabel} · ${booking.serviceName}`;
+    return action === 'check-in'
+      ? `${who}. The vehicle has arrived: this opens a job card and adds it to the queue.`
+      : action === 'no-show'
+        ? `${who}. The customer did not come. The slot is freed and the customer is told.`
+        : `${who}. The booking is cancelled and the customer is told.`;
+  }
+
+  statusConfirmText(action: BookingStatusAction): string {
+    return action === 'check-in' ? 'Check in' : action === 'no-show' ? 'Mark no-show' : 'Cancel booking';
+  }
+
+  statusActionTone(action: BookingStatusAction): ConfirmationTone {
+    return action === 'check-in' ? 'primary' : action === 'no-show' ? 'warning' : 'danger';
+  }
+
+  closeStatusAction(): void {
+    if (!this.statusBusy()) {
+      this.statusAction.set(null);
+    }
+  }
+
+  confirmStatusAction(): void {
+    const pending = this.statusAction();
+    if (!pending || this.statusBusy()) {
+      return;
+    }
+    this.statusBusy.set(true);
+    this.actionApi
+      .changeBookingStatus(pending.booking.id, pending.action)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.statusBusy.set(false)),
+      )
+      .subscribe({
+        next: booking => {
+          this.statusAction.set(null);
+          if (pending.action === 'check-in') {
+            this.toast.success('Vehicle checked in', 'Job card opened. Taking you there.');
+            if (booking.jobCardId) {
+              void this.router.navigate(['/job-cards', booking.jobCardId]);
+              return;
+            }
+          } else {
+            this.toast.success(
+              pending.action === 'no-show' ? 'Marked as no-show' : 'Booking cancelled',
+              'The customer has been told.',
+            );
+          }
+          this.loadBookings();
+        },
+        error: (error: unknown) => {
+          this.statusAction.set(null);
+          this.toast.error('Booking not updated', this.statusError(error));
+          this.loadBookings();
+        },
+      });
+  }
+
+  private statusError(error: unknown): string {
+    if (error instanceof ApiError && (error.status === 400 || error.status === 409) && error.message) {
+      return error.message;
+    }
+    if (error instanceof ApiError && error.status === 0) {
+      return 'Unable to connect to the server. Check your connection.';
+    }
+    return 'Refresh the list and try again.';
   }
 
   onBookingConfirmed(booking: Booking): void {

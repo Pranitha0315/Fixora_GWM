@@ -18,7 +18,7 @@
     <div class="fwa-group">
       <div class="fwa-field">
         <label [for]="'fwa-prop-forward-note-' + prop.id">
-          Optional manager note (for Forward to customer)
+          Optional manager note (sent with Forward or Release)
         </label>
         <textarea
           [id]="'fwa-prop-forward-note-' + prop.id"
@@ -27,7 +27,7 @@
           placeholder="Optional note included when forwarding proposal..."
           data-testid="proposal-forward-note-input"
           [value]="forwardNoteDraft()"
-          [disabled]="!canForwardProposal()"
+          [disabled]="!canForwardProposal() && !canReleaseProposal()"
           (input)="onForwardNoteInput($event)"
         ></textarea>
       </div>
@@ -81,21 +81,24 @@
       </div>
     </div>
 
-    <div class="fwa-group fwa-group--blocked" data-testid="b01-release-gated-box">
+    <div class="fwa-group" data-testid="release-proposal-box">
       <div class="fwa-action-row">
         <fx-button
-          variant="outline"
+          variant="primary"
           size="sm"
-          data-testid="release-proposal-disabled-btn"
-          [disabled]="true"
+          data-testid="release-proposal-btn"
+          [disabled]="!canReleaseProposal()"
+          (pressed)="requestReleaseProposal()"
         >
-          Release: Disabled (B-01)
+          Release to mechanic
         </fx-button>
       </div>
       <p class="fwa-hint">
-        Live approved-work release is disabled pending backend blocker B-01
-        (clamped stock consumption, zero-stock 400 error, and missing Part
-        concurrency token). The UI never claims inventory was deducted.
+        @if (canReleaseProposal()) {
+          The customer has answered. Release sends only the approved items to the mechanic.
+        } @else {
+          Available after the customer approves or declines the items.
+        }
       </p>
     </div>
   </section>

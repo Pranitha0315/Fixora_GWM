@@ -288,17 +288,17 @@ describe('FixProof Action Eligibility Matrix & Conflict Recovery (K16)', () => {
     return cr;
   }
 
-  it('FEM-01 enforces exact eligibility matrix across all 6 ProposalStatus states and keeps B-01 release permanently disabled', () => {
+  it('FEM-01 enforces exact eligibility matrix across all 6 ProposalStatus states (release only after the customer answered)', () => {
     const expected: Record<
       ProposalStatus,
-      { forward: boolean; ret: boolean }
+      { forward: boolean; ret: boolean; release: boolean }
     > = {
-      PendingManagerReview: { forward: true, ret: true },
-      ReturnedToMechanic: { forward: false, ret: false },
-      AwaitingCustomer: { forward: false, ret: false },
-      CustomerResponded: { forward: false, ret: false },
-      ReleasedToMechanic: { forward: false, ret: false },
-      Cancelled: { forward: false, ret: false },
+      PendingManagerReview: { forward: true, ret: true, release: false },
+      ReturnedToMechanic: { forward: false, ret: false, release: false },
+      AwaitingCustomer: { forward: false, ret: false, release: false },
+      CustomerResponded: { forward: false, ret: false, release: true },
+      ReleasedToMechanic: { forward: false, ret: false, release: false },
+      Cancelled: { forward: false, ret: false, release: false },
     };
 
     for (const status of PROPOSAL_STATUSES) {
@@ -308,9 +308,10 @@ describe('FixProof Action Eligibility Matrix & Conflict Recovery (K16)', () => {
 
       const el = fixture.nativeElement as HTMLElement;
       const releaseBtn = el.querySelector(
-        '[data-testid="release-proposal-disabled-btn"] button',
+        '[data-testid="release-proposal-btn"] button',
       ) as HTMLButtonElement | null;
-      expect(releaseBtn?.disabled).toBe(true);
+      expect(component.canReleaseProposal()).toBe(expected[status].release);
+      expect(releaseBtn?.disabled).toBe(!expected[status].release);
       expect(el.textContent).not.toContain('inventory deducted successfully');
     }
   });

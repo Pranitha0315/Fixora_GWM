@@ -362,7 +362,7 @@ describe('FixProofWorkflowActions (K15)', () => {
     expect(mutation.phase()).toBe('succeeded');
   });
 
-  it('FWA-03 keeps live releaseProposal permanently disabled (B-01) even when proposal status is CustomerResponded', () => {
+  it('FWA-03 releases a CustomerResponded proposal once, after confirmation', () => {
     const releaseSpy = vi.spyOn(mutation, 'releaseProposal');
     const responded = makeProposal({
       status: 'CustomerResponded',
@@ -375,12 +375,37 @@ describe('FixProofWorkflowActions (K15)', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     const releaseBtn = el.querySelector(
-      '[data-testid="release-proposal-disabled-btn"] button',
+      '[data-testid="release-proposal-btn"] button',
     ) as HTMLButtonElement | null;
     expect(releaseBtn).toBeTruthy();
-    expect(releaseBtn!.disabled).toBe(true);
-    expect(el.textContent).toContain('Release: Disabled (B-01)');
+    expect(releaseBtn!.disabled).toBe(false);
+    expect(el.textContent).not.toContain('B-01');
+
+    component.requestReleaseProposal();
+    fixture.detectChanges();
+    expect(component.pendingConfirmation()?.action).toBe('release-proposal');
     expect(releaseSpy).not.toHaveBeenCalled();
+
+    component.confirmWorkflowAction();
+    expect(releaseSpy).toHaveBeenCalledOnce();
+    expect(releaseSpy).toHaveBeenCalledWith(PROP_1, null);
+
+    http
+      .expectOne(`${API_BASE}/api/v1/manager/jobs/${JOB_1}`)
+      .flush(makeJobDetail(responded, makeChangeRequest(), 'AwaitingRelease'));
+    const postReq = http.expectOne(
+      `${API_BASE}/api/v1/manager/approvals/proposals/${PROP_1}/release`,
+    );
+    expect(postReq.request.method).toBe('POST');
+  });
+
+  it('FWA-03b keeps Release disabled until the customer has answered', () => {
+    selectProposal(makeProposal());
+    const releaseBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="release-proposal-btn"] button',
+    ) as HTMLButtonElement | null;
+    expect(releaseBtn?.disabled).toBe(true);
+    expect(component.canReleaseProposal()).toBe(false);
   });
 
   it('FWA-04 confirms and dispatches forwardChangeRequest with optional manager note', () => {

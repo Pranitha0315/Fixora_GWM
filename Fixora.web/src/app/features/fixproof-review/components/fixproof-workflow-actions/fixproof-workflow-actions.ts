@@ -19,6 +19,7 @@ import { FixProofStateService } from '../../services/fixproof-state.service';
 export type WorkflowMutationActionKind =
   | 'forward-proposal'
   | 'return-proposal'
+  | 'release-proposal'
   | 'forward-change-request'
   | 'decline-change-request';
 
@@ -39,11 +40,12 @@ interface PendingWorkflowConfirmation {
  * proposal or customer change request via feature-scoped
  * `FixProofMutationStateService`:
  * - Proposal: `forwardProposal`, `returnProposal` (mandatory reason).
- * - Proposal `releaseProposal`: permanently disabled/gated pending backend `B-01`.
+ * - Proposal `releaseProposal`: after the customer answered (CustomerResponded),
+ *   releases only the approved items to the mechanic (B-01 fixed on the backend:
+ *   release never fails on low stock; it uses what is in stock and warns).
  * - Change Request: `forwardChangeRequest`, `declineChangeRequest` (mandatory reason).
  *
  * Security invariants:
- * - Zero live `releaseProposal` invocation while `B-01` remains open.
  * - Mandatory non-blank reasons enforced before confirmation for Return & Decline.
  * - Explicit `<fx-confirmation-dialog>` before single dispatch; zero auto-retries.
  * - Clears drafts & closes dialog on selection switch, access loss, or completion.
@@ -85,6 +87,13 @@ export class FixProofWorkflowActions {
       !this.state.accessRevoked() &&
       this.mutation.canExecute() &&
       this.proposalActions()?.returnToMechanic.actionReady === true,
+  );
+
+  readonly canReleaseProposal = computed(
+    () =>
+      !this.state.accessRevoked() &&
+      this.mutation.canExecute() &&
+      this.proposalActions()?.release.actionReady === true,
   );
 
   readonly canForwardChangeRequest = computed(
@@ -184,6 +193,24 @@ export class FixProofWorkflowActions {
     });
   }
 
+  requestReleaseProposal(): void {
+    const prop = this.proposal();
+    if (!prop || !this.canReleaseProposal()) {
+      return;
+    }
+
+    const note = this.forwardNoteDraft().trim() || null;
+    this.pendingConfirmation.set({
+      action: 'release-proposal',
+      entityId: prop.id,
+      note,
+      title: 'Release approved work to mechanic',
+      message: `Release the items the customer approved on job ${prop.jobNumber} to the mechanic? Declined items stay blocked, and stock is used for approved parts.`,
+      confirmText: 'Release to mechanic',
+      tone: 'primary',
+    });
+  }
+
   requestForwardChangeRequest(): void {
     const cr = this.changeRequest();
     if (!cr || !this.canForwardChangeRequest()) {
@@ -244,6 +271,9 @@ export class FixProofWorkflowActions {
         if (pending.note) {
           this.mutation.returnProposal(pending.entityId, pending.note);
         }
+        break;
+      case 'release-proposal':
+        this.mutation.releaseProposal(pending.entityId, pending.note);
         break;
       case 'forward-change-request':
         this.mutation.forwardChangeRequest(pending.entityId, pending.note);

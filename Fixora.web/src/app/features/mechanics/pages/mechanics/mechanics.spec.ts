@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SessionService } from '../../../../core/auth/session.service';
 import { ApiError } from '../../../../core/models/api-error.model';
 import { BookingActionApiService } from '../../../bookings/services/booking-action-api.service';
+import { InvitationsApiService } from '../../services/invitations-api.service';
 import { Mechanics } from './mechanics';
 
 const ROSTER = [
@@ -15,7 +16,10 @@ const ROSTER = [
 function create(getMechanics: () => unknown) {
   TestBed.configureTestingModule({
     imports: [Mechanics],
-    providers: [{ provide: BookingActionApiService, useValue: { getMechanics } }],
+    providers: [
+      { provide: BookingActionApiService, useValue: { getMechanics } },
+      { provide: InvitationsApiService, useValue: { list: () => of([]), create: () => of(null), revoke: () => of(undefined) } },
+    ],
   });
   TestBed.inject(SessionService).setSession({
     accessToken: 't',

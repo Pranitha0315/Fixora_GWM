@@ -89,3 +89,13 @@
   color: var(--fx-color-text-muted);
   font-style: italic;
 }
+
+.job-card-extend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px;
+  border-top: 1px dashed var(--fx-color-border); font-size: 12px; color: var(--fx-color-text-muted);
+}
+.job-card-extend-btn {
+  padding: 3px 8px; font: inherit; font-weight: 600; color: var(--fx-color-primary);
+  background: var(--fx-color-primary-light); border: 0; border-radius: 999px; cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: default; }
+}

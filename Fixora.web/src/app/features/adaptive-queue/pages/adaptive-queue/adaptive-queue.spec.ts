@@ -1057,13 +1057,13 @@ describe('AdaptiveQueuePage', () => {
   });
 
   describe('read-only behaviour', () => {
-    it('AQP-66 offers no mutation controls on the board', () => {
+    it('AQP-66 offers no mutation controls on the board except Add time on running jobs', () => {
       loadBoard([
         makeJob({ status: 'InProgress', bayId: BAY_1, bayName: 'Bay 1' }),
         makeJob(),
       ]);
 
-      expect(all('button').map(el => el.textContent?.trim()))
+      expect(all('button').map(el => el.textContent?.trim()).filter(t => !/^\+\d+ min$/.test(t ?? '')))
         .toEqual(['Refresh']);
       expect(all('a')).toHaveLength(0);
       expect(all('input, select, textarea')).toHaveLength(0);
@@ -1738,7 +1738,7 @@ describe('AdaptiveQueuePage', () => {
           makeJob({ status: 'InProgress', bayId: BAY_1, bayName: 'Bay 1' }),
         ]);
 
-        expect(all('button').map(el => el.textContent?.trim()))
+        expect(all('button').map(el => el.textContent?.trim()).filter(t => !/^\+\d+ min$/.test(t ?? '')))
           .toEqual(['Refresh']);
         expect(all('input, select, textarea')).toHaveLength(0);
       });
