@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter/services.dart';
 import '../../../core/core.dart';
 import '../../rewards/my_rewards_screen.dart';
 import 'pay_cash_sheet.dart';
@@ -28,11 +29,55 @@ class InvoiceScreen extends StatelessWidget {
                 onTap: () => showFxSnack(context, 'Invoice PDF saved to Downloads'),
               ),
               const SizedBox(width: 8),
-              PillButton(
-                label: 'Share',
-                icon: Icons.share_outlined,
-                onTap: () => showFxSnack(context, 'Share link copied', icon: Icons.link_rounded),
-              ),
+             
+PillButton(
+  label: 'Share',
+  icon: Icons.share_outlined,
+  onTap: () async {
+    final invoiceText = '''
+FIXORA - SERVICE INVOICE
+
+Job ID: ${store.jobId}
+Vehicle: ${store.vehicle.name}
+Registration: ${store.vehicle.plate}
+
+SERVICE DETAILS
+
+${store.items.map((item) => '${item.name}: ${lkr(item.amount, decimals: true)}').join('\n')}
+
+Subtotal: ${lkr(store.invoiceSubtotal ?? store.subtotal, decimals: true)}
+Tax: ${lkr(store.tax, decimals: true)}
+Total Amount: ${lkr(store.total, decimals: true)}
+
+Status: ${paid ? 'Paid' : 'Completed'}
+
+Thank you for choosing Fixora.
+''';
+
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: invoiceText),
+      );
+
+      if (!context.mounted) return;
+
+      showFxSnack(
+        context,
+        'Invoice details copied successfully',
+        icon: Icons.check_circle_outline,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+
+      showFxSnack(
+        context,
+        'Unable to copy invoice. Please try again.',
+        icon: Icons.error_outline,
+      );
+    }
+  },
+),
+
             ],
           ),
           children: [
