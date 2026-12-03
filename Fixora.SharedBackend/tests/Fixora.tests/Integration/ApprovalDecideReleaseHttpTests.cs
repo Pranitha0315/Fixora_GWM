@@ -173,8 +173,10 @@ public sealed class ApprovalDecideReleaseHttpTests
             && d.IdempotencyKey == key)).Approved);
     }
 
-    [Fact]
-    public async Task Short_stock_clamps_on_hand_but_ledger_records_the_requested_quantity()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Short_stock_records_only_parts_used_and_reports_missing_quantity(bool emptyShelf)
     {
         await using var factory = NewFactory();
         using var mechanic = await factory.Mechanic();
@@ -182,10 +184,20 @@ public sealed class ApprovalDecideReleaseHttpTests
         using var customer = await factory.Customer();
         var partId = DemoIds.PartBrakePads;
         var job = DemoIds.JobKavithaToday;
+        if (emptyShelf)
+        {
+            using var setup = factory.Services.CreateScope();
+            var setupDb = setup.ServiceProvider.GetRequiredService<IManagerDb>();
+            var part = setupDb.Parts.Single(p => p.Id == partId);
+            part.Use(part.Quantity);
+            await setupDb.SaveChangesAsync();
+        }
+
         var before = (await manager.GetFromJsonAsync<List<PartDto>>("/api/v1/manager/inventory/parts"))!
             .Single(p => p.Id == partId).Quantity;
-        Assert.True(before > 0);
-        var requested = before + 1;
+        Assert.Equal(emptyShelf, before == 0);
+        const int shortage = 2;
+        var requested = before + shortage;
         var proposal = await SubmitForwardedProposalAsync(mechanic, manager, job, requested);
         var pending = await CustomerPendingAsync(customer, proposal.Id);
         await DecideAsync(customer, proposal.Id, new DecideItemsRequest(
@@ -195,9 +207,18 @@ public sealed class ApprovalDecideReleaseHttpTests
             new { note = "" })).EnsureSuccessStatusCode();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
-        Assert.Equal(0, db.Parts.Single(p => p.Id == partId).Quantity);
-        Assert.Equal(-requested, Assert.Single(db.StockMovements.Where(m => m.JobCardId == job
-            && m.PartId == partId)).Delta);
+        var after = db.Parts.Single(p => p.Id == partId).Quantity;
+        Assert.Equal(0, after);
+        var movements = db.StockMovements.Where(m => m.JobCardId == job && m.PartId == partId);
+        if (emptyShelf)
+            Assert.Empty(movements);
+        else
+            Assert.Equal(-(before - after), Assert.Single(movements).Delta);
+
+        var notifications = (await manager.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        var notification = Assert.Single(notifications, n => n.Type == NotificationTypes.LowStock && n.EntityId == partId);
+        Assert.Equal("Part short for a job", notification.Title);
+        Assert.Contains($"only {before} in stock. Order {shortage} more.", notification.Body);
     }
 
     [Fact]
