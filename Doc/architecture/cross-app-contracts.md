@@ -177,7 +177,7 @@ statuses must be agreed with the backend and frontend owners.
 
 - changeRequestId: Related change request
 - action: Forward or Decline
-- managerNote: Instructions or reason for declining
+- managerNote: Internal instructions when forwarding. On decline, this field carries the customer-facing reason.
 
 ### Mechanic Acknowledgement
 
@@ -503,11 +503,47 @@ Route declarations confirm endpoint presence, not all acceptance checks.
 - Customer decisions use item versions rather than a proposal version.
 - Invitation acceptance is marked AllowAnonymous in the current controller.
   This differs from the proposed signed-in, email-bound acceptance requirement.
-  Review the request and service before deciding the required change.
+  Current behaviour is characterized: an unknown token on the anonymous check returns 410 Gone, not 401 or 403.
+  Do not change the mechanic auth controller until the team picks signed-in acceptance.
 - Invitation expiry, account binding, token exposure and atomic acceptance
-  still require service review and focused tests.
+  have focused tests on develop. A production auth change is still a team decision.
+- Walk-in overlap is not locked. Confirm and staff reschedule use CapacityLock and EnsureResourcesFree.
+  WalkInAsync does not, so an overlapping walk-in is still accepted.
+  BT09 and BT09b characterize that hole. The production change belongs in BookingService and needs Thanujan's approval.
+- Proposal manager notes and change-request forwarding instructions are internal.
+  Customer HTTP and SignalR projections clear these notes. Proposal projections
+  also clear internal detail from historical forward, Auto mode forward and
+  return-to-mechanic audit entries. Staff and the assigned mechanic retain
+  internal instructions in their workflow views.
+- A declined change request keeps its customer-facing reason in managerNote on
+  customer job detail and in the customer changeRequest.updated payload.
+  The decline notification includes the reason. Staff receive the status update
+  and the assigned mechanic is excluded from the decline broadcast.
+  ProposalChangeRequestNoteVisibilityTests and ProposalNoteRealtimeVisibilityTests cover these projections.
 - Review assignment concurrency, duplicate writes, workflow transitions,
   event payloads, recipients and ownership with the relevant sources.
 - The 22 passing tests cover their existing assertions only.
   They do not prove every acceptance check in this document.
-- Task FX13-D01-NID-1 remains In Progress.
+- Task FX13-D01-NID-1 is delivered as this contract comparison.
+
+
+## NID backend follow-up against develop 63c2773
+
+This comparison describes the running API from the e5c4699 and 63c2773 integration. The proposed rules above still need owner agreement where this table records a mismatch.
+
+| Area | Current contract and verified behavior | Owner decision or proposed acceptance |
+| --- | --- | --- |
+| D01 contracts / D13 integration | The live OpenAPI has 124 paths, including POST /api/v1/customer/auth/google. The saved snapshot has 123. GoogleLoginRequest is new, and BookingRequest and BookingDto changed for the loyalty election. Existing shared path definitions match the snapshot. | Treat the generated document as evidence. Coordinate saved snapshot refresh with shared and customer API owners. |
+| D02 invitation listing | The manager listing returns the token and deep link. InvitationListingTests reproduces this behavior, and authorization coverage already rejects anonymous and customer callers. No listing consumer was found in the inspected Manager sources on develop and the Manager polish branch. | Proposed creation response retains the one-time token and link. The general list exposes ID, display fields, expiry and status. Accept only when the list omits both credentials while creation and the intended Manager invite workflow still work. Confirm UI compatibility and shared ownership before changing the shape. |
+| D06 FixProof draft | Gemini requests application/json and parses provider output. It does not send responseSchema. Invalid or incomplete JSON falls back to the local template. Existing HTTP tests cover empty-transcript manual entry and explicit mechanic confirmation. | Decide whether the tracker requires provider-enforced schema or accepts app validation. Retain manual fallback and the customer publication gate in either case. Live provider verification is separate. |
+| D07 approval retries | The same proposal and key return the recorded decision even when the request changes. The accepted choice and audit row remain unchanged. | Proposed same normalized payload returns the original result. A changed payload under the same key returns 409 with no extra decision or notification. Align scope and fingerprint with the shared owner. |
+| RT-02 change request retry | Create ignores Idempotency-Key. Two identical calls create two pending records. Existing authorization and forward/decline/acknowledge routing still apply. | Proposed key is scoped to authenticated customer and job. Atomically persist the original request and a canonical payload fingerprint with the result. Same payload returns the original request ID and no second notification. Changed payload returns 409. Confirm client adoption, backward compatibility and retention with owners. |
+| D03 assignment version | AssignJobRequest accepts mechanicId and bayId. Two writes carrying the same proposed expectedVersion both succeed, with the later assignment persisted. This is a sequential stale-write characterization. | If owners adopt optimistic concurrency, add a supported version field and return 409 for a stale write. Agree the client refresh behavior before implementation. |
+| D08 Evidence Passport | Separate Before and After uploads each return the requested phase and a distinct media reference. Published issues on the same job follow confirmation order and link to the respective signed media URLs. Unforwarded evidence is hidden. The customer issue projection returns URLs without Before/After phase metadata. | Confirm how the team will expose typed phases and order the full cross-job timeline. Existing ownership and expiry evidence remains valid. |
+| D11 unpaid reminder | Current billing has no reminder endpoint. The isolated review model checks eligibility, staff/workshop authorization, retries, notification failure and paid-invoice rejection. | Proposed staff action addresses an unpaid invoice for a routable customer. Use an invoice-scoped request key and durable pending work. Resolve the customer from the invoice, recheck unpaid state before dispatch, and deduplicate a retry. Agree the endpoint/result codes, notification policy, and durable outbox semantics with billing owners. |
+| D11 stock shortage | Approval release clamps on-hand stock at zero when requested quantity exceeds available stock. The movement still records the full requested quantity. Passing characterization preserves evidence of the discrepancy. | Thanujan must choose rejection, partial consumption with matching ledger, or a backorder model. Review transactional concurrency separately. |
+
+### Isolated SQL verification plans
+
+- **D04-NID-2 booking race.** Executed against SQL Server 2019 LocalDB with the committed develop `63c2773` migrations, including `20261201085307_LoyaltyOnBooking`. In one host, competing confirmation and rescheduling each returned HTTP 200 and 409 (`mechanic_busy`) with no persisted resource overlap. With two hosts and a controlled SQL write delay, both requests returned 200 in each scenario. Each pair retained two distinct booking IDs and idempotency keys, but both rows occupied the same bay and mechanic interval. Each booking produced a corresponding customer notification. Sequential back-to-back confirmations succeeded, and requests beyond two available bays returned 409 (`slot_full`). Thanujan owns the decision on whether to retain a single-host deployment constraint or coordinate booking writes at the database level before supporting multiple hosts. SQL Server 2022 acceptance remains pending.
+- **D02 fresh LocalDB verification.** Latest develop has a parseable SDK manifest and the LoyaltyOnBooking migration adding workshop.Appointments.UseLoyaltyPoints. Keep the D02 patch outside the branch pending owner approval. Once approved for isolated verification, apply it only to a fresh archive, run the committed migration chain in a unique LocalDB database, then run the D02 rollback, duplicate acceptance, employee-code and accept/revoke race cases. Preserve migration and test logs separately. The old model-schema workaround and earlier migration failure remain historical evidence.

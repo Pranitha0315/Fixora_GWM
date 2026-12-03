@@ -1,6 +1,12 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Fixora.SharedKernel;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Fixora.Customer.Application.DriveSense;
+using Fixora.Customer.Application.Vehicles;
 using Fixora.Manager.Contracts;
 using Fixora.Shared.Contracts;
 using Fixora.Shared.Infrastructure.Seeding;
@@ -26,6 +32,21 @@ public sealed class DriveSenseSuggestionHttpTests
 
     private static FixoraFactory NewFactory() => new();
 
+    private sealed class ReplayClock : IClock
+    {
+        public DateTime UtcNow { get; set; } = DateTime.UtcNow;
+    }
+
+    private static async Task<HttpClient> LoginAsync(HttpClient client, string email)
+    {
+        using var response = await client.PostAsJsonAsync("/api/v1/customer/auth/login",
+            new { email, password = "Fixora@123" });
+        response.EnsureSuccessStatusCode();
+        var tokens = (await response.Content.ReadFromJsonAsync<AuthTokens>())!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        return client;
+    }
+
     private static async Task<HttpClient> ArunAsync(FixoraFactory factory)
         => await factory.LoginAsync(
             "/api/v1/customer/auth/login",
@@ -43,9 +64,9 @@ public sealed class DriveSenseSuggestionHttpTests
         return open!;
     }
 
-    private static async Task<DateTime> FirstFreeSlotAsync(HttpClient client, Guid serviceId, int minFreeBays = 1)
+    private static async Task<DateTime> FirstFreeSlotAsync(HttpClient client, Guid serviceId, int minFreeBays = 1, DateOnly? today = null)
     {
-        var localToday = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
+        var localToday = today ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
         for (var offset = 2; offset <= 21; offset++)
         {
             var day = localToday.AddDays(offset);
@@ -64,6 +85,91 @@ public sealed class DriveSenseSuggestionHttpTests
         }
 
         throw new InvalidOperationException("No free demo slot found for suggestion booking HTTP tests.");
+    }
+
+    [Theory]
+    [InlineData(-1, -7)] // Sunday 23:59 UTC, with the trip in the ending week.
+    [InlineData(20, 0)] // Monday 00:20 UTC, with the trip exactly at the new week's start.
+    public async Task Replay_requires_consent_and_generates_a_notified_bookable_suggestion(
+        int minutesFromMonday, int expectedWeekOffsetDays)
+    {
+        var monday = new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc);
+        var replayAt = monday.AddMinutes(minutesFromMonday);
+        var expectedWeek = DateOnly.FromDateTime(monday.AddDays(expectedWeekOffsetDays));
+        var clock = new ReplayClock();
+        await using var factory = NewFactory();
+        await using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IClock>();
+            services.AddSingleton<IClock>(clock);
+        }));
+        using var owner = await LoginAsync(host.CreateClient(), "kavitha@fixora.lk");
+        using var other = await LoginAsync(host.CreateClient(), "arun@fixora.lk");
+        // JWT validity uses wall time. Freeze application time only after both logins.
+        clock.UtcNow = replayAt;
+        var registration = $"NP REPLAY-{Guid.NewGuid().ToString("N")[..6]}";
+        var created = (await owner.PostAsJsonAsync("/api/v1/customer/vehicles",
+            new VehicleUpsert(registration, "Toyota", "Vitz", 2018, "Car", 45000, "Silver", "Petrol")))
+            .EnsureSuccessStatusCode();
+        var vehicle = (await created.Content.ReadFromJsonAsync<VehicleDto>())!;
+        var vehiclePath = $"/api/v1/customer/drivesense/vehicles/{vehicle.Id}";
+        var consentPath = $"/api/v1/customer/vehicles/{vehicle.Id}/drivesense";
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{vehiclePath}/simulate", null)).StatusCode);
+        (await owner.PutAsJsonAsync(consentPath, new DriveSenseConsent(true))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"{vehiclePath}/simulate", null)).StatusCode);
+        Assert.Empty((await owner.GetFromJsonAsync<List<TripDto>>($"{vehiclePath}/trips"))!);
+
+        var response = (await owner.PostAsync($"{vehiclePath}/simulate", null)).EnsureSuccessStatusCode();
+        var replay = (await response.Content.ReadFromJsonAsync<ReplayResult>())!;
+        Assert.Equal(100, replay.ScoreBefore);
+        Assert.Equal(72, replay.ScoreAfter);
+        Assert.Equal(8, replay.Trip.DistanceKm);
+        Assert.Equal(14, replay.Trip.PotholeCount);
+        Assert.Equal(3, replay.Trip.HarshBrakes);
+        Assert.True(replay.Trip.Counted);
+        var trip = Assert.Single((await owner.GetFromJsonAsync<List<TripDto>>($"{vehiclePath}/trips"))!);
+        Assert.Equal(replay.Trip, trip);
+        Assert.Equal(replayAt.AddMinutes(-20), trip.StartedAt);
+
+        var summary = (await owner.GetFromJsonAsync<DriveSenseSummaryDto>(vehiclePath))!;
+        var week = Assert.Single(summary.History);
+        Assert.Equal(expectedWeek, week.WeekStart);
+        Assert.Equal(trip.DistanceKm, week.DistanceKm);
+        Assert.Equal(trip.PotholeCount, week.PotholeHits);
+        Assert.Equal(replay.ScoreAfter, week.DriveScore);
+        Assert.Equal(week.DriveScore, summary.CurrentScore);
+        var suggestion = Assert.Single(replay.NewSuggestions, s => s.Component == "Brake pads");
+        Assert.Contains(summary.OpenSuggestions, s => s.Id == suggestion.Id);
+        var notes = (await owner.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        Assert.Single(notes, n => n.Type == NotificationTypes.MaintenanceSuggested && n.EntityId == suggestion.Id);
+        var otherNotes = (await other.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        Assert.DoesNotContain(otherNotes, n => n.EntityId == suggestion.Id);
+
+        var repeatResponse = (await owner.PostAsync($"{vehiclePath}/simulate", null)).EnsureSuccessStatusCode();
+        var repeat = (await repeatResponse.Content.ReadFromJsonAsync<ReplayResult>())!;
+        Assert.NotEqual(replay.Trip.Id, repeat.Trip.Id);
+        Assert.Empty(repeat.NewSuggestions);
+        var open = (await owner.GetFromJsonAsync<List<SuggestionDto>>(SuggestionsUrl))!;
+        Assert.Equal(suggestion.Id, Assert.Single(open, s => s.VehicleId == vehicle.Id
+            && s.Component == "Brake pads" && s.Status == "Open").Id);
+        var afterRepeat = (await owner.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        Assert.Single(afterRepeat, n => n.Type == NotificationTypes.MaintenanceSuggested && n.EntityId == suggestion.Id);
+
+        var slot = await FirstFreeSlotAsync(owner, suggestion.SuggestedServiceId,
+            today: DateOnly.FromDateTime(clock.UtcNow.AddMinutes(330)));
+        using var book = new HttpRequestMessage(HttpMethod.Post, $"{SuggestionsUrl}/{suggestion.Id}/book")
+        {
+            Content = JsonContent.Create(new BookSuggestionRequest(slot)),
+        };
+        book.Headers.Add("Idempotency-Key", $"replay-book-{Guid.NewGuid():N}");
+        var booking = (await (await owner.SendAsync(book)).EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<BookingDto>())!;
+        Assert.Equal(vehicle.Id, booking.VehicleId);
+        Assert.Equal(suggestion.SuggestedServiceId, booking.ServiceId);
+        Assert.Equal("DriveSense", booking.Source);
+        var suggestions = (await owner.GetFromJsonAsync<List<SuggestionDto>>(SuggestionsUrl))!;
+        Assert.Equal("Booked", Assert.Single(suggestions, s => s.Id == suggestion.Id).Status);
     }
 
     [Fact]

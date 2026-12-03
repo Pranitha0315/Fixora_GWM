@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Globalization;
 using Fixora.Manager.Application.Advisor;
+using Fixora.Manager.Application.Common;
+using Fixora.Manager.Domain;
+using Microsoft.Extensions.DependencyInjection;
 using Fixora.Shared.Contracts;
 using Fixora.Shared.Infrastructure.Seeding;
 
@@ -136,7 +140,9 @@ public sealed class AdvisorBriefingHttpTests
         var revenueAnswer = (await revenue.Content.ReadFromJsonAsync<ChatAnswer>())!;
         Assert.Equal("revenue", revenueAnswer.Intent);
         Assert.Contains("This week Rs", revenueAnswer.Answer);
-        Assert.True(revenueAnswer.Numbers.ContainsKey("thisWeek"));
+        var metrics = (await manager.GetFromJsonAsync<WeeklyMetrics>($"{Base}/metrics"))!;
+        Assert.Equal(metrics.RevenueThisWeek.ToString("0", CultureInfo.InvariantCulture), revenueAnswer.Numbers["thisWeek"]);
+        Assert.Equal(metrics.RevenueFourWeekAvg.ToString("0", CultureInfo.InvariantCulture), revenueAnswer.Numbers["avg"]);
 
         var stock = await manager.PostAsJsonAsync($"{Base}/chat", new ChatRequest("stock pads"));
         Assert.Equal(HttpStatusCode.OK, stock.StatusCode);
@@ -150,29 +156,78 @@ public sealed class AdvisorBriefingHttpTests
         Assert.Equal("unknown", unknownAnswer.Intent);
     }
 
-    [Fact]
-    public async Task Simulate_next_week_after_order_action_fills_outcomes()
+    [Theory]
+    [InlineData("OrderParts")]
+    [InlineData("CreatePromo")]
+    public async Task Real_action_records_one_linked_entity_and_one_stable_demo_outcome(string actionType)
     {
         await using var factory = NewFactory();
-        var manager = await factory.Manager();
-        var briefing = (await (await manager.PostAsync($"{Base}/run", null))
-            .EnsureSuccessStatusCode()
-            .Content.ReadFromJsonAsync<BriefingDto>())!;
+        using var manager = await factory.Manager();
+        using var mechanic = await factory.Mechanic();
+        using var customer = await factory.Customer();
+        using var anonymous = factory.CreateClient();
+        var insight = new AdvisorInsight
+        {
+            WeekStart = DateOnly.FromDateTime(DateTime.UtcNow),
+            Detector = actionType == "OrderParts" ? "StockOut" : "IdleSlot",
+            ActionType = actionType,
+            Title = "Advisor action test",
+            Narrative = "Seeded action for the integration test",
+            EvidenceJson = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+            {
+                ["partId"] = DemoIds.PartBrakePads.ToString(),
+                ["day"] = "Thursday",
+            }),
+            SampleSize = 4,
+            CreatedAt = DateTime.UtcNow,
+        };
+        using (var setup = factory.Services.CreateScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<IManagerDb>();
+            db.Insights.Add(insight);
+            await db.SaveChangesAsync();
+        }
 
-        var insight = briefing.Insights.FirstOrDefault(i => i.ActionType == "OrderParts")
-            ?? briefing.Insights.FirstOrDefault(i => i.ActionType == "CreatePromo")
-            ?? briefing.Insights[0];
+        var url = $"{Base}/insights/{insight.Id}/act";
+        var request = new AdvisorActRequest(8, "Test dealer", 20, "NID20", "Demo campaign");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync(url, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await mechanic.PostAsJsonAsync(url, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync(url, request)).StatusCode);
 
-        (await manager.PostAsJsonAsync(
-                $"{Base}/insights/{insight.Id}/act",
-                new AdvisorActRequest(8, "Jaffna Auto Parts", 20, null, null)))
-            .EnsureSuccessStatusCode();
+        var response = (await manager.PostAsJsonAsync(url, request)).EnsureSuccessStatusCode();
+        var action = (await response.Content.ReadFromJsonAsync<AdvisorActResult>())!;
+        Assert.Equal(actionType, action.ActionType);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync(url, request)).StatusCode);
 
-        var simulate = await manager.PostAsync($"{Base}/simulate-next-week", null);
-        Assert.Equal(HttpStatusCode.OK, simulate.StatusCode);
-        var next = (await simulate.Content.ReadFromJsonAsync<BriefingDto>())!;
-        Assert.NotEmpty(next.LastWeekOutcomes);
-        Assert.Contains(next.LastWeekOutcomes, o => !string.IsNullOrWhiteSpace(o.OutcomeLabel));
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var simulated = (await manager.PostAsync($"{Base}/simulate-next-week", null)).EnsureSuccessStatusCode();
+            var briefing = (await simulated.Content.ReadFromJsonAsync<BriefingDto>())!;
+            var outcome = Assert.Single(briefing.LastWeekOutcomes, o => o.ActionId == action.ActionId);
+            Assert.False(string.IsNullOrWhiteSpace(outcome.OutcomeLabel));
+            Assert.Equal(actionType == "OrderParts" ? 8m : 48_200m, outcome.OutcomeValue);
+        }
+
+        using var scope = factory.Services.CreateScope();
+        var check = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        var saved = Assert.Single(check.AdvisorActions.Where(a => a.InsightId == insight.Id));
+        Assert.Equal(action.ActionId, saved.Id);
+        Assert.Equal(DemoIds.Manager, saved.CreatedBy);
+        Assert.Equal(InsightStatus.Actioned, check.Insights.Single(i => i.Id == insight.Id).Status);
+        if (actionType == "OrderParts")
+        {
+            var order = Assert.Single(check.PartsOrders.Where(o => o.InsightId == insight.Id));
+            Assert.Equal(order.Id, saved.LinkedEntityId);
+            Assert.Equal(PartsOrderStatus.Delivered, order.Status);
+            Assert.Equal(10, check.Parts.Single(part => part.Id == DemoIds.PartBrakePads).Quantity);
+        }
+        else
+        {
+            var campaign = Assert.Single(check.Campaigns.Where(c => c.InsightId == insight.Id));
+            Assert.Equal(campaign.Id, saved.LinkedEntityId);
+            Assert.Equal("NID20", campaign.PromoCode);
+            Assert.Single(check.Earnings.Where(e => e.Kind == "PromoCommission" && e.Reference.Contains("NID20")));
+        }
     }
 
     [Fact]
