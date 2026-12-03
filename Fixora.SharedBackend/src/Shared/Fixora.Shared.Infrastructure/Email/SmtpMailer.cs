@@ -22,7 +22,10 @@ public sealed class EmailOptions
     /// <summary>Shown as the sender; empty = Username.</summary>
     public string FromAddress { get; set; } = "";
     public string FromName { get; set; } = "FIXORA";
-    /// <summary>Development only: with no mail server, API answers may include the code for demos.</summary>
+    /// <summary>
+    /// Development / viva demo only: the staff "Forgot password" page also shows the code on screen
+    /// (the email is still sent when a mail server is set up). Off in appsettings.json.
+    /// </summary>
     public bool DevShowCode { get; set; }
 }
 
@@ -33,7 +36,7 @@ public sealed class SmtpMailer(IOptions<EmailOptions> options, ILogger<SmtpMaile
 
     public bool Delivers => !string.IsNullOrWhiteSpace(O.Username) && !string.IsNullOrWhiteSpace(O.AppPassword);
 
-    public bool ShowCodesForDemo => !Delivers && O.DevShowCode;
+    public bool ShowCodesForDemo => O.DevShowCode;
 
     public async Task SendAsync(string to, string subject, string textBody, CancellationToken ct = default)
     {

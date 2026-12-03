@@ -98,6 +98,24 @@ class CustomerBackend extends ChangeNotifier {
     return (r as Map<String, dynamic>)['devCode'] as String?;
   }
 
+  /// Sends a new sign-up code. Returns the demo code only when the server has no email set up.
+  Future<String?> resendOtp(String email) async {
+    final r = await api.post('/customer/auth/resend-otp', body: {'email': email});
+    return (r as Map<String, dynamic>)['devCode'] as String?;
+  }
+
+  /// Forgot password: the server emails a 6-digit code (same answer for unknown emails).
+  /// Returns the demo code only when the server has no email set up.
+  Future<String?> forgotPassword(String email) async {
+    final r = await api.post('/customer/auth/forgot-password', body: {'email': email});
+    return (r as Map<String, dynamic>)['devCode'] as String?;
+  }
+
+  /// Code from the email + new password. Throws [ApiException] with the server's reason.
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    await api.post('/customer/auth/reset-password', body: {'email': email, 'code': code, 'newPassword': newPassword});
+  }
+
   Future<void> verifyOtp(String email, String code) async {
     final tokens = await api.post('/customer/auth/verify-otp', body: {'email': email, 'code': code});
     await api.saveSession(tokens as Map<String, dynamic>);

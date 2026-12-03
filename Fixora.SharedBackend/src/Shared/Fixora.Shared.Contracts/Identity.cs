@@ -31,7 +31,7 @@ public interface IMailer
     /// <summary>True when a mail server is set up, so a code really reaches the inbox.</summary>
     bool Delivers { get; }
 
-    /// <summary>Demo only: no mail server and Email:DevShowCode is on, so screens may show the code.</summary>
+    /// <summary>Demo only (Email:DevShowCode, Development): screens may show the code as well as emailing it.</summary>
     bool ShowCodesForDemo { get; }
 
     Task SendAsync(string to, string subject, string textBody, CancellationToken ct = default);

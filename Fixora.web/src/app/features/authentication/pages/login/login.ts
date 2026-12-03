@@ -12,7 +12,7 @@ import {
   Validators,
 } from '@angular/forms';
 
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 
@@ -21,11 +21,17 @@ import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
 export class Login {
+  /** Carries a typed email to the reset page, so it does not have to be typed again. */
+  forgotParams(): Record<string, string> {
+    const email = (this.loginForm.controls.email.value ?? '').trim();
+    return email ? { email } : {};
+  }
+
   readonly showPassword = signal(false);
   readonly submitted = signal(false);
   readonly loginMessage = signal('');

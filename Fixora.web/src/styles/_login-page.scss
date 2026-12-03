@@ -333,9 +333,11 @@
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    opacity: .85;
-    cursor: not-allowed;
+    text-decoration: none;
+    cursor: pointer;
   }
+  .forgot-password:hover { text-decoration: underline; }
+  .forgot-password:focus-visible { outline: 2px solid var(--lg-focus); outline-offset: 2px; border-radius: 4px; }
 
   .login-button {
     display: flex;

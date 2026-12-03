@@ -161,10 +161,11 @@
               <input type="checkbox" formControlName="rememberMe" />
               <span>Remember me</span>
             </label>
-            <button type="button" class="forgot-password" disabled
-                    title="Password recovery is not available yet">
-              Forgot password?<span class="sr-only"> (not available yet)</span>
-            </button>
+            <!-- mousedown keeps focus in the field, so leaving it does not flag the empty form in red. -->
+            <a class="forgot-password" routerLink="/login/forgot-password" data-testid="forgot-password-link"
+               [queryParams]="forgotParams()" (mousedown)="$event.preventDefault()">
+              Forgot password?
+            </a>
           </div>
 
           <button class="login-button" type="submit"

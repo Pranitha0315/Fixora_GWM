@@ -52,4 +52,14 @@ public sealed class CommittedAppsettingsSecretsTests
         Assert.DoesNotContain("AIza", key ?? "", StringComparison.Ordinal);
         Assert.False((key ?? "").StartsWith("PASTE-", StringComparison.OrdinalIgnoreCase) && (key?.Length ?? 0) > 10);
     }
+
+    [Fact]
+    public void Committed_appsettings_has_no_email_password()
+    {
+        var json = File.ReadAllText(FindAppsettingsPath());
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("Email", out var email) || !email.TryGetProperty("AppPassword", out var pw))
+            return;
+        Assert.True(string.IsNullOrWhiteSpace(pw.GetString()), "Email:AppPassword must be empty in committed appsettings; it belongs in appsettings.Local.json.");
+    }
 }

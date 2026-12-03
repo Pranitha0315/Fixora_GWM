@@ -67,7 +67,8 @@ public sealed class StaffAuthService(IManagerDb db, IPasswordService passwords, 
         if (staff is null) return new StaffCodeSentResponse(email, now.AddMinutes(CodeMinutes), null);
 
         // A code sent in the last 30 seconds is still on its way: do not send another one.
-        if (codes.Items.TryGetValue(email, out var recent) && recent.SentAt > now.AddSeconds(-30))
+        // (Demo mode always makes a fresh code, because the screen is the only place to read it.)
+        if (!mailer.ShowCodesForDemo && codes.Items.TryGetValue(email, out var recent) && recent.SentAt > now.AddSeconds(-30))
             return new StaffCodeSentResponse(email, recent.ExpiresAt, null);
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("000000");

@@ -286,10 +286,21 @@ class _LoginScreenState extends State<LoginScreen> {
 
 /// 6-digit OTP verification, used for login, sign-up and password reset.
 class OtpScreen extends StatefulWidget {
+  /// Where the code went (email or phone), shown on screen.
   final String phone;
   final String title;
   final String buttonLabel;
   final void Function(BuildContext context) onVerified;
+
+  /// Live build: checks the typed code with the server. Returns the server's message, or null when it is right.
+  /// Without it the screen runs the offline demo (code 123456).
+  final Future<String?> Function(String code)? onSubmitCode;
+
+  /// Live build: asks the server for a new code; returns the demo code when the server has no email set up.
+  final Future<String?> Function()? onResend;
+
+  /// Demo only: the code the server returned because it could not email it.
+  final String? demoCode;
 
   const OtpScreen({
     super.key,
@@ -297,6 +308,9 @@ class OtpScreen extends StatefulWidget {
     required this.onVerified,
     this.title = 'Verify your number',
     this.buttonLabel = 'Verify & Continue',
+    this.onSubmitCode,
+    this.onResend,
+    this.demoCode,
   });
 
   @override
@@ -305,6 +319,7 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   static const _len = 6;
+  late String? _demoCode = widget.onSubmitCode == null ? '123456' : widget.demoCode;
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
   bool _loading = false;
@@ -350,6 +365,17 @@ class _OtpScreenState extends State<OtpScreen> {
       _loading = true;
       _error = null;
     });
+    final check = widget.onSubmitCode;
+    if (check != null) {
+      final err = await check(_ctrl.text);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = err;
+      });
+      if (err == null) widget.onVerified(context);
+      return;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
     if (_ctrl.text != '123456') {
@@ -445,20 +471,24 @@ class _OtpScreenState extends State<OtpScreen> {
             child: Text(_error!, textAlign: TextAlign.center, style: AppText.small.copyWith(color: AppColors.danger)),
           ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Text('Demo code: 123456', style: AppText.small.copyWith(color: AppColors.link)),
-            const Spacer(),
-            TextButton(
-              onPressed: () {
-                _ctrl.text = '123456';
-                setState(() {});
-                _verify();
-              },
-              child: const Text('Auto-fill'),
-            ),
-          ],
-        ),
+        if (_demoCode != null)
+          Row(
+            children: [
+              Text('Demo code: $_demoCode', style: AppText.small.copyWith(color: AppColors.link)),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  _ctrl.text = _demoCode!;
+                  setState(() {});
+                  _verify();
+                },
+                child: const Text('Auto-fill'),
+              ),
+            ],
+          )
+        else
+          Text('Check your inbox (and the spam folder) for an email from FIXORA.',
+              textAlign: TextAlign.center, style: AppText.small),
         const SizedBox(height: 12),
         PrimaryButton(label: widget.buttonLabel, loading: _loading, onPressed: _verify),
         const SizedBox(height: 14),
@@ -466,8 +496,19 @@ class _OtpScreenState extends State<OtpScreen> {
           child: _seconds > 0
               ? Text("Didn't get it? Resend in 0:${_seconds.toString().padLeft(2, '0')}", style: AppText.muted)
               : TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     _startTimer();
+                    final resend = widget.onResend;
+                    if (resend != null) {
+                      try {
+                        final code = await resend();
+                        if (mounted) setState(() => _demoCode = code);
+                      } catch (e) {
+                        if (mounted) showFxSnack(context, e.toString(), icon: Icons.error_outline_rounded);
+                        return;
+                      }
+                    }
+                    if (!mounted) return;
                     showFxSnack(context, 'A new code was sent to ${widget.phone}', icon: Icons.sms_outlined);
                   },
                   child: const Text('Resend code', style: TextStyle(fontWeight: FontWeight.w700)),

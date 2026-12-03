@@ -256,10 +256,10 @@ describe('Login', () => {
       expect(el().querySelector('.feature-list')?.textContent).toContain('Bookings & Job Management');
     });
 
-    it('LG-15 keeps forgot password unavailable and has no Google sign-in', () => {
-      const forgot = el().querySelector<HTMLButtonElement>('.forgot-password');
+    it('LG-15 links to password recovery and has no Google sign-in', () => {
+      const forgot = el().querySelector<HTMLAnchorElement>('[data-testid="forgot-password-link"]');
 
-      expect(forgot?.disabled).toBe(true);
+      expect(forgot?.getAttribute('href')).toBe('/login/forgot-password');
       expect(el().querySelector('.google-login-button')).toBeNull();
     });
 

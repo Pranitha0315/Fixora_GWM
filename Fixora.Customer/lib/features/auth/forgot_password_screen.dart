@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/backend/api_client.dart';
 import '../../core/core.dart';
+import '../../data/remote/customer_backend.dart';
 import 'auth_widgets.dart';
 import 'login_screen.dart';
+
+const _emailPattern = r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$';
 
 /// Forgot Password: email or mobile -> OTP -> new password.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -26,6 +30,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _send() async {
     FocusScope.of(context).unfocus();
+    if (CustomerBackend.instance.enabled) return _sendLive();
     final app = AppState.instance;
     final acc = app.findAccount(_id.text.trim());
     if (_id.text.trim().isEmpty) {
@@ -54,6 +59,46 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       title: 'Enter reset code',
       buttonLabel: 'Verify Code',
       onVerified: (ctx) => Navigator.of(ctx).pushReplacement(fxRoute(ResetPasswordScreen(accountId: id))),
+    ));
+  }
+
+  /// Live build: the garage server emails a 6-digit code; the code and the new password go back together.
+  Future<void> _sendLive() async {
+    final email = _id.text.trim().toLowerCase();
+    if (!RegExp(_emailPattern).hasMatch(email)) {
+      setState(() => _error = 'Enter the email you registered with');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    String? demoCode;
+    try {
+      demoCode = await CustomerBackend.instance.forgotPassword(email);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.isNetwork ? "Can't reach the garage server. Try again." : e.message;
+      });
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _loading = false);
+    var typed = '';
+    context.push(OtpScreen(
+      phone: email,
+      title: 'Enter reset code',
+      buttonLabel: 'Continue',
+      demoCode: demoCode,
+      // The server checks the code together with the new password on the next screen.
+      onSubmitCode: (code) async {
+        typed = code;
+        return null;
+      },
+      onResend: () => CustomerBackend.instance.forgotPassword(email),
+      onVerified: (ctx) => Navigator.of(ctx).pushReplacement(fxRoute(ResetPasswordScreen(accountId: email, code: typed))),
     ));
   }
 
@@ -96,7 +141,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 /// Set a new password after the reset code is verified.
 class ResetPasswordScreen extends StatefulWidget {
   final String accountId;
-  const ResetPasswordScreen({super.key, required this.accountId});
+
+  /// Live build: the emailed code, sent with the new password.
+  final String? code;
+  const ResetPasswordScreen({super.key, required this.accountId, this.code});
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -124,6 +172,24 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     setState(() => _submitted = true);
     if (_passwordError != null || _confirmError != null) return;
     setState(() => _loading = true);
+    final code = widget.code;
+    if (code != null && CustomerBackend.instance.enabled) {
+      try {
+        await CustomerBackend.instance.resetPassword(widget.accountId, code, _password.text);
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _loading = false);
+        showFxSnack(context, e.isNetwork ? "Can't reach the garage server." : e.message, icon: Icons.error_outline_rounded);
+        // A wrong or old code cannot be fixed here: go back and ask for a new one.
+        if (e.code.startsWith('otp_')) Navigator.of(context).pop();
+        return;
+      }
+      if (!mounted) return;
+      AppState.instance.lastEmail = widget.accountId;
+      setState(() => _loading = false);
+      Navigator.of(context).pushAndRemoveUntil(fxRoute(const _ResetDoneScreen()), (r) => r.isFirst);
+      return;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (!mounted) return;
     AppState.instance.resetPassword(widget.accountId, _password.text);

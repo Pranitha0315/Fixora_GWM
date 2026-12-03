@@ -107,18 +107,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
     setState(() => _loading = false);
     context.push(OtpScreen(
-      phone: phone,
-      title: 'Verify your mobile',
+      phone: live ? email : phone,
+      title: live ? 'Verify your email' : 'Verify your mobile',
       buttonLabel: 'Verify & Create Account',
+      // Live build: the code the customer types (from the email) is checked by the server.
+      // devCode is only there when the server has no email set up (demo).
+      demoCode: devCode,
+      onSubmitCode: live
+          ? (code) async {
+              try {
+                await CustomerBackend.instance.verifyOtp(email, code);
+                return null;
+              } on ApiException catch (e) {
+                return e.isNetwork ? "Can't reach the garage server." : e.message;
+              }
+            }
+          : null,
+      onResend: live ? () => CustomerBackend.instance.resendOtp(email) : null,
       onVerified: (ctx) {
         if (live) {
-          // Demo build: the server exposes the emailed code (Customer:ExposeDevOtp); production reads it from the user.
-          CustomerBackend.instance.verifyOtp(email, devCode ?? '').then((_) {
-            if (!ctx.mounted) return;
-            Navigator.of(ctx).pushAndRemoveUntil(fxRoute(const AccountCreatedScreen()), (_) => false);
-          }, onError: (Object e) {
-            if (ctx.mounted) showFxSnack(ctx, e.toString(), icon: Icons.error_outline_rounded);
-          });
+          Navigator.of(ctx).pushAndRemoveUntil(fxRoute(const AccountCreatedScreen()), (_) => false);
           return;
         }
         final err = AppState.instance.register(name: name, email: email, phone: phone, password: password);
