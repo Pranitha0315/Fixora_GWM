@@ -1,0 +1,89 @@
+@if (view().cells.length === 0) {
+  <p class="ds-empty" role="status">
+    @if (view().totalCount > 0 && activeLevel() !== 'all') {
+      No aggregated road-stress areas match the {{ activeLevel() }} stress filter for this window.
+    } @else {
+      No aggregated road-stress areas are available for this window. Areas below the server minimum vehicle count are omitted by the backend.
+    }
+  </p>
+} @else {
+  <app-road-stress-3d-map
+    [cells]="view().cells"
+    [selectedId]="selectedGeohash()"
+    [height]="480"
+    (cellSelected)="toggleSelect($event)"
+  />
+
+  <p class="ds-selection" aria-live="polite">
+    @if (selectedCell(); as cell) {
+      Selected area {{ cell.geohash }}: {{ cell.level }} stress, {{ cell.vehicles }} vehicles, {{ cell.trips }} trips, {{ cell.roughRoadPct | number: '1.0-1' }}% rough road, {{ cell.potholesPer100Km | number: '1.0-1' }} potholes per 100 km.
+    } @else {
+      Click a pin on the map, or choose an area in the table, to see its numbers.
+    }
+  </p>
+
+  <p id="ds-map-help" class="ds-privacy">
+    Each pin marks the centre of one coarse 5-character geohash area (about 5 km), aggregated and privacy-filtered by the backend. Areas with fewer than 3 vehicles are never shown, and individual vehicles, customers, trips and GPS traces are never drawn.
+    @if (view().omittedCount > 0) {
+      {{ view().omittedCount }} areas are hidden by the {{ activeLevel() }} stress filter.
+    }
+  </p>
+
+  <table class="ds-table" aria-describedby="ds-table-caption">
+    <caption id="ds-table-caption">Aggregated road-stress areas (accessible tabular alternative)</caption>
+    <thead>
+      <tr>
+        <th scope="col">Area</th>
+        <th scope="col">Level</th>
+        <th scope="col">Vehicles</th>
+        <th scope="col">Trips</th>
+        <th scope="col">Rough road</th>
+        <th scope="col">Potholes / 100 km</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (cell of topCells(); track trackCell($index, cell)) {
+        <tr [class.ds-row-selected]="selectedCell()?.geohash === cell.geohash">
+          <th scope="row">
+            <button
+              type="button"
+              class="ds-area-link"
+              (click)="showOnMap(cell.geohash)"
+              [attr.aria-pressed]="selectedCell()?.geohash === cell.geohash"
+              [attr.aria-label]="'Show area ' + cell.geohash + ' on the map'"
+            >{{ cell.geohash }}</button>
+          </th>
+          <td>{{ cell.level }}</td>
+          <td>{{ cell.vehicles }}</td>
+          <td>{{ cell.trips }}</td>
+          <td>{{ cell.roughRoadPct | number: '1.0-1' }}%</td>
+          <td>{{ cell.potholesPer100Km | number: '1.0-1' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <p class="ds-privacy" data-testid="top-note">Showing the 8 highest rough-road areas of {{ sortedCells().length }}.</p>
+  @if (otherCells().length > 0) {
+    <details class="ds-more">
+      <summary>Show the other {{ otherCells().length }} areas</summary>
+      <table class="ds-table">
+        <caption class="sr-only">Remaining aggregated road-stress areas</caption>
+        <tbody>
+          @for (cell of otherCells(); track trackCell($index, cell)) {
+            <tr [class.ds-row-selected]="selectedCell()?.geohash === cell.geohash">
+              <th scope="row">
+                <button type="button" class="ds-area-link" (click)="showOnMap(cell.geohash)" [attr.aria-label]="'Show area ' + cell.geohash + ' on the map'">{{ cell.geohash }}</button>
+              </th>
+              <td>{{ cell.level }}</td>
+              <td>{{ cell.vehicles }}</td>
+              <td>{{ cell.trips }}</td>
+              <td>{{ cell.roughRoadPct | number: '1.0-1' }}%</td>
+              <td>{{ cell.potholesPer100Km | number: '1.0-1' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
+}

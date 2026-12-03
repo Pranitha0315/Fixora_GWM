@@ -1,0 +1,79 @@
+@if (!hidden()) {
+  @if (panelVisible()) {
+    <section
+      class="panel"
+      id="advisor-fab-panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="advisor-fab-title"
+      data-testid="advisor-fab-panel"
+    >
+      <header class="panel-header">
+        <span class="panel-avatar">
+          <fx-brain-circuit-icon [size]="22" [strokeWidth]="1.8" colour="currentColor" />
+        </span>
+        <span class="panel-heading">
+          <strong id="advisor-fab-title">Smart Advisor</strong>
+          <small><span class="live-dot" aria-hidden="true"></span>Online · answers from your garage data</small>
+        </span>
+        <a
+          class="panel-icon-button"
+          routerLink="/advisor"
+          (click)="close()"
+          title="Open the full Smart Advisor page"
+          aria-label="Open the full Smart Advisor page"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+        </a>
+        <button type="button" class="panel-icon-button" (click)="close()" aria-label="Close Smart Advisor" data-testid="advisor-fab-close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <app-advisor-chat />
+      </div>
+    </section>
+  }
+
+  @if (greeting(); as g) {
+    <div class="greeting" role="status" data-testid="advisor-fab-greeting">
+      <button type="button" class="greeting-body" (click)="toggle()" aria-label="Open Smart Advisor">
+        <strong>{{ g.hello }}</strong>
+        <span>{{ g.tip }}</span>
+      </button>
+      <button type="button" class="greeting-close" (click)="dismissGreeting($event)" aria-label="Dismiss tip">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+
+  <button
+    type="button"
+    class="fab"
+    [class.fab--open]="open()"
+    (click)="toggle()"
+    [attr.aria-expanded]="open()"
+    aria-controls="advisor-fab-panel"
+    [attr.aria-label]="open() ? 'Close Smart Advisor' : 'Ask Smart Advisor'"
+    [attr.title]="open() ? null : 'Smart Advisor'"
+    data-testid="advisor-fab"
+  >
+    @if (open()) {
+      <svg class="fab-close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    } @else {
+      <fx-brain-circuit-icon class="fab-mark" [size]="28" [strokeWidth]="1.8" colour="currentColor" />
+    }
+    @if (unseen()) {
+      <span class="fab-dot" data-testid="advisor-fab-dot"></span>
+    }
+  </button>
+}

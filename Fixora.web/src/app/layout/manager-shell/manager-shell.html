@@ -1,0 +1,28 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<div
+  class="manager-shell"
+  [class.manager-shell--collapsed]="collapsed()"
+  [class.manager-shell--drawer-open]="drawerOpen()"
+>
+  <aside class="manager-sidebar" id="manager-navigation" aria-label="Main navigation">
+    <app-sidebar [collapsed]="collapsed()" (navigated)="closeDrawer()"></app-sidebar>
+  </aside>
+
+  @if (drawerOpen()) {
+    <div class="manager-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
+  }
+
+  <div class="manager-workspace">
+    <header class="manager-topbar">
+      <app-topbar [sidebarCollapsed]="collapsed() && !drawerOpen()" (menuToggle)="toggleMenu()"></app-topbar>
+    </header>
+
+    <main class="manager-content" id="main-content" tabindex="-1">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<!-- Floating Smart Advisor bubble, on every page except the Advisor page itself. -->
+<app-advisor-fab></app-advisor-fab>

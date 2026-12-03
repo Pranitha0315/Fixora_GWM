@@ -1,0 +1,114 @@
+<section class="st" aria-labelledby="st-heading">
+  <header class="st-head">
+    <div>
+      <h1 id="st-heading">Workshop Settings</h1>
+      <p class="st-muted">Opening hours, booking rules, loyalty rules and the services customers can book.</p>
+    </div>
+    <fx-button variant="outline" [disabled]="loading()" (pressed)="load()">Refresh</fx-button>
+  </header>
+
+  @if (loading() && !form()) {
+    <fx-loading-state message="Loading settings..." />
+  } @else if (loadFailed()) {
+    <fx-error-state title="Settings could not be loaded" description="Check that the backend is running." (retryRequested)="load()" />
+  } @else if (form(); as f) {
+    @if (!isOwner()) {
+      <p class="st-note" data-testid="st-owner-note">You can view these settings. Only the owner can change them.</p>
+    }
+
+    <fieldset class="st-card" [disabled]="!isOwner() || saving()">
+      <legend>Workshop</legend>
+      <div class="st-grid">
+        <label>Name <input data-testid="st-name" [value]="f.name" (input)="onText('name', $event)" /></label>
+        <label>Phone <input [value]="f.phone" (input)="onText('phone', $event)" /></label>
+        <label>Emergency phone <input [value]="f.emergencyPhone" (input)="onText('emergencyPhone', $event)" /></label>
+        <label class="st-wide">Address <input [value]="f.address" (input)="onText('address', $event)" /></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="st-card" [disabled]="!isOwner() || saving()">
+      <legend>Opening hours and bookings</legend>
+      <div class="st-grid">
+        <label>Opens <input type="time" data-testid="st-open" [value]="f.openTime" (input)="onText('openTime', $event)" /></label>
+        <label>Closes <input type="time" data-testid="st-close" [value]="f.closeTime" (input)="onText('closeTime', $event)" /></label>
+        <label>Booking slot (minutes) <input type="number" min="15" max="240" step="15" [value]="f.slotMinutes" (change)="onNumber('slotMinutes', $event)" /></label>
+        <label>Free cancellation until (hours before) <input type="number" min="0" max="72" [value]="f.cancelCutoffHours" (change)="onNumber('cancelCutoffHours', $event)" /></label>
+        <label>Tell the customer when ready time moves by (minutes) <input type="number" min="5" max="120" [value]="f.etaShiftNotifyMinutes" (change)="onNumber('etaShiftNotifyMinutes', $event)" /></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="st-card" [disabled]="!isOwner() || saving()">
+      <legend>Loyalty points</legend>
+      <p class="st-muted">Customers earn points only for safe driving (DriveSense) and choose to use them when they book.</p>
+      <label class="st-check"><input type="checkbox" data-testid="st-loyalty" [checked]="f.loyaltyEnabled" (change)="onLoyalty($event)" /> Loyalty discount is on</label>
+      <div class="st-grid">
+        <label>Discount at most (% of the bill) <input type="number" min="0" max="20" step="0.5" data-testid="st-percent" [value]="f.loyaltyPercent" (change)="onNumber('loyaltyPercent', $event)" /></label>
+        <label>And at most (Rs per bill) <input type="number" min="0" step="100" [value]="f.loyaltyCapRupees" (change)="onNumber('loyaltyCapRupees', $event)" /></label>
+      </div>
+    </fieldset>
+
+    @for (p of problems(); track p) {
+      <p class="st-error" role="alert">{{ p }}</p>
+    }
+    @if (saveError(); as e) {
+      <p class="st-error" role="alert" data-testid="st-save-error">{{ e }}</p>
+    }
+    @if (isOwner()) {
+      <fx-button data-testid="st-save" [disabled]="saving() || problems().length > 0" (pressed)="save()">
+        {{ saving() ? 'Saving…' : 'Save settings' }}
+      </fx-button>
+    }
+  }
+
+  <section class="st-card st-services" aria-labelledby="st-services-heading">
+    <div class="st-row-head">
+      <h2 id="st-services-heading">Services customers can book</h2>
+      <fx-button size="sm" data-testid="st-add-service" [disabled]="editingId() !== null" (pressed)="editService(null)">Add service</fx-button>
+    </div>
+    <table class="st-table">
+      <thead>
+        <tr><th scope="col">Service</th><th scope="col">Category</th><th scope="col">Minutes</th><th scope="col">Price (Rs)</th><th scope="col">Status</th><th scope="col"><span class="st-sr">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        @if (editingId() === 'new') {
+          <ng-container *ngTemplateOutlet="editRow" />
+        }
+        @for (s of services(); track s.id) {
+          @if (editingId() === s.id) {
+            <ng-container *ngTemplateOutlet="editRow" />
+          } @else {
+            <tr data-testid="st-service-row">
+              <th scope="row">{{ s.name }}</th>
+              <td>{{ s.category }}</td>
+              <td>{{ s.standardMinutes }}</td>
+              <td>{{ s.basePrice | number: '1.0-0' }}</td>
+              <td><fx-status-badge size="sm" [label]="s.active ? 'Bookable' : 'Hidden'" [tone]="s.active ? 'success' : 'neutral'" /></td>
+              <td><button type="button" class="st-link" [disabled]="editingId() !== null" (click)="editService(s)">Edit</button></td>
+            </tr>
+          }
+        } @empty {
+          @if (editingId() !== 'new') {
+            <tr><td colspan="6" class="st-muted">No services yet.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+    @if (serviceError(); as e) {
+      <p class="st-error" role="alert" data-testid="st-service-error">{{ e }}</p>
+    }
+  </section>
+
+  <ng-template #editRow>
+    <tr class="st-editing" data-testid="st-edit-row">
+      <td><input aria-label="Service name" data-testid="st-svc-name" [value]="serviceDraft().name" (input)="onServiceText('name', $event)" /></td>
+      <td><input aria-label="Category" [value]="serviceDraft().category" (input)="onServiceText('category', $event)" /></td>
+      <td><input aria-label="Minutes" type="number" min="5" step="5" data-testid="st-svc-minutes" [value]="serviceDraft().standardMinutes" (change)="onServiceNumber('standardMinutes', $event)" /></td>
+      <td><input aria-label="Price" type="number" min="0" step="100" data-testid="st-svc-price" [value]="serviceDraft().basePrice" (change)="onServiceNumber('basePrice', $event)" /></td>
+      <td><label class="st-check"><input type="checkbox" [checked]="serviceDraft().active" (change)="onServiceActive($event)" /> Bookable</label></td>
+      <td class="st-actions">
+        <button type="button" class="st-link" data-testid="st-svc-save" [disabled]="serviceSaving()" (click)="saveService()">Save</button>
+        <button type="button" class="st-link st-link--muted" (click)="cancelService()">Cancel</button>
+      </td>
+    </tr>
+  </ng-template>
+</section>

@@ -49,10 +49,21 @@ public sealed class InventoryService(IManagerDb db, INotificationService notifie
     public async Task ConsumeForJobAsync(Guid partId, int qty, Guid jobId, string reason, CancellationToken ct = default)
     {
         var part = await db.Parts.FirstOrDefaultAsync(p => p.Id == partId, ct);
-        if (part is null) return;
-        part.Use(Math.Min(qty, part.Quantity));
-        db.StockMovements.Add(new StockMovement { PartId = part.Id, JobCardId = jobId, Delta = -qty, Reason = reason, At = clock.UtcNow });
-        if (part.IsLow)
+        if (part is null || qty <= 0) return;
+        // Releasing approved work must never fail because the shelf is short (B-01):
+        // use what is in stock, record exactly that, and tell staff what to order.
+        var used = Math.Min(qty, part.Quantity);
+        if (used > 0)
+        {
+            part.Use(used);
+            db.StockMovements.Add(new StockMovement { PartId = part.Id, JobCardId = jobId, Delta = -used, Reason = reason, At = clock.UtcNow });
+        }
+        if (used < qty)
+            await notifier.NotifyAsync(new NotificationMessage(
+                    NotificationTypes.LowStock, "Part short for a job",
+                    $"{reason}: needs {qty} × {part.Name}, only {used} in stock. Order {qty - used} more.", "part", part.Id),
+                new[] { Recipient.AllStaff() }, ct);
+        else if (part.IsLow)
             await notifier.NotifyAsync(new NotificationMessage(
                     NotificationTypes.LowStock, "Low stock", $"{part.Name}: {part.Quantity} left (reorder at {part.ReorderLevel}).", "part", part.Id),
                 new[] { Recipient.AllStaff() }, ct);

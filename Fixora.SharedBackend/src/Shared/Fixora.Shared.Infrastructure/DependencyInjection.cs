@@ -36,6 +36,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordService, PasswordService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<ITokenService, TokenService>();
+        services.Configure<GoogleAuthOptions>(config.GetSection("Google"));
+        services.Configure<Email.EmailOptions>(config.GetSection("Email"));
+        services.AddSingleton<IMailer, Email.SmtpMailer>();
+        services.AddHttpClient<IGoogleTokenVerifier, GoogleTokenVerifier>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<IPushSender, LoggingPushSender>();
         services.AddSingleton<IMediaStorage, LocalMediaStorage>();
@@ -85,7 +89,8 @@ public static class DependencyInjection
                 PartitionKey(ctx), _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
         });
 
-        services.AddSignalR();
+        // Realtime payloads carry the same UTC times as the REST API.
+        services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new Web.UtcDateTimeJsonConverter()));
         return services;
     }
 

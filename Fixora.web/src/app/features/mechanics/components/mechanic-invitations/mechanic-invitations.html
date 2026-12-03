@@ -1,0 +1,73 @@
+<section class="inv" aria-labelledby="inv-heading">
+  <h2 id="inv-heading">Invite a mechanic</h2>
+  <p class="inv-hint">The mechanic gets a 7-day code, opens it in the FIXORA mechanic app and sets a 4-digit PIN.</p>
+
+  <form class="inv-form" (submit)="$event.preventDefault(); send()">
+    <label>
+      Name
+      <input type="text" autocomplete="off" data-testid="inv-name" [value]="name()" (input)="onName($event)" />
+    </label>
+    <label>
+      Phone
+      <input type="tel" autocomplete="off" placeholder="+94 77 123 4567" data-testid="inv-phone" [value]="phone()" (input)="onPhone($event)" />
+    </label>
+    <fx-button type="submit" variant="primary" data-testid="inv-send" [disabled]="sending()">
+      {{ sending() ? 'Sending…' : 'Create invite' }}
+    </fx-button>
+  </form>
+  @if (formError(); as err) {
+    <p class="inv-error" role="alert" data-testid="inv-error">{{ err }}</p>
+  }
+
+  @if (created(); as inv) {
+    <div class="inv-created" data-testid="inv-created" role="status">
+      <p>Invite for <strong>{{ inv.name }}</strong>. Code:</p>
+      <p class="inv-code">{{ inv.token }}</p>
+      <div class="inv-actions">
+        <fx-button size="sm" variant="outline" (pressed)="copy(inv.token)">Copy code</fx-button>
+        @if (link(inv.token); as url) {
+          <fx-button size="sm" variant="outline" data-testid="inv-copy-link" (pressed)="copy(url)">Copy link</fx-button>
+        }
+      </div>
+      <p class="inv-hint">Valid until {{ inv.expiresAt | date: 'd MMM, h:mm a' }}.</p>
+    </div>
+  }
+
+  <h3>Invitations</h3>
+  @if (loadError()) {
+    <p class="inv-error">Invitations could not be loaded. <button type="button" class="inv-link" (click)="load()">Try again</button></p>
+  } @else if (invitations().length === 0) {
+    <p class="inv-hint">No invitations yet.</p>
+  } @else {
+    <ul class="inv-list">
+      @for (inv of invitations(); track inv.id) {
+        <li data-testid="inv-row">
+          <span class="inv-who"><strong>{{ inv.name }}</strong> · {{ inv.phone }}</span>
+          <fx-status-badge size="sm" [label]="inv.status" [tone]="tone(inv.status)" />
+          <code>{{ inv.token }}</code>
+          @if (inv.status === 'Pending') {
+            <span class="inv-row-actions">
+              <button type="button" class="inv-link" (click)="copy(link(inv.token) ?? inv.token)">Copy</button>
+              <button type="button" class="inv-link inv-link--danger" data-testid="inv-revoke" (click)="askRevoke(inv)">Cancel</button>
+            </span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (revoking(); as inv) {
+    <fx-confirmation-dialog
+      dialogId="inv-revoke-dialog"
+      [open]="true"
+      title="Cancel this invitation"
+      [message]="'Cancel the invitation for ' + inv.name + '? The code ' + inv.token + ' stops working.'"
+      confirmText="Cancel invitation"
+      cancelText="Back"
+      tone="danger"
+      [busy]="revokeBusy()"
+      (confirmed)="confirmRevoke()"
+      (cancelled)="cancelRevoke()"
+    />
+  }
+</section>

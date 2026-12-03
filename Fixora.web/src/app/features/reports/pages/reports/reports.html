@@ -1,0 +1,154 @@
+<section class="ws-page reports-page" aria-labelledby="reports-heading">
+  <header class="ws-head">
+    <span class="ws-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="4" height="8" rx="1" /><rect x="10" y="7" width="4" height="13" rx="1" /><rect x="16" y="3" width="4" height="17" rx="1" /></svg>
+    </span>
+    <div class="ws-head-text">
+      <h1 id="reports-heading">Reports</h1>
+      <p>Workshop metrics as calculated by the server.</p>
+    </div>
+    <div class="ws-head-actions">
+      <button type="button" class="ws-btn" [disabled]="state.loading()" (click)="state.load()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" /></svg>
+        {{ state.loading() && state.metrics() !== null ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="ws-notice" data-testid="date-filter-unavailable">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+    <span><strong>Date filters unavailable.</strong>
+    The reporting API accepts no date range; its windows are fixed by the server (last 7 days vs the previous 4 weeks, appointments over the last 4 weeks).</span>
+  </div>
+
+  @if (state.loading() && state.metrics() === null) {
+    <fx-loading-state message="Loading report metrics..." />
+  } @else if (state.error() === 'restricted') {
+    <fx-error-state title="Access restricted" description="Your account is not permitted to view reports." [showRetry]="false" />
+  } @else if (state.error() === 'failed') {
+    <fx-error-state title="Report metrics could not be loaded" description="The request failed or returned unexpected data." (retryRequested)="state.load()" />
+  } @else if (state.metrics(); as m) {
+    <p class="ws-muted">Week starting {{ m.weekStart }} (UTC).</p>
+
+    <div class="ws-stats" data-testid="metrics">
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3 3 7 3s7-1.3 7-3v-6" /></svg></span><div><span class="ws-stat-label">Revenue, last 7 days</span><strong class="ws-stat-value">{{ money(m.revenueThisWeek) }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3 3 7 3s7-1.3 7-3V6" /></svg></span><div><span class="ws-stat-label">Revenue, 4-week average</span><strong class="ws-stat-value">{{ money(m.revenueFourWeekAvg) }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.6L3.5 17.2a2 2 0 0 0 2.8 2.8l5.3-5.3a4.5 4.5 0 0 0 5.6-5.9l-2.7 2.7-2.3-.5-.5-2.3z" /></svg></span><div><span class="ws-stat-label">Average job value</span><strong class="ws-stat-value">{{ money(m.averageJobValue) }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18" /></svg></span><div><span class="ws-stat-label">Appointments, last 4 weeks</span><strong class="ws-stat-value">{{ m.appointmentsLast4Weeks }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm ws-icon--warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 5l4 4M21 5l-4 4" /></svg></span><div><span class="ws-stat-label">No-shows, last 4 weeks</span><strong class="ws-stat-value">{{ m.noShowsLast4Weeks }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /></svg></span><div><span class="ws-stat-label">Unpaid invoices</span><strong class="ws-stat-value">{{ m.unpaidInvoices }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm ws-icon--warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span><div><span class="ws-stat-label">Unpaid amount</span><strong class="ws-stat-value">{{ money(m.unpaidAmount) }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span><div><span class="ws-stat-label">Longest unpaid (days)</span><strong class="ws-stat-value">{{ m.maxUnpaidDays }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg></span><div><span class="ws-stat-label">Garage comeback rate</span><strong class="ws-stat-value">{{ percent(m.garageComebackRate) }}</strong></div></div>
+      <div class="ws-stat"><span class="ws-icon ws-icon--sm ws-icon--warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /></svg></span><div><span class="ws-stat-label">Churn-risk customers</span><strong class="ws-stat-value">{{ m.churnRiskCustomers }}</strong></div></div>
+    </div>
+
+    <div class="chart-row">
+      <section class="ws-card" aria-labelledby="rev-h">
+        <h2 id="rev-h" class="ws-card-title">Revenue comparison</h2>
+        @if (bars(); as b) {
+          <figure class="bars">
+            <div class="bars-plot" role="img" [attr.aria-label]="'Revenue comparison: last 7 days ' + money(m.revenueThisWeek) + ', previous 4-week average ' + money(m.revenueFourWeekAvg)">
+              <span class="bars-axis">{{ money(b.max) }}</span>
+              <div class="bar-col"><div class="bar bar--week" [style.height.%]="b.week"><span>{{ money(m.revenueThisWeek) }}</span></div><span class="bar-label">Last 7 days</span></div>
+              <div class="bar-col"><div class="bar bar--avg" [style.height.%]="b.avg"><span>{{ money(m.revenueFourWeekAvg) }}</span></div><span class="bar-label">4-week average</span></div>
+            </div>
+            <figcaption class="ws-muted">Bar heights are relative to the larger of the two server-provided figures (axis maximum shown); no other periods are available.</figcaption>
+          </figure>
+        }
+      </section>
+
+      <section class="ws-card" aria-labelledby="idle-h">
+        <h2 id="idle-h" class="ws-card-title">Idle slot utilisation</h2>
+        @if (m.slots.length === 0) {
+          <p class="ws-muted">No slot data returned.</p>
+        } @else {
+          <div class="heat-wrap">
+            <div class="heat" role="table" aria-label="Idle share by day and time window">
+              <div role="row" class="heat-row"><span role="columnheader" class="heat-corner"></span>@for (d of days(); track d) {<span role="columnheader" class="heat-head">{{ d }}</span>}</div>
+              @for (w of windows(); track w) {
+                <div role="row" class="heat-row">
+                  <span role="rowheader" class="heat-head heat-rowhead">{{ w }}</span>
+                  @for (d of days(); track d) {
+                    @if (cell(d, w); as c) {
+                      <span role="cell" class="heat-cell {{ band(c.idlePct) }}" [attr.title]="c.idleHours + ' idle hours, ' + c.sampleDays + ' sample days'">{{ percent(c.idlePct) }}</span>
+                    } @else {
+                      <span role="cell" class="heat-cell heat-none">–</span>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <ul class="legend" aria-label="Colour bands (presentation only)">
+            @for (b of bands; track b.cls) {<li><i class="swatch {{ b.cls }}"></i>{{ b.label }}</li>}
+          </ul>
+          <p class="ws-muted">Colour bands are a presentation aid only, not backend rules. @if (averageIdle() !== null) {Average idle share across the listed slots: {{ percent(averageIdle()!) }}.}</p>
+          <details class="slot-details"><summary>Show idle slots as a table</summary>
+          <table class="ws-table slot-table">
+            <caption class="sr-only">Idle slot utilisation</caption>
+            <thead><tr><th scope="col">Day</th><th scope="col">Window</th><th scope="col">Idle share</th><th scope="col">Idle hours</th><th scope="col">Sample days</th></tr></thead>
+            <tbody>@for (s of m.slots; track $index) {<tr><td>{{ s.day }}</td><td>{{ s.window }}</td><td>{{ percent(s.idlePct) }}</td><td>{{ s.idleHours }}</td><td>{{ s.sampleDays }}</td></tr>}</tbody>
+          </table></details>
+        }
+      </section>
+    </div>
+
+    <div class="trio">
+      <section class="ws-card" aria-labelledby="appt-h">
+        <h2 id="appt-h" class="ws-card-title">Appointments summary</h2>
+        <div class="donut-row">
+          <svg viewBox="0 0 140 140" class="donut" role="img" [attr.aria-label]="m.appointmentsLast4Weeks + ' appointments in the last 4 weeks, ' + m.noShowsLast4Weeks + ' no-shows'">
+            <circle cx="70" cy="70" [attr.r]="radius" class="donut-track" />
+            <circle cx="70" cy="70" [attr.r]="radius" class="donut-arc" [attr.stroke-dasharray]="noShowArc() + ' ' + circumference" transform="rotate(-90 70 70)" />
+            <text x="70" y="68" text-anchor="middle" class="donut-num">{{ m.appointmentsLast4Weeks }}</text>
+            <text x="70" y="88" text-anchor="middle" class="donut-sub">Appointments</text>
+          </svg>
+          <ul class="legend legend--col"><li><i class="swatch swatch--track"></i>Last 4 weeks: {{ m.appointmentsLast4Weeks }}</li><li><i class="swatch swatch--arc"></i>No-shows: {{ m.noShowsLast4Weeks }}</li></ul>
+        </div>
+      </section>
+
+      <section class="ws-card" aria-labelledby="cb-h">
+        <h2 id="cb-h" class="ws-card-title">Comeback rate</h2>
+        <svg viewBox="0 0 160 100" class="gauge" role="img" [attr.aria-label]="'Garage comeback rate ' + percent(m.garageComebackRate)">
+          <path d="M20 90 A60 60 0 0 1 140 90" class="donut-track gauge-line" pathLength="100" />
+          <path d="M20 90 A60 60 0 0 1 140 90" class="donut-arc gauge-line" pathLength="100" [attr.stroke-dasharray]="gaugeArc() + ' 100'" />
+          <text x="80" y="82" text-anchor="middle" class="donut-num">{{ percent(m.garageComebackRate) }}</text>
+        </svg>
+        <p class="ws-muted">Customers who returned (garage comeback rate)</p>
+      </section>
+
+      <section class="ws-card" aria-labelledby="stock-h">
+        <h2 id="stock-h" class="ws-card-title">Stock risk</h2>
+        @if (m.stock.length === 0) {
+          <p class="ws-muted">No stock risks returned.</p>
+        } @else {
+          <div class="ws-table-wrap flat"><table class="ws-table">
+            <caption class="sr-only">Stock risk</caption>
+            <thead><tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Days left</th><th scope="col">Jobs last month</th><th scope="col">Unit cost</th></tr></thead>
+            <tbody>@for (s of m.stock; track s.partId) {<tr><td>{{ s.name }}</td><td>{{ s.quantity }}</td><td>{{ s.daysLeft }}</td><td>{{ s.jobsLastMonth }}</td><td>{{ money(s.unitCost) }}</td></tr>}</tbody>
+          </table></div>
+        }
+      </section>
+    </div>
+
+    <section class="ws-card" aria-labelledby="mech-h">
+      <h2 id="mech-h" class="ws-card-title">Comebacks by mechanic</h2>
+      @if (m.comebacks.length === 0) {
+        <p class="ws-muted">No comebacks returned.</p>
+      } @else {
+        <div class="ws-table-wrap flat"><table class="ws-table">
+          <caption class="sr-only">Comebacks by mechanic</caption>
+          <thead><tr><th scope="col">Mechanic</th><th scope="col">Comebacks</th><th scope="col">Jobs</th><th scope="col">Services</th></tr></thead>
+          <tbody>@for (c of m.comebacks; track c.mechanicId) {<tr><td>{{ c.name }}</td><td>{{ c.comebacks }}</td><td>{{ c.jobs }}</td><td>{{ c.services.join(', ') }}</td></tr>}</tbody>
+        </table></div>
+      }
+    </section>
+  }
+
+  <div class="ws-notice ws-notice--warn" data-testid="analytics-unavailable">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+    <span><strong>Loyalty and campaign analytics: not available.</strong>
+    The backend has no manager endpoint for loyalty analytics or campaign results. Loyalty data is exposed only to customers for their own account, and campaigns can be created through the advisor but not listed. No figures are shown rather than estimating them.</span>
+  </div>
+</section>

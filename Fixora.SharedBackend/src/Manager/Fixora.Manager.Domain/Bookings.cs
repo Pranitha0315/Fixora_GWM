@@ -24,6 +24,8 @@ public sealed class Appointment : Entity
     /// <summary>Manager instruction for the mechanic (set on confirm). Never shown to the customer.</summary>
     public string? ManagerNote { get; set; }
     public string? PromoCode { get; set; }
+    /// <summary>The customer chose "use my loyalty points" when booking; the invoice then takes the discount.</summary>
+    public bool UseLoyaltyPoints { get; set; }
     public Guid? SuggestionId { get; set; }
     public string? IdempotencyKey { get; set; }
     public string? DeclineReason { get; set; }

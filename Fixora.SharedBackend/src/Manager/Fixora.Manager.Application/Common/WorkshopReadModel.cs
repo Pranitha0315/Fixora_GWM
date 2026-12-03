@@ -20,6 +20,9 @@ public sealed class WorkshopReadModel(IManagerDb db, IMechanicDirectory mechanic
         return _mechanicNames.TryGetValue(id.Value, out var n) ? n : null;
     }
 
+    /// <summary>All mechanics with their duty status (Smart Advisor "who is on duty").</summary>
+    public Task<IReadOnlyList<MechanicSummary>> MechanicsAsync(CancellationToken ct = default) => mechanics.ListAsync(ct);
+
     public async Task<string?> BayNameAsync(Guid? id, CancellationToken ct = default)
     {
         if (id is null) return null;
@@ -43,7 +46,7 @@ public sealed class WorkshopReadModel(IManagerDb db, IMechanicDirectory mechanic
     public async Task<BookingDto> BookingAsync(Appointment a, CancellationToken ct = default) => new(
         a.Id, a.CustomerId, a.CustomerName, a.VehicleId, a.VehicleLabel, a.ServiceId, a.ServiceName, a.SlotStart, a.SlotEnd,
         a.Status.ToString(), a.Source.ToString(), a.JobCardId, a.BayId, await BayNameAsync(a.BayId, ct),
-        a.MechanicId, await MechanicNameAsync(a.MechanicId, ct), a.Notes, a.PromoCode, a.DeclineReason, a.CreatedAt, a.ManagerNote);
+        a.MechanicId, await MechanicNameAsync(a.MechanicId, ct), a.Notes, a.PromoCode, a.DeclineReason, a.CreatedAt, a.ManagerNote, a.UseLoyaltyPoints);
 
     public IssueDto Issue(InspectionIssue i) => new(
         i.Id, i.Component, i.FindingEn, i.FindingTa, i.RecommendationEn, i.RecommendationTa, i.Severity.ToString(),

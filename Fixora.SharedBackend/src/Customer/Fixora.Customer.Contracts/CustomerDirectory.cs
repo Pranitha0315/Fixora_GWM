@@ -36,7 +36,6 @@ public interface ICustomerDirectory
     Task MarkSuggestionBookedAsync(Guid suggestionId, Guid appointmentId, CancellationToken ct = default);
     /// <summary>Redeems garage-only loyalty points against an invoice, capped by the owner's settings.</summary>
     Task<LoyaltyRedemption> RedeemForInvoiceAsync(Guid customerId, decimal invoiceSubtotal, decimal percent, decimal cap, string invoiceNumber, CancellationToken ct = default);
-    Task AwardSpendPointsAsync(Guid customerId, decimal paidAmount, string invoiceNumber, CancellationToken ct = default);
     /// <summary>Aggregated road stress per coarse geohash cell over the last <paramref name="days"/> days (privacy-safe).</summary>
     Task<IReadOnlyList<RoadStressCellDto>> GetRoadStressAsync(int days, CancellationToken ct = default);
 }

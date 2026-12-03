@@ -1,0 +1,102 @@
+<section class="vh-page" aria-labelledby="vh-title">
+  <header class="vh-header">
+    <div>
+      <h1 id="vh-title" class="vh-title">Vehicles</h1>
+      <p class="vh-subtitle">
+        Vehicles seen on manager job cards. Search and customer filters run
+        in the browser on this bounded list. This is not a complete vehicle
+        inventory.
+      </p>
+    </div>
+    <div class="vh-actions">
+      @if (state.listPhase() === 'loading') {
+        <fx-button variant="outline" size="sm" data-testid="vehicles-cancel" (pressed)="cancel()">
+          Cancel load
+        </fx-button>
+      } @else {
+        <fx-button variant="primary" size="sm" data-testid="vehicles-refresh" (pressed)="refresh()">
+          Refresh
+        </fx-button>
+      }
+    </div>
+  </header>
+
+  <fx-alert
+    tone="info"
+    title="Bounded job list"
+    [message]="'These vehicles come from the workshop job cards (up to ' + state.listLimit + ' jobs). There is no separate vehicle directory, so make, model, year and vehicle type are not available.'"
+    [announce]="false"
+  />
+
+  @if (state.listBounded()) {
+    <fx-alert
+      data-testid="vehicles-bounded"
+      tone="warning"
+      title="Result set may be truncated"
+      message="The server returned the maximum job page. Older vehicles may be missing. Do not treat this list as the full garage inventory."
+    />
+  }
+
+  <div class="vh-filter">
+    <label for="vh-status-filter">Latest job status (client-side)</label>
+    <p id="vh-status-hint" class="vh-hint">
+      Filters vehicles in the loaded list by their latest job status. It does
+      not query the server.
+    </p>
+    <select
+      id="vh-status-filter"
+      data-testid="vehicles-status-filter"
+      aria-describedby="vh-status-hint"
+      (change)="onStatusFilter($event)"
+    >
+      <option value="">All statuses in this list</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status }}</option>
+      }
+    </select>
+  </div>
+
+  @if (state.listPhase() === 'loading' && state.vehicles().length === 0) {
+    <fx-loading-state
+      message="Loading vehicles..."
+      description="Reading job cards linked to vehicles in this garage."
+    />
+  } @else if (state.listPhase() === 'error' && state.vehicles().length === 0) {
+    <fx-error-state
+      data-testid="vehicles-error"
+      title="Unable to load vehicles"
+      [description]="state.listError()?.message ?? 'The vehicle list could not be loaded.'"
+      [showRetry]="!state.listError()?.requiresSignIn"
+      (retryRequested)="refresh()"
+    />
+  } @else if (state.listPhase() === 'ready' && state.vehicles().length === 0) {
+    <fx-empty-state
+      data-testid="vehicles-empty"
+      title="No vehicles in this job list"
+      description="No job cards in the bounded manager list include a vehicle. This does not prove the garage has no vehicles."
+    />
+  } @else {
+    @if (state.listError(); as error) {
+      <fx-alert
+        tone="warning"
+        title="Latest refresh failed"
+        [message]="error.message + ' Showing the previous list.'"
+      />
+    }
+    <div class="vh-table-wrap">
+      <fx-data-table
+        tableLabel="Vehicles from job cards"
+        searchPlaceholder="Search registration, vehicle, customer, or job"
+        emptyTitle="No vehicles match"
+        emptyMessage="No vehicle in the loaded list matches this client-side search or filter."
+        [columns]="columns"
+        [rows]="filteredVehicles()"
+        [rowKey]="vehicleKey"
+        [actions]="actions"
+        [filter]="customerFilter()"
+        [loading]="state.listPhase() === 'loading'"
+        (actionTriggered)="onAction($event)"
+      />
+    </div>
+  }
+</section>

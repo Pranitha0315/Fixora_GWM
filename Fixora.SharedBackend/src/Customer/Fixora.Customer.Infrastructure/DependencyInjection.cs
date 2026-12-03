@@ -16,7 +16,7 @@ public static class DependencyInjection
         services.Configure<CustomerOptions>(config.GetSection("Customer"));
         services.AddFixoraDbContext<CustomerDbContext>(config, CustomerDbContext.Schema);
         services.AddScoped<ICustomerDb>(sp => sp.GetRequiredService<CustomerDbContext>());
-        services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        services.AddSingleton<IEmailSender, MailerEmailSender>();
         services.AddCustomerApplication();
         if (config.GetValue("Workers:Enabled", true))
             services.AddHostedService<DriveSenseWeeklyWorker>();

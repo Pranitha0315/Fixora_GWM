@@ -51,7 +51,11 @@ builder.Services.AddControllers()
     .AddApplicationPart(typeof(MechanicControllerBase).Assembly)
     .AddApplicationPart(typeof(StaffControllerBase).Assembly)
     .AddApplicationPart(typeof(NotificationsController).Assembly)
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());   // times always leave as UTC ("Z")
+    });
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
@@ -70,6 +74,18 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 // Audit F11: request log wraps the error handler, so it records the FINAL status (404, not 500).
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ErrorHandlingMiddleware>();
+// Local dev: when the browser/app drops a request (refresh, page change, logout), let the
+// DB query finish instead of cancelling it. Otherwise Visual Studio pauses on
+// "TaskCanceledException: A task was canceled" every time. SignalR (/hubs) keeps its own token.
+if (app.Environment.IsDevelopment() || System.Diagnostics.Debugger.IsAttached)
+{
+    app.Use((ctx, next) =>
+    {
+        if (!ctx.Request.Path.StartsWithSegments("/hubs"))
+            ctx.RequestAborted = CancellationToken.None;
+        return next(ctx);
+    });
+}
 app.UseCors("apps");
 app.UseRateLimiter();
 app.UseAuthentication();

@@ -191,6 +191,9 @@ namespace Fixora.Manager.Infrastructure.Persistence.Migrations.Workshop
                     b.Property<Guid?>("SuggestionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("UseLoyaltyPoints")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("VehicleId")
                         .HasColumnType("uniqueidentifier");
 

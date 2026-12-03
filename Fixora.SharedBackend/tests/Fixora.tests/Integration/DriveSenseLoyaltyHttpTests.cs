@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Fixora.Customer.Application.Common;
 using Fixora.Manager.Application.Staff;
+using Fixora.Manager.Contracts;
 using Fixora.Shared.Infrastructure.Seeding;
 
 namespace Fixora.Tests.Integration;
@@ -52,7 +53,9 @@ public sealed class DriveSenseLoyaltyHttpTests
 
         Assert.Contains(loyalty.History, h => h.Source == "drivescore:seed1" && h.Points == 200);
         Assert.Contains(loyalty.History, h => h.Source == "drivescore:seed2" && h.Points == 100);
-        Assert.Contains(loyalty.History, h => h.Source == "spend:INV-DEMO-0007" && h.Points == 45);
+        // Points are earned only by safe driving: the seed has no "spend:" entries.
+        Assert.Contains(loyalty.History, h => h.Source == "drivescore:seed3" && h.Points == 45);
+        Assert.DoesNotContain(loyalty.History, h => h.Source.StartsWith("spend:"));
         Assert.Contains(loyalty.History, h => h.Source == "redeem:INV-DEMO-0007" && h.Points == -60);
         Assert.Contains(loyalty.History, h => h.Source == "drivescore:seed0" && h.Points == 120);
 
@@ -60,6 +63,35 @@ public sealed class DriveSenseLoyaltyHttpTests
         var expired = Assert.Single(loyalty.History, h => h.Source == "drivescore:seed0");
         Assert.NotNull(expired.ExpiresAt);
         Assert.True(expired.ExpiresAt < DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task Booking_records_the_customers_choice_to_use_loyalty_points()
+    {
+        await using var factory = NewFactory();
+        var kavitha = await factory.Customer();
+
+        // 10:00 Sri Lanka time (UTC+5:30) on a weekday about ten days ahead.
+        var day = DateTime.UtcNow.Date.AddDays(10);
+        while (day.DayOfWeek == DayOfWeek.Sunday) day = day.AddDays(1);
+        var slot = DateTime.SpecifyKind(day.AddHours(4).AddMinutes(30), DateTimeKind.Utc);
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/customer/appointments")
+        {
+            Content = JsonContent.Create(new
+            {
+                vehicleId = DemoIds.VehicleWagonR,
+                serviceId = DemoIds.ServiceOil,
+                slotStart = slot,
+                useLoyaltyPoints = true,
+            }),
+        };
+        request.Headers.Add("Idempotency-Key", $"loyalty-{Guid.NewGuid():N}");
+
+        var response = await kavitha.SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var booking = (await response.Content.ReadFromJsonAsync<BookingDto>())!;
+        Assert.True(booking.UseLoyaltyPoints);
     }
 
     [Fact]

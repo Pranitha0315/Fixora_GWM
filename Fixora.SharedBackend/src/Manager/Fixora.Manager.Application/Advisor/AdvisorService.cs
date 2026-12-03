@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Fixora.Customer.Contracts;
 using Fixora.Manager.Application.Common;
 using Fixora.Manager.Application.Inventory;
@@ -284,10 +285,12 @@ public sealed class AdvisorService(IManagerDb db, ICustomerDirectory customers, 
 
         // 1) AI first (when configured): Gemini phrases the answer from these computed facts only.
         var insights = await db.Insights.AsNoTracking().OrderByDescending(i => i.CreatedAt).Take(6).ToListAsync(ct);
+        var live = await LiveFactsAsync(req.Question ?? "", ct);
         var facts = JsonSerializer.Serialize(new
         {
             metrics = m,
             insights = insights.Select(i => new { i.Title, narrative = i.Narrative.Split('\n')[0], i.RupeeImpact, severity = i.Severity.ToString(), status = i.Status.ToString() }),
+            live,
         });
         var aiAnswer = await ai.AnswerAsync(req.Question ?? "", facts, ct);
         if (!string.IsNullOrWhiteSpace(aiAnswer))
@@ -314,8 +317,162 @@ public sealed class AdvisorService(IManagerDb db, ICustomerDirectory customers, 
             var s = m.Slots.OrderByDescending(x => x.IdlePct).First();
             return new ChatAnswer($"Most idle: {s.Day} {s.Window}, {s.IdlePct:P0} idle.", "slots", new Dictionary<string, string> { ["idlePct"] = s.IdlePct.ToString("0.00") });
         }
-        return new ChatAnswer("That is not in the garage data I can see. Ask about revenue, a mechanic, stock or idle slots.", "unknown", new Dictionary<string, string>());
+        if (live.AskedAbout.Count > 0)
+        {
+            var v = live.AskedAbout[0];
+            var last = v.LastVisits.FirstOrDefault();
+            return new ChatAnswer(last is null
+                    ? $"{v.Vehicle} ({v.Customer}) has no visits yet."
+                    : $"{v.Vehicle} ({v.Customer}): {v.Visits} visits. Last: {last.Date}, {last.Service} ({last.Status}{(last.Mechanic is null ? "" : $", {last.Mechanic}")}).",
+                "vehicle", new Dictionary<string, string> { ["visits"] = v.Visits.ToString() });
+        }
+        if (q.Contains("today") || q.Contains("inniku") || q.Contains("innaiku") || q.Contains("இன்று") || q.Contains("booking") || q.Contains("appointment"))
+        {
+            var parts = live.TodayCounts.Where(kv => kv.Key != "Total").Select(kv => $"{kv.Value} {kv.Key}");
+            return new ChatAnswer($"Today ({live.Today}): {live.TodayCounts["Total"]} bookings" + (live.TodayCounts["Total"] > 0 ? $" ({string.Join(", ", parts)})." : ".")
+                    + (live.PendingRequests > 0 ? $" {live.PendingRequests} booking requests are waiting for confirmation." : ""),
+                "today", new Dictionary<string, string> { ["today"] = live.TodayCounts["Total"].ToString(), ["pending"] = live.PendingRequests.ToString() });
+        }
+        if (q.Contains("duty") || q.Contains("available") || q.Contains("mechanics"))
+        {
+            var on = live.Mechanics.Where(x => x.OnDuty).Select(x => x.Name).ToList();
+            return new ChatAnswer(on.Count == 0 ? "No mechanic is on duty right now." : $"On duty now: {string.Join(", ", on)}.",
+                "team", new Dictionary<string, string> { ["onDuty"] = on.Count.ToString() });
+        }
+        if (q.Contains("job") || q.Contains("queue") || q.Contains("waiting"))
+            return new ChatAnswer(live.OpenJobs.Count == 0 ? "There are no open jobs."
+                    : $"{live.OpenJobs.Count} open jobs. Next: " + string.Join("; ", live.OpenJobs.Take(3).Select(j => $"{j.Number} {j.Vehicle} ({j.Status})")) + ".",
+                "jobs", new Dictionary<string, string> { ["open"] = live.OpenJobs.Count.ToString() });
+        if (q.Contains("price") || q.Contains("cost") || q.Contains("rate") || q.Contains("charge") || q.Contains("evvalavu") || q.Contains("vilai"))
+        {
+            var svc = live.Services.FirstOrDefault(x => x.Name.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w.Length >= 4 && q.Contains(w)));
+            if (svc is not null)
+                return new ChatAnswer($"{svc.Name}: Rs {svc.Price:N0}, about {svc.Minutes} minutes.", "price",
+                    new Dictionary<string, string> { ["price"] = svc.Price.ToString("0") });
+        }
+        return new ChatAnswer("That is not in the garage data I can see. Ask about revenue, a mechanic, stock, idle slots, today's bookings, open jobs, service prices or a vehicle number.", "unknown", new Dictionary<string, string>());
     }
+
+    // ---- Live garage facts for the chat: today, upcoming week, open jobs, team, prices, and the vehicles/customers the question names ----
+
+    private sealed record LiveBooking(string Time, string Customer, string Vehicle, string Service, string Status, string? Mechanic, string? Bay);
+    private sealed record LiveJob(string Number, string Customer, string Vehicle, string Status, string? Mechanic, int Priority, string? Eta, string? Complaint);
+    private sealed record LiveMechanic(string Name, bool OnDuty, int BookingsToday, int OpenJobs);
+    private sealed record LiveService(string Name, decimal Price, int Minutes);
+    private sealed record LiveVisit(string Date, string Service, string Status, string? Mechanic, string? JobNumber, string? JobStatus, string? Invoice, decimal? InvoiceTotal, string? InvoiceStatus);
+    private sealed record LiveVehicle(string Customer, string Vehicle, int Visits, IReadOnlyList<LiveVisit> LastVisits);
+    private sealed record LiveFacts(
+        string LocalNow, string Today, IReadOnlyDictionary<string, int> TodayCounts, IReadOnlyList<LiveBooking> TodayBookings,
+        IReadOnlyDictionary<string, int> NextSevenDays, int PendingRequests, IReadOnlyList<LiveJob> OpenJobs,
+        IReadOnlyList<LiveMechanic> Mechanics, IReadOnlyList<LiveService> Services, IReadOnlyList<LiveVehicle> AskedAbout);
+
+    private async Task<LiveFacts> LiveFactsAsync(string question, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var workshop = await db.Workshops.AsNoTracking().FirstAsync(ct);
+        var localNow = workshop.ToLocal(now);
+        var today = DateOnly.FromDateTime(localNow);
+        var dayStart = workshop.ToUtc(today.ToDateTime(TimeOnly.MinValue));
+        var dayEnd = dayStart.AddDays(1);
+        var weekEnd = dayEnd.AddDays(7);
+
+        var todays = await db.Appointments.AsNoTracking()
+            .Where(a => a.SlotStart >= dayStart && a.SlotStart < dayEnd)
+            .OrderBy(a => a.SlotStart).ThenBy(a => a.Id).ToListAsync(ct);
+        var todayBookings = new List<LiveBooking>();
+        foreach (var a in todays.Take(40))
+            todayBookings.Add(new LiveBooking(workshop.ToLocal(a.SlotStart).ToString("HH:mm"), a.CustomerName, a.VehicleLabel, a.ServiceName,
+                a.Status.ToString(), await read.MechanicNameAsync(a.MechanicId, ct), await read.BayNameAsync(a.BayId, ct)));
+        var todayCounts = todays.GroupBy(a => a.Status.ToString()).ToDictionary(g => g.Key, g => g.Count());
+        todayCounts["Total"] = todays.Count;
+
+        var upcoming = await db.Appointments.AsNoTracking()
+            .Where(a => a.SlotStart >= dayEnd && a.SlotStart < weekEnd
+                && (a.Status == AppointmentStatus.Requested || a.Status == AppointmentStatus.Confirmed))
+            .Select(a => a.SlotStart).ToListAsync(ct);
+        var nextSeven = upcoming.GroupBy(s => DateOnly.FromDateTime(workshop.ToLocal(s))).OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key.ToString("yyyy-MM-dd ddd"), g => g.Count());
+        var pending = await db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Requested && a.SlotStart >= now, ct);
+
+        var open = await db.JobCards.AsNoTracking()
+            .Where(j => j.Status != JobStatus.Completed && j.Status != JobStatus.Closed)
+            .OrderByDescending(j => j.Priority).ThenBy(j => j.QueuePosition).ThenBy(j => j.CreatedAt).ToListAsync(ct);
+        var openJobs = new List<LiveJob>();
+        foreach (var j in open.Take(30))
+            openJobs.Add(new LiveJob(j.Number, j.CustomerName, j.VehicleLabel, j.Status.ToString(), await read.MechanicNameAsync(j.MechanicId, ct),
+                j.Priority, j.EtaAt is { } eta ? workshop.ToLocal(eta).ToString("yyyy-MM-dd HH:mm") : null, Short(j.Complaint, 100)));
+
+        var team = (await read.MechanicsAsync(ct)).Where(x => x.Active)
+            .Select(x => new LiveMechanic(x.Name, x.OnDuty,
+                todays.Count(a => a.MechanicId == x.Id && a.Status is not (AppointmentStatus.Cancelled or AppointmentStatus.Declined)),
+                open.Count(j => j.MechanicId == x.Id)))
+            .OrderBy(x => x.Name).ToList();
+
+        var services = (await db.Services.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Name).Take(40).ToListAsync(ct))
+            .Select(x => new LiveService(x.Name, x.BasePrice, x.StandardMinutes)).ToList();
+
+        var askedAbout = await AskedAboutAsync(question, workshop, ct);
+
+        return new LiveFacts(localNow.ToString("yyyy-MM-dd HH:mm ddd"), today.ToString("yyyy-MM-dd"), todayCounts, todayBookings,
+            nextSeven, pending, openJobs, team, services, askedAbout);
+    }
+
+    /// <summary>Vehicles the question names by number plate (or its digits) or by customer name — at most 3, each with its last 8 visits.</summary>
+    private async Task<IReadOnlyList<LiveVehicle>> AskedAboutAsync(string question, Workshop workshop, CancellationToken ct)
+    {
+        var q = question.ToLowerInvariant();
+        var qCompact = Compact(q);
+        if (qCompact.Length < 3) return [];
+        var words = Regex.Split(q, @"[^\p{L}\p{N}]+").Where(w => w.Length >= 3).ToHashSet();
+
+        var known = await db.Appointments.AsNoTracking()
+            .Select(a => new { a.VehicleId, a.VehicleLabel, a.CustomerName }).Distinct().ToListAsync(ct);
+
+        var matches = known.Where(k =>
+            {
+                var plate = Compact(PlateOf(k.VehicleLabel));
+                if (plate.Length >= 4 && qCompact.Contains(plate)) return true;
+                var digits = new string(plate.Where(char.IsDigit).ToArray());
+                if (digits.Length >= 4 && words.Contains(digits)) return true;
+                return k.CustomerName.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(p => p.Length >= 3 && words.Contains(p));
+            })
+            .GroupBy(k => k.VehicleId).Select(g => g.First()).Take(3).ToList();
+
+        var result = new List<LiveVehicle>();
+        foreach (var v in matches)
+        {
+            var appts = await db.Appointments.AsNoTracking().Where(a => a.VehicleId == v.VehicleId)
+                .OrderByDescending(a => a.SlotStart).ToListAsync(ct);
+            var jobIds = appts.Where(a => a.JobCardId != null).Select(a => a.JobCardId!.Value).ToList();
+            var jobs = await db.JobCards.AsNoTracking().Where(j => jobIds.Contains(j.Id)).ToDictionaryAsync(j => j.Id, ct);
+            var invoices = (await db.Invoices.AsNoTracking().Where(i => jobIds.Contains(i.JobCardId)).ToListAsync(ct))
+                .GroupBy(i => i.JobCardId).ToDictionary(g => g.Key, g => g.OrderByDescending(i => i.IssuedAt).First());
+
+            var visits = new List<LiveVisit>();
+            foreach (var a in appts.Take(8))
+            {
+                var job = a.JobCardId is { } jid && jobs.TryGetValue(jid, out var jj) ? jj : null;
+                var inv = job is not null && invoices.TryGetValue(job.Id, out var ii) ? ii : null;
+                visits.Add(new LiveVisit(workshop.ToLocal(a.SlotStart).ToString("yyyy-MM-dd"), a.ServiceName, a.Status.ToString(),
+                    await read.MechanicNameAsync(job?.MechanicId ?? a.MechanicId, ct), job?.Number, job?.Status.ToString(),
+                    inv?.Number, inv?.Total, inv?.Status.ToString()));
+            }
+            result.Add(new LiveVehicle(v.CustomerName, v.VehicleLabel, appts.Count, visits));
+        }
+        return result;
+    }
+
+    private static string Compact(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    private static string PlateOf(string label)
+    {
+        var open = label.LastIndexOf('(');
+        var close = label.LastIndexOf(')');
+        return open >= 0 && close > open ? label[(open + 1)..close] : label;
+    }
+
+    private static string? Short(string? s, int max) =>
+        string.IsNullOrWhiteSpace(s) ? null : s.Length <= max ? s : s[..max] + "…";
 
     private static double Overlap(DateTime start, DateTime end, int fromHour, int toHour)
     {

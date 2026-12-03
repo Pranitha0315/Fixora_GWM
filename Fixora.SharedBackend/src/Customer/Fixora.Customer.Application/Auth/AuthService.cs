@@ -12,13 +12,15 @@ public sealed record RegisterRequest(string Name, string Email, string Phone, st
 public sealed record OtpSentResponse(string Email, DateTime ExpiresAt, string? DevCode);
 public sealed record VerifyOtpRequest(string Email, string Code);
 public sealed record LoginRequest(string Email, string Password);
+/// <summary>Send ONE of them: IdToken (phone, Google's web button) or AccessToken (web popup from our own button).</summary>
+public sealed record GoogleLoginRequest(string? IdToken = null, string? AccessToken = null);
 public sealed record ForgotPasswordRequest(string Email);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
 public sealed record ProfileDto(Guid Id, string Name, string Email, string Phone, string PreferredLanguage, int LoyaltyPoints);
 public sealed record UpdateProfileRequest(string Name, string Phone, string PreferredLanguage);
 
 /// <summary>Email OTP registration, password login, JWT + rotating refresh tokens (BR-SF-01).</summary>
-public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITokenService tokens, IEmailSender email, IOptions<CustomerOptions> options, IClock clock)
+public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITokenService tokens, IEmailSender email, IOptions<CustomerOptions> options, IClock clock, IGoogleTokenVerifier google)
 {
     private readonly CustomerOptions _o = options.Value;
 
@@ -70,6 +72,45 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
         return await tokens.IssueAsync(customer.Id, Roles.Customer, customer.Name, ct);
     }
 
+    /// <summary>
+    /// Google Sign-In. Google has already proved the email, so no OTP is needed:
+    /// an existing account logs in, a new email gets a verified account on first use.
+    /// </summary>
+    public async Task<AuthTokens> GoogleLoginAsync(GoogleLoginRequest req, CancellationToken ct = default)
+    {
+        var g = !string.IsNullOrWhiteSpace(req.AccessToken)
+            ? await google.VerifyAccessTokenAsync(req.AccessToken, ct)
+            : await google.VerifyAsync(req.IdToken ?? "", ct);
+        var mail = Normalize(g.Email);
+        Guard.Against(!g.EmailVerified || !mail.Contains('@'), "This Google account has no verified email.");
+
+        var customer = await db.Customers.FirstOrDefaultAsync(c => c.Email == mail, ct);
+        if (customer is null)
+        {
+            customer = new CustomerAccount
+            {
+                Email = mail,
+                Name = string.IsNullOrWhiteSpace(g.Name) ? mail.Split('@')[0] : g.Name.Trim(),
+                // No password yet: Google (or "Forgot password") is the only way in.
+                PasswordHash = passwords.Hash(RandomSecret()),
+                EmailVerified = true,
+                CreatedAt = clock.UtcNow,
+            };
+            db.Customers.Add(customer);
+        }
+        else if (!customer.EmailVerified)
+        {
+            // An unverified sign-up was never proved. Drop its password so whoever
+            // typed it cannot log in to the real owner's account.
+            customer.PasswordHash = passwords.Hash(RandomSecret());
+            customer.EmailVerified = true;
+        }
+        await db.SaveChangesAsync(ct);
+        return await tokens.IssueAsync(customer.Id, Roles.Customer, customer.Name, ct);
+    }
+
+    private static string RandomSecret() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
     public async Task<OtpSentResponse> ForgotPasswordAsync(ForgotPasswordRequest req, CancellationToken ct = default)
     {
         var mail = Normalize(req.Email);
@@ -115,8 +156,10 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
         old.ForEach(o => o.ConsumedAt = clock.UtcNow);
         db.OtpChallenges.Add(new EmailOtpChallenge { Email = mail, Purpose = purpose, CodeHash = passwords.Hash(code), ExpiresAt = expires });
         await db.SaveChangesAsync(ct);
-        await email.SendAsync(mail, "Your Fixora code", $"Your Fixora verification code is {code}. It expires in {_o.OtpMinutes} minutes.", ct);
-        return new OtpSentResponse(mail, expires, _o.ExposeDevOtp ? code : null);
+        await email.SendAsync(mail, "Your FIXORA code",
+            $"Your FIXORA verification code is {code}.\n\nIt expires in {_o.OtpMinutes} minutes. If you did not ask for it, ignore this email.\n\nFIXORA Car Care", ct);
+        // Demo only: show the code on screen when no real email could carry it.
+        return new OtpSentResponse(mail, expires, _o.ExposeDevOtp && !email.Delivers ? code : null);
     }
 
     private async Task ConsumeOtpAsync(string mail, string purpose, string code, CancellationToken ct)

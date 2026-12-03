@@ -3,15 +3,16 @@ namespace Fixora.Manager.Contracts;
 public sealed record GarageDto(Guid Id, string Name, string Phone, string EmergencyPhone, string Address, double Lat, double Lng,
     string OpenTime, string CloseTime, bool OpenNow, string? NextOpening, bool LoyaltyEnabled, decimal LoyaltyPercent, decimal LoyaltyCapRupees);
 
-public sealed record ServiceDto(Guid Id, string Name, string Category, int StandardMinutes, decimal BasePrice);
+public sealed record ServiceDto(Guid Id, string Name, string Category, int StandardMinutes, decimal BasePrice, bool Active = true);
 
 public sealed record SlotDto(DateTime Start, DateTime End, int FreeBays);
 
-public sealed record BookingRequest(Guid VehicleId, Guid ServiceId, DateTime SlotStart, string? Notes, string? PromoCode, Guid? SuggestionId);
+/// <param name="UseLoyaltyPoints">Customer wants their safe-driving points taken off this job's invoice.</param>
+public sealed record BookingRequest(Guid VehicleId, Guid ServiceId, DateTime SlotStart, string? Notes, string? PromoCode, Guid? SuggestionId, bool UseLoyaltyPoints = false);
 
 public sealed record BookingDto(Guid Id, Guid CustomerId, string CustomerName, Guid VehicleId, string VehicleLabel, Guid ServiceId, string ServiceName,
     DateTime SlotStart, DateTime SlotEnd, string Status, string Source, Guid? JobCardId, Guid? BayId, string? BayName, Guid? MechanicId, string? MechanicName,
-    string? Notes, string? PromoCode, string? DeclineReason, DateTime CreatedAt, string? ManagerNote = null);
+    string? Notes, string? PromoCode, string? DeclineReason, DateTime CreatedAt, string? ManagerNote = null, bool UseLoyaltyPoints = false);
 
 /// <summary>One page of a list (audit F07). Total = all matching rows.</summary>
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int Total);

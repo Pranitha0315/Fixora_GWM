@@ -19,10 +19,13 @@ public interface ICustomerDb
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 
-/// <summary>Sends OTP emails. Development implementation logs the code.</summary>
+/// <summary>Sends OTP emails (real SMTP when Email settings are set; otherwise only logged).</summary>
 public interface IEmailSender
 {
     Task SendAsync(string to, string subject, string body, CancellationToken ct = default);
+
+    /// <summary>True when the email really reaches the inbox, so the code must not be shown on screen.</summary>
+    bool Delivers => false;
 }
 
 public sealed class CustomerOptions

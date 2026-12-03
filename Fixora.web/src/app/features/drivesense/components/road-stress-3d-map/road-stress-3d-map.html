@@ -1,0 +1,36 @@
+<div class="ds3d" [style.height.px]="height()">
+  <div
+    #box
+    class="ds3d-canvas"
+    role="region"
+    aria-label="3D road-stress map of aggregated areas. Use the table below for the same data."
+  ></div>
+
+  @if (state() === 'ready') {
+    <div class="ds3d-tools" role="toolbar" aria-label="Map view">
+      <button type="button" (click)="toggle3d()" [attr.aria-pressed]="is3d()" data-testid="ds3d-toggle">
+        {{ is3d() ? '2D view' : '3D view' }}
+      </button>
+      <button type="button" (click)="toggleRotate()" [attr.aria-pressed]="rotating()" data-testid="ds3d-rotate">
+        {{ rotating() ? 'Stop rotating' : 'Rotate' }}
+      </button>
+      <button type="button" (click)="resetView()" data-testid="ds3d-reset">Reset view</button>
+    </div>
+
+    <div class="ds3d-legend" aria-hidden="true">
+      <strong>Road stress</strong>
+      <span><i class="low"></i>Low</span>
+      <span><i class="medium"></i>Medium</span>
+      <span><i class="high"></i>High</span>
+      <small>Number on pin = rough road %</small>
+    </div>
+
+    <p class="ds3d-hint" aria-hidden="true">Right-click + drag (or Ctrl + drag) to tilt and rotate</p>
+  } @else if (state() === 'loading') {
+    <p class="ds3d-status" role="status">Loading 3D map…</p>
+  } @else {
+    <p class="ds3d-status" role="status" data-testid="map-unavailable">
+      The 3D map needs WebGL and an internet connection. The table below shows the same areas.
+    </p>
+  }
+</div>

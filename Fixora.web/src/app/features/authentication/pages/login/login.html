@@ -1,0 +1,197 @@
+<main class="login-page" [class.dark-theme]="isDarkMode()">
+
+  <!-- Light / dark theme switch -->
+  <div class="theme-switch" role="group" aria-label="Appearance theme">
+    <button type="button" class="theme-option" [class.active]="!isDarkMode()"
+            [attr.aria-pressed]="!isDarkMode()" aria-label="Light theme" (click)="setTheme(false)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+      </svg>
+    </button>
+    <button type="button" class="theme-option" [class.active]="isDarkMode()"
+            [attr.aria-pressed]="isDarkMode()" aria-label="Dark theme" (click)="setTheme(true)">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="login-layout">
+
+    <!-- Branding -->
+    <section class="brand-side" aria-labelledby="hero-title">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <div class="brand-name">
+          <strong>FIXORA</strong>
+          <span>MANAGER PORTAL</span>
+        </div>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-tagline">Smart Garage Management</span>
+      </div>
+
+      <div class="hero">
+        <h1 id="hero-title">
+          Your Workshop Operations
+          <span>In One Platform</span>
+        </h1>
+        <p class="hero-description">
+          Manage bookings, job cards, vehicles, inventory and workshop
+          operations with real-time visibility and control.
+        </p>
+      </div>
+
+      <ul class="feature-list" aria-label="FIXORA capabilities">
+        <li class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M7 3v4M17 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" />
+            </svg>
+          </span>
+          <span class="feature-label">Bookings &amp; Job Management</span>
+        </li>
+        <li class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.6L3.5 17.2a2 2 0 0 0 2.8 2.8l5.3-5.3a4.5 4.5 0 0 0 5.6-5.9l-2.7 2.7-2.3-.5-.5-2.3z" />
+            </svg>
+          </span>
+          <span class="feature-label">Workshop Operations</span>
+        </li>
+        <li class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="4" y="12" width="4" height="8" rx="1" />
+              <rect x="10" y="7" width="4" height="13" rx="1" />
+              <rect x="16" y="3" width="4" height="17" rx="1" />
+            </svg>
+          </span>
+          <span class="feature-label">Business Insights</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Login card -->
+    <section class="card-side" aria-labelledby="login-title">
+      <div class="login-card">
+        <span class="card-mark" aria-hidden="true">F</span>
+
+        <div class="card-brand">
+          <strong>FIXORA</strong>
+          <span class="card-portal">MANAGER PORTAL</span>
+        </div>
+
+        <h2 id="login-title">Welcome back</h2>
+        <p class="login-subtitle">Sign in to your manager workspace.</p>
+
+        <form class="login-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+
+          <div class="form-field">
+            <label for="email">Email address</label>
+            <div class="input-wrap">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+              <input id="email" type="email" formControlName="email"
+                     placeholder="Enter your email address" autocomplete="username"
+                     [attr.aria-invalid]="loginForm.controls.email.invalid &&
+                       (loginForm.controls.email.touched || submitted())"
+                     [attr.aria-describedby]="loginForm.controls.email.invalid &&
+                       (loginForm.controls.email.touched || submitted()) ? 'email-error' : null" />
+            </div>
+            @if (loginForm.controls.email.invalid &&
+                 (loginForm.controls.email.touched || submitted())) {
+              <small class="field-error" id="email-error" role="alert">
+                Enter a valid email address.
+              </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              <input id="password" [type]="showPassword() ? 'text' : 'password'"
+                     formControlName="password" placeholder="Enter your password"
+                     autocomplete="current-password"
+                     [attr.aria-invalid]="loginForm.controls.password.invalid &&
+                       (loginForm.controls.password.touched || submitted())"
+                     [attr.aria-describedby]="loginForm.controls.password.invalid &&
+                       (loginForm.controls.password.touched || submitted()) ? 'password-error' : null" />
+              <button class="password-toggle" type="button" (click)="togglePassword()"
+                      [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                      [attr.aria-pressed]="showPassword()">
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c5 0 9 7 9 7a16 16 0 0 1-3 3.6" />
+                    <path d="M6.4 6.4C3.9 8 3 12 3 12s4 7 9 7c1.3 0 2.6-.4 3.7-1" />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (loginForm.controls.password.invalid &&
+                 (loginForm.controls.password.touched || submitted())) {
+              <small class="field-error" id="password-error" role="alert">
+                Password is required.
+              </small>
+            }
+          </div>
+
+          <div class="login-options">
+            <label class="remember-me" title="Stay signed in on this computer">
+              <input type="checkbox" formControlName="rememberMe" />
+              <span>Remember me</span>
+            </label>
+            <!-- mousedown keeps focus in the field, so leaving it does not flag the empty form in red. -->
+            <a class="forgot-password" routerLink="/login/forgot-password" data-testid="forgot-password-link"
+               [queryParams]="forgotParams()" (mousedown)="$event.preventDefault()">
+              Forgot password?
+            </a>
+          </div>
+
+          <button class="login-button" type="submit"
+                  [disabled]="loginForm.invalid || isLoading()" [attr.aria-busy]="isLoading()">
+            <span>{{ isLoading() ? 'Signing in...' : 'Sign in' }}</span>
+            <span class="signin-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+
+          <p class="sr-only" role="status" aria-live="polite">
+            {{ isLoading() ? 'Signing in, please wait.' : '' }}
+          </p>
+
+          @if (loginMessage()) {
+            <p class="login-feedback" role="alert">{{ loginMessage() }}</p>
+          }
+        </form>
+
+        <p class="security-note">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          </svg>
+          Secure access for authorized staff
+        </p>
+      </div>
+    </section>
+
+  </div>
+</main>

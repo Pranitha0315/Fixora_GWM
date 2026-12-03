@@ -1,0 +1,91 @@
+<section class="ds-page">
+  <header class="ds-header">
+    <div>
+      <h1>DriveSense</h1>
+      <p>
+        Aggregated road-stress analytics for the workshop area.
+        Customer names, registrations, vehicle IDs, trip histories, and GPS traces are never shown.
+      </p>
+    </div>
+  </header>
+
+  <fx-alert
+    tone="info"
+    title="Privacy protection"
+    message="Road-stress areas are aggregated server-side to coarse geohash centres, and low-vehicle areas are withheld by the backend."
+  />
+
+  <section class="ds-panel" aria-labelledby="ds-scores-heading">
+    <div class="ds-panel-head">
+      <h2 id="ds-scores-heading">Score and wear</h2>
+    </div>
+
+    <app-score-wear-charts [unavailable]="state.aggregateUnavailable" />
+  </section>
+
+  <section class="ds-panel" aria-labelledby="ds-map-heading">
+    <div class="ds-panel-head">
+      <h2 id="ds-map-heading">Road-stress heatmap</h2>
+    </div>
+
+    <div class="ds-filters">
+      <div
+        role="radiogroup"
+        aria-label="Road-stress window"
+        class="ds-group"
+        (keydown)="onWindowKeydown($event)"
+      >
+        @for (option of windows; track option) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="state.window() === option"
+            [attr.tabindex]="state.window() === option ? 0 : -1"
+            (click)="setWindow(option)"
+          >
+            {{ option }} days
+          </button>
+        }
+      </div>
+      <div
+        role="radiogroup"
+        aria-label="Road-stress level"
+        class="ds-group"
+        (keydown)="onLevelKeydown($event)"
+      >
+        @for (option of levelFilters; track option) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="state.levelFilter() === option"
+            [attr.tabindex]="state.levelFilter() === option ? 0 : -1"
+            (click)="setLevel(option)"
+          >
+            {{ levelLabel(option) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (state.mapPhase() === 'loading') {
+      <fx-loading-state
+        message="Loading road stress"
+        description="Reading aggregated areas for the selected window."
+      />
+    } @else if (state.mapPhase() === 'error') {
+      @if (state.mapError(); as mapError) {
+        <fx-error-state
+          title="Road stress is unavailable"
+          [description]="mapError.message"
+          [showRetry]="!mapError.requiresSignIn && mapError.kind !== 'forbidden'"
+          (retryRequested)="reloadMap()"
+        />
+      }
+    } @else if (state.mapPhase() === 'ready') {
+      <app-road-stress-heatmap
+        [view]="state.roadStress()"
+        [activeLevel]="state.levelFilter()"
+      />
+    }
+  </section>
+</section>

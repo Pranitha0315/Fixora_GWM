@@ -1,0 +1,193 @@
+:root {
+  /* Brand colours */
+  --fx-color-primary: #0f766e;
+  --fx-color-primary-hover: #115e59;
+  --fx-color-secondary: #0d9488;
+  --fx-color-primary-light: #ccfbf1;
+
+  /* Surface colours */
+  --fx-color-background: #f1f5f9;
+  --fx-color-surface: #ffffff;
+  --fx-color-border: #e2e8f0;
+
+  /* Typography colours */
+  --fx-color-text: #0f172a;
+  --fx-color-text-muted: #475569;
+  --fx-color-text-inverse: #ffffff;
+
+  /* Semantic colours */
+  --fx-color-success: #15803d;
+  --fx-color-success-light: #dcfce7;
+
+  --fx-color-warning: #b45309;
+  --fx-color-warning-light: #fef3c7;
+
+  --fx-color-danger: #b91c1c;
+  --fx-color-danger-hover: #991b1b;
+  --fx-color-danger-light: #fee2e2;
+
+  --fx-color-info: #1d4ed8;
+  --fx-color-info-light: #dbeafe;
+
+  --fx-color-disabled: #e2e8f0;
+  --fx-color-disabled-text: #64748b;
+  --fx-color-focus: #0f766e;
+
+  /* Typography */
+  --fx-font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+
+  --fx-font-xs: 0.75rem;
+  --fx-font-sm: 0.875rem;
+  --fx-font-md: 1rem;
+  --fx-font-lg: 1.125rem;
+  --fx-font-xl: 1.25rem;
+  --fx-font-2xl: 1.5rem;
+  --fx-font-3xl: 1.875rem;
+
+  --fx-weight-normal: 400;
+  --fx-weight-medium: 500;
+  --fx-weight-semibold: 600;
+  --fx-weight-bold: 700;
+
+  --fx-line-height: 1.5;
+
+  /* Spacing */
+  --fx-space-1: 4px;
+  --fx-space-2: 8px;
+  --fx-space-3: 12px;
+  --fx-space-4: 16px;
+  --fx-space-5: 20px;
+  --fx-space-6: 24px;
+  --fx-space-8: 32px;
+  --fx-space-10: 40px;
+  --fx-space-12: 48px;
+
+  /* Border radius */
+  --fx-radius-sm: 4px;
+  --fx-radius-md: 8px;
+  --fx-radius-lg: 12px;
+  --fx-radius-xl: 16px;
+  --fx-radius-full: 9999px;
+
+  /* Elevation */
+  --fx-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --fx-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+  --fx-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+
+  /* Layout */
+  --fx-sidebar-width: 232px;
+  --fx-topbar-height: 64px;
+  --fx-control-height: 44px;
+
+  /* Layering */
+  --fx-z-sticky: 10;
+  --fx-z-dropdown: 100;
+  --fx-z-modal: 1000;
+  --fx-z-toast: 1100;
+
+  /* Semantic surface aliases (used by feature pages) */
+  --fx-color-surface-muted: #f8fafc;
+  --fx-color-surface-hover: #f1f5f9;
+  --fx-color-on-primary: #ffffff;
+  --fx-page-max-width: 1280px;
+  --fx-card-padding: 16px;
+
+  --fx-surface: var(--fx-color-surface);
+  --fx-surface-muted: var(--fx-color-surface-muted);
+  --fx-surface-hover: var(--fx-color-surface-hover);
+  --fx-border: var(--fx-color-border);
+  --fx-text: var(--fx-color-text);
+  --fx-text-primary: var(--fx-color-text);
+  --fx-text-secondary: var(--fx-color-text-muted);
+  --fx-primary: var(--fx-color-primary);
+  --fx-primary-hover: var(--fx-color-primary-hover);
+  --fx-success: var(--fx-color-success);
+  --fx-warning: var(--fx-color-warning);
+  --fx-warning-surface: var(--fx-color-warning-light);
+  --fx-danger: var(--fx-color-danger);
+  --fx-danger-surface: var(--fx-color-danger-light);
+  --fx-badge-background: var(--fx-color-primary-light);
+  --fx-badge-color: var(--fx-color-primary);
+
+  /* Legacy token family used by Job Cards / FixProof / Vehicles (aliases) */
+  --space-1: var(--fx-space-1);
+  --space-2: var(--fx-space-2);
+  --space-3: var(--fx-space-3);
+  --space-4: var(--fx-space-4);
+  --space-5: var(--fx-space-5);
+  --space-6: var(--fx-space-6);
+  --text-xs: var(--fx-font-xs);
+  --text-sm: var(--fx-font-sm);
+  --text-md: var(--fx-font-md);
+  --text-lg: var(--fx-font-lg);
+  --text-xl: var(--fx-font-xl);
+  --text-2xl: var(--fx-font-2xl);
+  --font-medium: var(--fx-weight-medium);
+  --font-semibold: var(--fx-weight-semibold);
+  --font-bold: var(--fx-weight-bold);
+  --radius-sm: var(--fx-radius-sm);
+  --radius-md: var(--fx-radius-md);
+  --radius-lg: var(--fx-radius-lg);
+  --color-text-primary: var(--fx-color-text);
+  --color-text-secondary: var(--fx-color-text-muted);
+  --color-border: var(--fx-color-border);
+  --color-surface: var(--fx-color-surface);
+  --color-surface-subtle: var(--fx-color-surface-muted);
+  --color-primary: var(--fx-color-primary);
+  --color-danger: var(--fx-color-danger);
+
+  /* Motion */
+  --fx-transition-fast: 150ms ease;
+  --fx-transition-normal: 250ms ease;
+}
+/* FIXORA Manager Portal - Dark Theme */
+:root.dark-theme {
+  --fx-color-primary: #14d8c8;
+  --fx-color-primary-hover: #5eead4;
+  --fx-color-secondary: #0d9488;
+  --fx-color-primary-light: #134e4a;
+
+  --fx-color-background: #0b1423;
+  --fx-color-surface: #112233;
+  --fx-color-surface-muted: #172a3b;
+  --fx-color-surface-hover: #1b3248;
+  --fx-color-border: #294356;
+
+  --fx-color-text: #f1f5f9;
+  --fx-color-text-muted: #94a3b8;
+  --fx-color-text-inverse: #0f172a;
+  --fx-color-on-primary: #0f172a;
+
+  --fx-color-success: #22c55e;
+  --fx-color-success-light: #052e16;
+
+  --fx-color-warning: #f59e0b;
+  --fx-color-warning-light: #422006;
+
+  --fx-color-danger: #f87171;
+  --fx-color-danger-hover: #fca5a5;
+  --fx-color-danger-light: #450a0a;
+
+  --fx-color-info: #60a5fa;
+  --fx-color-info-light: #172554;
+
+  --fx-color-disabled: #334155;
+  --fx-color-disabled-text: #94a3b8;
+  --fx-color-focus: #2dd4bf;
+
+  --fx-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --fx-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --fx-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+/* FIXORA Sidebar Theme Tokens (navy in both themes) */
+:root {
+  --fx-sidebar-background: #071522;
+  --fx-sidebar-text: #f1f5f9;
+  --fx-sidebar-muted: #94a3b8;
+  --fx-sidebar-heading: #94a3b8;
+  --fx-sidebar-link: #cbd5e1;
+  --fx-sidebar-hover: rgba(148, 163, 184, 0.12);
+  --fx-sidebar-active: rgba(45, 212, 191, 0.16);
+  --fx-sidebar-active-text: #2dd4bf;
+  --fx-sidebar-border: rgba(148, 163, 184, 0.18);
+}
