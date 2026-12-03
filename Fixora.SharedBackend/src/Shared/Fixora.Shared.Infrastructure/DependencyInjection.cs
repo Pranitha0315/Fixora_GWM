@@ -37,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<ITokenService, TokenService>();
         services.Configure<GoogleAuthOptions>(config.GetSection("Google"));
+        services.Configure<Email.EmailOptions>(config.GetSection("Email"));
+        services.AddSingleton<IMailer, Email.SmtpMailer>();
         services.AddHttpClient<IGoogleTokenVerifier, GoogleTokenVerifier>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<IPushSender, LoggingPushSender>();

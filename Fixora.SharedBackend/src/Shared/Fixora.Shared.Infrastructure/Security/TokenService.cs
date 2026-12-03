@@ -84,6 +84,13 @@ public sealed class TokenService(SharedDbContext db, IOptions<JwtOptions> option
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task RevokeAllAsync(Guid userId, CancellationToken ct = default)
+    {
+        var open = await db.RefreshTokens.Where(r => r.UserId == userId && r.RevokedAt == null).ToListAsync(ct);
+        foreach (var r in open) r.RevokedAt = clock.UtcNow;
+        await db.SaveChangesAsync(ct);
+    }
+
     private static string HashToken(string token)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

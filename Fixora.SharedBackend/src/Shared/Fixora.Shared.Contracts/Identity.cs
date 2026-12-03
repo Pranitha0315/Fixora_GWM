@@ -20,6 +20,21 @@ public interface ITokenService
     Task<AuthTokens> RefreshAsync(string refreshToken, CancellationToken ct = default);
 
     Task RevokeAsync(string refreshToken, CancellationToken ct = default);
+
+    /// <summary>Signs a user out everywhere (after a password reset). Default: nothing to revoke.</summary>
+    Task RevokeAllAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+}
+
+/// <summary>Sends emails such as one-time codes. Real SMTP when it is set up; otherwise only logged.</summary>
+public interface IMailer
+{
+    /// <summary>True when a mail server is set up, so a code really reaches the inbox.</summary>
+    bool Delivers { get; }
+
+    /// <summary>Demo only: no mail server and Email:DevShowCode is on, so screens may show the code.</summary>
+    bool ShowCodesForDemo { get; }
+
+    Task SendAsync(string to, string subject, string textBody, CancellationToken ct = default);
 }
 
 /// <summary>A Google account, proved by a Google Sign-In ID token.</summary>

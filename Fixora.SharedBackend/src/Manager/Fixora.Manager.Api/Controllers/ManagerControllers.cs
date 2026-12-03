@@ -42,6 +42,22 @@ public sealed class ManagerAuthController(StaffAuthService auth) : ControllerBas
     [AllowAnonymous]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     public Task<AuthTokens> Login(StaffLoginRequest req, CancellationToken ct) => auth.LoginAsync(req, ct);
+
+    /// <summary>Forgot password: emails a 6-digit code to an owner or manager account.</summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+    public Task<StaffCodeSentResponse> ForgotPassword(StaffForgotPasswordRequest req, CancellationToken ct) => auth.ForgotPasswordAsync(req, ct);
+
+    /// <summary>Code + new password. Signs the account out on every device.</summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
+    public async Task<IActionResult> ResetPassword(StaffResetPasswordRequest req, CancellationToken ct)
+    {
+        await auth.ResetPasswordAsync(req, ct);
+        return NoContent();
+    }
 }
 
 [Route("api/v1/manager/dashboard")]

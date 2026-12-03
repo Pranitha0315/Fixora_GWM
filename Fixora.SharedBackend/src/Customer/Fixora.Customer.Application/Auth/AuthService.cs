@@ -156,8 +156,10 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
         old.ForEach(o => o.ConsumedAt = clock.UtcNow);
         db.OtpChallenges.Add(new EmailOtpChallenge { Email = mail, Purpose = purpose, CodeHash = passwords.Hash(code), ExpiresAt = expires });
         await db.SaveChangesAsync(ct);
-        await email.SendAsync(mail, "Your Fixora code", $"Your Fixora verification code is {code}. It expires in {_o.OtpMinutes} minutes.", ct);
-        return new OtpSentResponse(mail, expires, _o.ExposeDevOtp ? code : null);
+        await email.SendAsync(mail, "Your FIXORA code",
+            $"Your FIXORA verification code is {code}.\n\nIt expires in {_o.OtpMinutes} minutes. If you did not ask for it, ignore this email.\n\nFIXORA Car Care", ct);
+        // Demo only: show the code on screen when no real email could carry it.
+        return new OtpSentResponse(mail, expires, _o.ExposeDevOtp && !email.Delivers ? code : null);
     }
 
     private async Task ConsumeOtpAsync(string mail, string purpose, string code, CancellationToken ct)

@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ApprovalWorkflowService>();
         services.AddScoped<ChangeRequestService>();
         services.AddScoped<StaffAuthService>();
+        services.AddSingleton<StaffResetCodes>();
         services.AddScoped<InvitationService>();
         services.AddScoped<WorkshopSettingsService>();
         services.AddScoped<DashboardService>();

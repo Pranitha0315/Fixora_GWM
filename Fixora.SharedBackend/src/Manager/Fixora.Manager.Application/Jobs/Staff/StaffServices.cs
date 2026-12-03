@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Fixora.Customer.Contracts;
 using Fixora.Manager.Application.Common;
@@ -11,6 +12,27 @@ using Microsoft.EntityFrameworkCore;
 namespace Fixora.Manager.Application.Staff;
 
 public sealed record StaffLoginRequest(string Email, string Password);
+public sealed record StaffForgotPasswordRequest(string Email);
+public sealed record StaffResetPasswordRequest(string Email, string Code, string NewPassword);
+/// <param name="DevCode">Demo only (no mail server): the code, so the viva can run without email.</param>
+public sealed record StaffCodeSentResponse(string Email, DateTime ExpiresAt, string? DevCode);
+
+/// <summary>
+/// Password-reset codes for staff, kept in memory for 10 minutes (hashed, 5 tries).
+/// No database table: a backend restart only means asking for a new code.
+/// </summary>
+public sealed class StaffResetCodes
+{
+    public sealed class Entry
+    {
+        public string CodeHash = "";
+        public DateTime ExpiresAt;
+        public DateTime SentAt;
+        public int Attempts;
+    }
+
+    public ConcurrentDictionary<string, Entry> Items { get; } = new(StringComparer.Ordinal);
+}
 public sealed record CreateInvitationRequest(string Name, string Phone);
 public sealed record InvitationDto(Guid Id, string Name, string Phone, string Token, string Link, DateTime ExpiresAt, string Status);
 public sealed record WorkshopSettingsDto(string Name, string Phone, string EmergencyPhone, string Address, string OpenTime, string CloseTime,
@@ -20,14 +42,68 @@ public sealed record ServiceUpsert(string Name, string Category, int StandardMin
 public sealed record DashboardDto(int TodayBookings, int PendingBookings, int ActiveJobs, int ProposalsToReview, int ApprovalsToRelease,
     int ChangeRequestsToReview, int OpenSos, int LowStockParts, int UnpaidInvoices, decimal RevenueThisWeek, decimal RevenueLastWeek, decimal PlatformEarningsThisMonth);
 
-public sealed class StaffAuthService(IManagerDb db, IPasswordService passwords, ITokenService tokens)
+public sealed class StaffAuthService(IManagerDb db, IPasswordService passwords, ITokenService tokens, IMailer mailer, StaffResetCodes codes, IClock clock)
 {
+    public const int CodeMinutes = 10;
+    public const int MaxAttempts = 5;
+
     public async Task<AuthTokens> LoginAsync(StaffLoginRequest req, CancellationToken ct = default)
     {
         var email = (req.Email ?? "").Trim().ToLowerInvariant();
         var staff = await db.Staff.FirstOrDefaultAsync(s => s.Email == email, ct);
         if (staff is null || !passwords.Verify(staff.PasswordHash, req.Password ?? "")) throw new UnauthorizedAppException();
         return await tokens.IssueAsync(staff.Id, staff.Role, staff.Name, ct);
+    }
+
+    /// <summary>
+    /// Forgot password (owner or manager): emails a 6-digit code. The answer is the same whether
+    /// or not the email belongs to staff, so this endpoint cannot be used to find accounts.
+    /// </summary>
+    public async Task<StaffCodeSentResponse> ForgotPasswordAsync(StaffForgotPasswordRequest req, CancellationToken ct = default)
+    {
+        var email = (req.Email ?? "").Trim().ToLowerInvariant();
+        var now = clock.UtcNow;
+        var staff = await db.Staff.AsNoTracking().FirstOrDefaultAsync(s => s.Email == email, ct);
+        if (staff is null) return new StaffCodeSentResponse(email, now.AddMinutes(CodeMinutes), null);
+
+        // A code sent in the last 30 seconds is still on its way: do not send another one.
+        if (codes.Items.TryGetValue(email, out var recent) && recent.SentAt > now.AddSeconds(-30))
+            return new StaffCodeSentResponse(email, recent.ExpiresAt, null);
+
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("000000");
+        var entry = new StaffResetCodes.Entry { CodeHash = passwords.Hash(code), ExpiresAt = now.AddMinutes(CodeMinutes), SentAt = now };
+        codes.Items[email] = entry;
+        await mailer.SendAsync(staff.Email, "Your FIXORA password reset code",
+            $"Hi {staff.Name},\n\nYour FIXORA password reset code is {code}. It expires in {CodeMinutes} minutes.\n\n" +
+            "If you did not ask for this, ignore this email. Your password stays the same.\n\nFIXORA Workshop Portal", ct);
+        return new StaffCodeSentResponse(email, entry.ExpiresAt, mailer.ShowCodesForDemo ? code : null);
+    }
+
+    /// <summary>Checks the code (5 tries), sets the new password and signs the account out everywhere.</summary>
+    public async Task ResetPasswordAsync(StaffResetPasswordRequest req, CancellationToken ct = default)
+    {
+        var email = (req.Email ?? "").Trim().ToLowerInvariant();
+        Guard.Against((req.NewPassword ?? "").Length < 8, "Password must be at least 8 characters.");
+        if (!codes.Items.TryGetValue(email, out var entry) || entry.ExpiresAt <= clock.UtcNow)
+            throw new AppException(400, "otp_expired", "The code has expired. Ask for a new one.");
+
+        if (!passwords.Verify(entry.CodeHash, (req.Code ?? "").Trim()))
+        {
+            var left = MaxAttempts - Interlocked.Increment(ref entry.Attempts);
+            if (left <= 0)
+            {
+                codes.Items.TryRemove(email, out _);
+                throw new AppException(400, "otp_locked", "Too many wrong codes. Ask for a new one.");
+            }
+            throw new AppException(400, "otp_invalid", $"Wrong code. {left} attempt(s) left.");
+        }
+
+        var staff = await db.Staff.FirstOrDefaultAsync(s => s.Email == email, ct)
+            ?? throw new AppException(400, "otp_expired", "The code has expired. Ask for a new one.");
+        staff.PasswordHash = passwords.Hash(req.NewPassword!);
+        await db.SaveChangesAsync(ct);
+        codes.Items.TryRemove(email, out _);
+        await tokens.RevokeAllAsync(staff.Id, ct);
     }
 }
 
