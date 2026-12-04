@@ -20,6 +20,7 @@ public interface IWorkshopGateway
     Task<ProposalDto> DecideItemsAsync(Guid customerId, Guid proposalId, DecideItemsRequest request, string idempotencyKey, CancellationToken ct = default);
     Task<ChangeRequestDto> CreateChangeRequestAsync(Guid customerId, Guid jobId, ChangeRequestCreate request, CancellationToken ct = default);
     Task<IReadOnlyList<InvoiceDto>> ListInvoicesAsync(Guid customerId, CancellationToken ct = default);
+    Task<InvoiceDto> PayInvoiceByCardAsync(Guid customerId, Guid invoiceId, CardPaymentRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<ServiceHistoryDto>> GetServiceHistoryAsync(Guid customerId, Guid? vehicleId, CancellationToken ct = default);
 }
 

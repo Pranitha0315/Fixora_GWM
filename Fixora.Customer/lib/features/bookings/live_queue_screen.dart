@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/backend/api_client.dart';
 import '../../core/core.dart';
+import '../../data/remote/customer_backend.dart';
 import '../job/widgets/job_widgets.dart';
 
 /// Live queue & explainable ETA (USP 5).
@@ -57,6 +59,9 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
       );
     }
     final cancelled = b.state == BookingState.cancelled;
+    // Live mode: show only what the garage really told us (no demo queue, bays or mechanics).
+    final live = CustomerBackend.instance.live;
+    final waiting = b.statusLabel == 'Waiting for garage';
     final v = AppState.instance.vehicleById(b.vehicleId);
     final pos = b.queuePosition ?? 2;
     final start = b.date.add(Duration(minutes: 5 * pos));
@@ -90,14 +95,27 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
                           child: CustomPaint(size: const Size(112, 112), painter: _ArcPainter()),
                         ),
                       ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('YOU ARE', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                          Text('#$pos', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
-                          const Text('in queue', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                        ],
-                      ),
+                      if (live)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(waiting ? Icons.hourglass_top_rounded : Icons.event_available_rounded,
+                                color: Colors.white, size: 36),
+                            const SizedBox(height: 4),
+                            Text(cancelled ? 'CANCELLED' : waiting ? 'WAITING' : 'CONFIRMED',
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          ],
+                        )
+                      else
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('YOU ARE', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                            Text('#$pos', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
+                            const Text('in queue', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -106,12 +124,12 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Estimated start',
-                          style: TextStyle(color: Colors.white70, fontSize: 12.5)),
-                      Text(cancelled ? 'Cancelled' : time12(start),
+                      Text(live ? 'Your slot' : 'Estimated start',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+                      Text(cancelled ? 'Cancelled' : time12(live ? b.date : start),
                           style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
-                      Text('Ready by ~${time12(ready)} · ${v.name}',
+                      Text(live ? '${v.name} · ${b.statusLabel}' : 'Ready by ~${time12(ready)} · ${v.name}',
                           style: TextStyle(color: Colors.white.o(0.85), fontSize: 12)),
                       const SizedBox(height: 10),
                       Container(
@@ -130,13 +148,16 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
             ),
           ),
         ),
-        const SectionTitle('Why this ETA?', icon: Icons.lightbulb_outline_rounded),
+        SectionTitle(live ? 'Your booking' : 'Why this ETA?',
+            icon: live ? Icons.event_note_outlined : Icons.lightbulb_outline_rounded),
         FadeSlide(
           index: 1,
           child: FxCard(
             padding: const EdgeInsets.all(14),
             child: Column(
-              children: [
+              children: live
+                  ? _liveFacts(b, v, waiting, cancelled)
+                  : [
                 _reason(Icons.tire_repair_rounded, AppColors.primary, '+10 min',
                     'Bay 2 is finishing a wheel alignment', 'Started 9:55 AM, about 10 minutes left.'),
                 _reason(Icons.priority_high_rounded, AppColors.warning, '+5 min',
@@ -148,6 +169,7 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
             ),
           ),
         ),
+        if (!live) ...[
         const SectionTitle('Queue right now', icon: Icons.format_list_numbered_rounded),
         FadeSlide(
           index: 2,
@@ -180,6 +202,7 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
             ),
           ),
         ),
+        ],
         const SizedBox(height: 18),
         Row(
           children: [
@@ -188,7 +211,7 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
                 label: 'Reschedule',
                 icon: Icons.edit_calendar_outlined,
                 fontSize: 14.5,
-                onPressed: cancelled ? null : () => _reschedule(b),
+                onPressed: cancelled ? null : () => live ? _rescheduleLive(b) : _reschedule(b),
               ),
             ),
             const SizedBox(width: 12),
@@ -202,7 +225,7 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
                     ? null
                     : () {
                         setState(() => _checkedIn = true);
-                        showFxSnack(context, 'The garage knows you are coming. See you soon!');
+                        showFxSnack(context, live ? 'Safe trip! Your slot is at ${time12(b.date)}.' : 'The garage knows you are coming. See you soon!');
                       },
               ),
             ),
@@ -322,8 +345,85 @@ class _LiveQueueScreenState extends State<LiveQueueScreen> with SingleTickerProv
       ),
     );
     if (ok != true || !mounted) return;
-    AppState.instance.cancelBooking(b.id);
-    showFxSnack(context, 'Booking cancelled', icon: Icons.info_outline_rounded);
+    final backend = CustomerBackend.instance;
+    if (backend.live) {
+      try {
+        await backend.cancelBooking(b.id);
+      } on ApiException catch (e) {
+        if (mounted) showFxSnack(context, e.message, icon: Icons.error_outline_rounded);
+        return;
+      }
+    } else {
+      AppState.instance.cancelBooking(b.id);
+    }
+    if (mounted) showFxSnack(context, 'Booking cancelled', icon: Icons.info_outline_rounded);
+  }
+
+  /// Real facts from the garage for this booking: status, bay and mechanic.
+  List<Widget> _liveFacts(Booking b, Vehicle v, bool waiting, bool cancelled) {
+    final when = '${weekdayShort(b.date)}, ${dayMonthYear(b.date)} · ${time12(b.date)}';
+    return [
+      if (cancelled)
+        _reason(Icons.cancel_outlined, AppColors.danger, '', 'This booking was cancelled', when, last: true)
+      else ...[
+        waiting
+            ? _reason(Icons.hourglass_top_rounded, AppColors.warning, '', 'Waiting for the garage to confirm',
+                'You get a notification when the garage confirms $when.')
+            : _reason(Icons.event_available_rounded, AppColors.success, '', 'Confirmed for $when',
+                'Please arrive about 10 minutes early.'),
+        if (b.bay != null)
+          _reason(Icons.garage_outlined, AppColors.primary, '', '${b.bay} is reserved for you',
+              'Drive straight to ${b.bay} when you arrive.'),
+        b.mechanic != null
+            ? _reason(Icons.engineering_outlined, AppColors.success, '', '${b.mechanic} is your mechanic',
+                '${b.mechanic} is assigned to your ${v.name}.',
+                last: true)
+            : _reason(Icons.engineering_outlined, AppColors.textMuted, '', 'Mechanic not assigned yet',
+                'The garage assigns a mechanic when it confirms your booking.',
+                last: true),
+      ],
+    ];
+  }
+
+  /// Live reschedule: only times the garage really has free (today and the next two days).
+  Future<void> _rescheduleLive(Booking b) async {
+    final backend = CustomerBackend.instance;
+    final serviceId = b.serviceId;
+    if (serviceId == null) {
+      showFxSnack(context, 'Please call the garage to move this booking.', icon: Icons.info_outline_rounded);
+      return;
+    }
+    List<DateTime> options;
+    try {
+      final days = [for (var i = 0; i < 3; i++) DateTime(b.date.year, b.date.month, b.date.day + i)];
+      final all = <DateTime>[];
+      for (final d in days) {
+        all.addAll(await backend.freeSlots(serviceId, d));
+      }
+      options = all.where((t) => t != b.date).take(6).toList();
+    } on ApiException catch (e) {
+      if (mounted) showFxSnack(context, e.message, icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (!mounted) return;
+    if (options.isEmpty) {
+      showFxSnack(context, 'No free slots in the next few days. Please call the garage.', icon: Icons.info_outline_rounded);
+      return;
+    }
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => _LiveSlotSheet(options: options),
+    );
+    if (picked == null || !mounted) return;
+    try {
+      await backend.rescheduleBooking(b.id, picked);
+    } on ApiException catch (e) {
+      if (mounted) showFxSnack(context, e.message, icon: Icons.error_outline_rounded);
+      return;
+    }
+    if (mounted) showFxSnack(context, 'Moved to ${weekdayShort(picked)} ${time12(picked)}. The garage will confirm the new time.');
   }
 
   void _reschedule(Booking b) {
@@ -421,4 +521,56 @@ class _ArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Free slots from the garage; the customer picks one.
+class _LiveSlotSheet extends StatefulWidget {
+  const _LiveSlotSheet({required this.options});
+  final List<DateTime> options;
+
+  @override
+  State<_LiveSlotSheet> createState() => _LiveSlotSheetState();
+}
+
+class _LiveSlotSheetState extends State<_LiveSlotSheet> {
+  int _picked = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Reschedule', style: AppText.h1),
+            const SizedBox(height: 4),
+            Text('Only times the garage has free are shown.', style: AppText.muted),
+            const SizedBox(height: 14),
+            for (var i = 0; i < widget.options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: RadioCard(
+                  selected: _picked == i,
+                  color: AppColors.primary,
+                  title: '${weekdayShort(widget.options[i])}, ${dayMonthYear(widget.options[i])}',
+                  subtitle: time12(widget.options[i]),
+                  onTap: () => setState(() => _picked = i),
+                ),
+              ),
+            const SizedBox(height: 10),
+            PrimaryButton(
+              label: 'Confirm New Time',
+              icon: Icons.check_rounded,
+              onPressed: () => Navigator.of(context).pop(widget.options[_picked]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

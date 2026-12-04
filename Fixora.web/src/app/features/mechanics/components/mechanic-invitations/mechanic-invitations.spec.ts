@@ -16,8 +16,8 @@ const PENDING: MechanicInvitation = {
 describe('MechanicInvitations', () => {
   let fixture: ComponentFixture<MechanicInvitations>;
   let el: HTMLElement;
-  const api = { list: vi.fn(), create: vi.fn(), revoke: vi.fn() };
-  const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+  const api = { list: vi.fn(), create: vi.fn(), revoke: vi.fn(), resendSms: vi.fn() };
+  const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
   const q = (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
   const type = (id: string, value: string) => {
     const input = q(id) as HTMLInputElement;
@@ -95,5 +95,46 @@ describe('MechanicInvitations', () => {
   it('MI-06 builds the mechanic app link for the accept screen', () => {
     expect(invitationLink('A1B2C3D4E5', 'http://localhost:5001/')).toBe('http://localhost:5001/#/invite/accept?token=A1B2C3D4E5');
     expect(invitationLink('A1B2C3D4E5', null)).toBeNull();
+  });
+  function createWith(inv: MechanicInvitation): void {
+    api.create.mockReturnValue(of(inv));
+    type('inv-name', 'Kumar');
+    type('inv-phone', '0771234567');
+    fixture.componentInstance.send();
+    fixture.detectChanges();
+  }
+
+  it('MI-SMS-01 says the SMS went to the mechanic phone', () => {
+    createWith({ ...PENDING, phone: '0771234567', sms: 'sent' });
+    expect(q('inv-sms')?.textContent).toContain('SMS sent to 0771234567');
+    expect(toast.success).toHaveBeenCalled();
+    expect(q('inv-resend')).toBeTruthy();
+  });
+
+  it('MI-SMS-02 offers WhatsApp (code only, no localhost link) when SMS is not set up', () => {
+    createWith({ ...PENDING, phone: '0771234567', sms: 'off' });
+    expect(q('inv-sms')?.textContent).toContain('not set up');
+    expect(q('inv-resend')).toBeNull();
+    const wa = q('inv-whatsapp')?.getAttribute('href') ?? '';
+    expect(wa.startsWith('https://wa.me/94771234567?text=')).toBe(true);
+    const text = decodeURIComponent(wa.split('text=')[1]);
+    expect(text).toContain('A1B2C3D4E5');
+    expect(text).not.toContain('localhost');
+  });
+
+  it('MI-SMS-03 shows a failed SMS and sends it again', () => {
+    createWith({ ...PENDING, sms: 'failed: Gateway down' });
+    expect(q('inv-sms')?.textContent).toContain('Gateway down');
+    api.resendSms.mockReturnValue(of({ ...PENDING, sms: 'sent' }));
+    fixture.componentInstance.resendSms({ ...PENDING });
+    fixture.detectChanges();
+    expect(api.resendSms).toHaveBeenCalledWith('inv-1');
+    expect(q('inv-sms')?.textContent).toContain('SMS sent');
+  });
+
+  it('MI-SMS-04 reports a resend the server refuses', () => {
+    api.resendSms.mockReturnValue(throwError(() => new ApiError(503, 'SERVER_ERROR', 'A server error occurred.')));
+    fixture.componentInstance.resendSms(PENDING);
+    expect(toast.error).toHaveBeenCalledWith('SMS not sent', expect.stringContaining('WhatsApp'));
   });
 });

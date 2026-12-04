@@ -480,7 +480,7 @@ describe('Job Cards & FixProof Workspace Integration (K16)', () => {
     // Verify all 12 Manager Shell workspace routes remain intact
     const shell = appRoutes.find(r => r.path === '' && Array.isArray(r.children));
     const paths = shell?.children?.filter(r => r.path !== '').map(r => r.path);
-    expect(paths).toHaveLength(14);
+    expect(paths).toHaveLength(15);
     expect(paths).toContain('drivesense');
 
     const harness = await RouterTestingHarness.create();

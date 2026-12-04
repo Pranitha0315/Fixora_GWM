@@ -43,7 +43,11 @@ public sealed record ChangeRequestDto(Guid Id, Guid JobCardId, string JobNumber,
 public sealed record InvoiceLineDto(string Description, int Qty, decimal UnitPrice, decimal Amount);
 
 public sealed record InvoiceDto(Guid Id, string Number, Guid JobCardId, Guid CustomerId, decimal Subtotal, decimal Tax, decimal LoyaltyDiscount,
-    decimal Total, string Status, string? PaymentMethod, DateTime IssuedAt, DateTime? PaidAt, IReadOnlyList<InvoiceLineDto> Lines);
+    decimal Total, string Status, string? PaymentMethod, DateTime IssuedAt, DateTime? PaidAt, IReadOnlyList<InvoiceLineDto> Lines,
+    string? PaymentReference = null);
+
+/// <summary>Customer pays an invoice in the app with their saved card: brand and last four digits only.</summary>
+public sealed record CardPaymentRequest(string Brand, string Last4);
 
 public sealed record JobDetailDto(JobSummaryDto Job, IReadOnlyList<ProgressDto> Timeline, IReadOnlyList<IssueDto> Issues,
     IReadOnlyList<ProposalDto> Proposals, IReadOnlyList<ChangeRequestDto> ChangeRequests, InvoiceDto? Invoice, QueueEstimateDto Queue);

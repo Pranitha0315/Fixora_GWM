@@ -252,7 +252,7 @@ class _DiagnosisReportScreenState extends State<DiagnosisReportScreen> {
               Expanded(
                 child: Text(
                   'AI Diagnosis Assistant suggested this cause from your symptoms, OBD code and thermal image. '
-                  'Final diagnosis confirmed by ${MockData.mechanicName}.',
+                  'Final diagnosis confirmed by ${JobStore.instance.mechanicDisplayName}.',
                   style: AppText.muted.copyWith(color: AppColors.text, fontSize: 12.5),
                 ),
               ),

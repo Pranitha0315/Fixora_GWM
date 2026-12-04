@@ -54,7 +54,7 @@ class _ApprovalRequestScreenState extends State<ApprovalRequestScreen> {
     await showSuccessDialog<void>(
       context,
       title: 'Estimate Approved!',
-      message: 'Thank you. ${MockData.mechanicName} will start the repair now. '
+      message: 'Thank you. ${JobStore.instance.mechanicDisplayName} will start the repair now. '
           'You can follow every step live.',
       actions: (dialogContext) => [
         Expanded(

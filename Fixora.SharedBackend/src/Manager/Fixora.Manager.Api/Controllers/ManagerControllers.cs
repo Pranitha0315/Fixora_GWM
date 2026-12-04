@@ -156,6 +156,7 @@ public sealed class MechanicsController(MechanicRosterService roster, Invitation
     [HttpGet] public Task<IReadOnlyList<MechanicRosterDto>> List(CancellationToken ct) => roster.ListAsync(ct);
     [HttpGet("invitations")] public Task<IReadOnlyList<InvitationDto>> Invitations(CancellationToken ct) => invitations.ListAsync(ct);
     [HttpPost("invitations")] public Task<InvitationDto> Invite(CreateInvitationRequest req, CancellationToken ct) => invitations.CreateAsync(StaffId, req, ct);
+    [HttpPost("invitations/{id:guid}/sms")] public Task<InvitationDto> ResendSms(Guid id, CancellationToken ct) => invitations.ResendSmsAsync(id, ct);
     [HttpDelete("invitations/{id:guid}")] public async Task<IActionResult> Revoke(Guid id, CancellationToken ct) { await invitations.RevokeAsync(id, ct); return NoContent(); }
 }
 

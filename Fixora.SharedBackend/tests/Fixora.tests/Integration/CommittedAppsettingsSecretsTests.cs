@@ -62,4 +62,14 @@ public sealed class CommittedAppsettingsSecretsTests
             return;
         Assert.True(string.IsNullOrWhiteSpace(pw.GetString()), "Email:AppPassword must be empty in committed appsettings; it belongs in appsettings.Local.json.");
     }
+
+    [Fact]
+    public void Committed_appsettings_has_no_sms_api_key()
+    {
+        var json = File.ReadAllText(FindAppsettingsPath());
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("Sms", out var sms) || !sms.TryGetProperty("ApiKey", out var key))
+            return;
+        Assert.True(string.IsNullOrWhiteSpace(key.GetString()), "Sms:ApiKey must be empty in committed appsettings; it belongs in appsettings.Local.json.");
+    }
 }

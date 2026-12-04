@@ -1,4 +1,5 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { ComponentFixture } from '@angular/core/testing';
 
 import { Subject } from 'rxjs';
@@ -35,6 +36,7 @@ describe('Dashboard', () => {
     await TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [
+        provideRouter([]),
         {
           provide: DashboardApiService,
           useValue: {
@@ -276,5 +278,66 @@ describe('Dashboard', () => {
     fixture.destroy();
 
     expect(requests[0].observed).toBe(false);
+  });
+  it('DC-19 quietly updates the numbers without showing the loader', () => {
+    completeRequest();
+
+    component.refreshSilently();
+
+    expect(requests.length).toBe(2);
+    expect(component.isLoading()).toBe(false);
+    expect(component.data()?.todayBookings).toBe(2);
+
+    completeRequest({ ...valid, todayBookings: 5 });
+
+    expect(component.data()?.todayBookings).toBe(5);
+    expect(pageText()).toContain('Live');
+  });
+
+  it('DC-20 keeps the last numbers when a quiet update fails', () => {
+    completeRequest();
+
+    component.refreshSilently();
+    requests[1].error(new ApiError(0, 'NETWORK_ERROR', 'Network failure'));
+    fixture.detectChanges();
+
+    expect(component.data()?.todayBookings).toBe(2);
+    expect(component.errorMessage()).toBeNull();
+  });
+
+  it('DC-21 skips a quiet update while a load is running', () => {
+    component.refreshSilently();
+
+    expect(requests.length).toBe(1);
+  });
+  it('DC-22 lists what needs attention with a link to the right page', () => {
+    completeRequest({ ...valid, openSos: 1, pendingBookings: 2 });
+
+    const items = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.attention-item'),
+    );
+    expect(items.length).toBe(3);
+    expect(items[0].textContent).toContain('roadside SOS');
+    expect(items[0].querySelector('a')?.getAttribute('href')).toBe('/sos');
+    expect(items[1].querySelector('a')?.getAttribute('href')).toBe('/bookings');
+  });
+
+  it('DC-23 says all clear when nothing is waiting', () => {
+    completeRequest({ ...valid, pendingBookings: 0, lowStockParts: 0 });
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="attention-clear"]'),
+    ).toBeTruthy();
+  });
+
+  it('DC-24 makes every KPI card open its page', () => {
+    completeRequest();
+
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('a.kpi-link'),
+    ).map((a) => a.getAttribute('href'));
+    expect(links.length).toBe(12);
+    expect(links).toContain('/billing');
+    expect(links).toContain('/inventory');
   });
 });

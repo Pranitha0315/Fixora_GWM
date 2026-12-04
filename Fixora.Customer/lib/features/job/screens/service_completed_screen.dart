@@ -115,9 +115,9 @@ class ServiceCompletedScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     if (!paid)
                       OutlineButton2(
-                        label: 'Pay at Garage',
+                        label: store.isLive && store.invoiceId == null ? 'Waiting for the Invoice' : 'Pay Now',
                         icon: Icons.payments_outlined,
-                        onPressed: () => showPayCashSheet(context),
+                        onPressed: store.isLive && store.invoiceId == null ? null : () => showPayCashSheet(context),
                       )
                     else
                       const StatusPill('Paid · Thank you!', color: AppColors.success, icon: Icons.check_circle_rounded),

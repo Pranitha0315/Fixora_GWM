@@ -27,6 +27,17 @@ export class InvitationsApiService {
     );
   }
 
+  /** Sends the invite SMS again (pending invites; the server must have an SMS gateway set up). */
+  resendSms(id: string): Observable<MechanicInvitation> {
+    return this.http.post<unknown>(this.apiUrl.resolve(`${INVITATIONS_API}/${encodeURIComponent(id)}/sms`), {}).pipe(
+      map((raw) => {
+        const inv = toInvitation(raw);
+        if (!inv) throw new Error('Invalid invitation');
+        return inv;
+      }),
+    );
+  }
+
   revoke(id: string): Observable<void> {
     return this.http
       .delete<void>(this.apiUrl.resolve(`${INVITATIONS_API}/${encodeURIComponent(id)}`))

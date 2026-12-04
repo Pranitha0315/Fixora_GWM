@@ -747,9 +747,13 @@ class _LiveTab extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         MechanicUpdateCard(
-          name: MockData.mechanicName,
-          message: 'Installing new thermostat and front brake pads. Wheel alignment next. Expected to finish soon.',
-          time: 'Today, 02:10 PM',
+          name: JobStore.instance.mechanicDisplayName,
+          message: JobStore.instance.isLive
+              ? (JobStore.instance.latestUpdate ?? 'No update from the mechanic yet. You will see each step here.')
+              : 'Installing new thermostat and front brake pads. Wheel alignment next. Expected to finish soon.',
+          time: JobStore.instance.isLive
+              ? (JobStore.instance.latestUpdateAt == null ? '' : dayTime(JobStore.instance.latestUpdateAt!))
+              : 'Today, 02:10 PM',
           photos: photos.where((m) => m.bytes == null).skip(1).map((m) => m.asset).toList(),
           totalPhotos: photos.length,
           onViewAll: () => context.push(const ViewPhotosScreen()),

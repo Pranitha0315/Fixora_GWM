@@ -78,11 +78,15 @@ class RepairProgressScreen extends StatelessWidget {
             FadeSlide(
               index: 2,
               child: MechanicUpdateCard(
-                name: MockData.mechanicName,
-                message: done
-                    ? 'Test drive OK. Temperature now steady at 90 °C. Car washed and ready.'
-                    : 'Installing new thermostat. Will complete soon.',
-                time: 'Today, 02:30 PM',
+                name: JobStore.instance.mechanicDisplayName,
+                message: JobStore.instance.isLive
+                    ? (JobStore.instance.latestUpdate ?? 'No update from the mechanic yet.')
+                    : done
+                        ? 'Test drive OK. Temperature now steady at 90 °C. Car washed and ready.'
+                        : 'Installing new thermostat. Will complete soon.',
+                time: JobStore.instance.isLive
+                    ? (JobStore.instance.latestUpdateAt == null ? '' : dayTime(JobStore.instance.latestUpdateAt!))
+                    : 'Today, 02:30 PM',
               ),
             ),
             const SizedBox(height: 16),

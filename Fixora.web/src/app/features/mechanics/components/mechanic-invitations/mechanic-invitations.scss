@@ -35,3 +35,31 @@
   background: none; border: 0; cursor: pointer;
 }
 .inv-link--danger { color: var(--fx-color-danger); }
+
+.inv-sms {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--fx-color-warning);
+}
+
+.inv-sms--ok {
+  color: var(--fx-color-success);
+}
+
+.inv-wa {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--fx-radius-md);
+  background: #25d366;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(0.95);
+    text-decoration: underline;
+  }
+}

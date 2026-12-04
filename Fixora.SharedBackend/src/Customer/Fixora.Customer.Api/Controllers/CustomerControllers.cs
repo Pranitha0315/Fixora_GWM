@@ -201,6 +201,10 @@ public sealed class LoyaltyController(CustomerDirectory directory) : CustomerCon
 public sealed class InvoicesController(CustomerWorkshopService workshop) : CustomerControllerBase
 {
     [HttpGet] public Task<IReadOnlyList<InvoiceDto>> List(CancellationToken ct) => workshop.InvoicesAsync(CustomerId, ct);
+
+    /// <summary>Pay with the customer's saved card (test mode: brand + last four digits only, no card is charged).</summary>
+    [HttpPost("{id:guid}/pay-card")]
+    public Task<InvoiceDto> PayCard(Guid id, CardPaymentRequest req, CancellationToken ct) => workshop.PayByCardAsync(CustomerId, id, req, ct);
 }
 
 // 17

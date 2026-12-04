@@ -89,7 +89,17 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     if (!mounted) return;
     final app = AppState.instance;
-    if (_save) app.savedCardLast4 = _digits.substring(_digits.length - 4);
+    if (_save) {
+      final m = RegExp(r'^(\d{2})/(\d{2})$').firstMatch(_expiry.text)!;
+      await SavedCardStore.instance.save(SavedCard(
+        holder: _name.text.trim(),
+        brand: _brand.isEmpty ? 'Card' : _brand,
+        last4: _digits.substring(_digits.length - 4),
+        expMonth: int.parse(m.group(1)!),
+        expYear: 2000 + int.parse(m.group(2)!),
+      ));
+      if (!mounted) return;
+    }
     app.subscribe(widget.plan, 'Credit / Debit Card');
     Navigator.of(context).pushAndRemoveUntil(fxRoute(const PlanSubscribedScreen()), (r) => r.isFirst);
   }

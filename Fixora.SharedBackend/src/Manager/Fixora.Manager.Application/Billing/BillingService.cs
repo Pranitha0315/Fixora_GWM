@@ -62,6 +62,30 @@ public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, 
     {
         var invoice = await db.Invoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.Id == invoiceId, ct) ?? throw new NotFoundException("Invoice");
         invoice.RecordPayment(req.Method, req.Reference, staffId, clock.UtcNow);
+        return await AfterPaymentAsync(invoice, req.Method == "Cash" ? "cash" : "bank transfer", notifyStaff: false, ct);
+    }
+
+    private static readonly string[] CardBrands = { "Visa", "Mastercard", "Amex", "Card" };
+
+    /// <summary>
+    /// The customer pays their own invoice in the app with their saved card. Test mode: nothing is charged;
+    /// only the brand and last four digits arrive here. Another customer's invoice reads as not found.
+    /// </summary>
+    public async Task<InvoiceDto> PayByCardAsync(Guid customerId, Guid invoiceId, CardPaymentRequest req, CancellationToken ct = default)
+    {
+        var brand = CardBrands.FirstOrDefault(b => string.Equals(b, req.Brand?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (brand is null) throw new ValidationException("Card type must be Visa, Mastercard or Amex.");
+        var last4 = req.Last4?.Trim() ?? "";
+        if (last4.Length != 4 || !last4.All(char.IsAsciiDigit)) throw new ValidationException("Send only the last four digits of the card.");
+
+        var invoice = await db.Invoices.Include(i => i.Lines)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId && i.CustomerId == customerId, ct) ?? throw new NotFoundException("Invoice");
+        invoice.RecordCardPayment(brand, last4, clock.UtcNow);
+        return await AfterPaymentAsync(invoice, $"{brand} card \u2022\u2022\u2022\u2022 {last4}", notifyStaff: true, ct);
+    }
+
+    private async Task<InvoiceDto> AfterPaymentAsync(Invoice invoice, string paidBy, bool notifyStaff, CancellationToken ct)
+    {
         var job = await db.JobCards.FirstAsync(j => j.Id == invoice.JobCardId, ct);
         if (job.Status == JobStatus.Completed) job.Status = JobStatus.Closed;
         await db.SaveChangesAsync(ct);
@@ -69,8 +93,14 @@ public sealed class BillingService(IManagerDb db, ICustomerDirectory customers, 
         if (invoice.CustomerId != Guid.Empty)
         {
             await notifier.NotifyAsync(new NotificationMessage(NotificationTypes.PaymentRecorded, "Payment received",
-                $"{invoice.Number}: Rs {invoice.Total:N0} by {(req.Method == "Cash" ? "cash" : "bank transfer")}. Thank you!", "invoice", invoice.Id, job.Id),
+                $"{invoice.Number}: Rs {invoice.Total:N0} by {paidBy}. Thank you!", "invoice", invoice.Id, job.Id),
                 new[] { Recipient.User(Roles.Customer, invoice.CustomerId) }, ct);
+        }
+        if (notifyStaff)
+        {
+            await notifier.NotifyAsync(new NotificationMessage(NotificationTypes.PaymentRecorded, "Customer paid in the app",
+                $"{invoice.Number}: Rs {invoice.Total:N0} by {paidBy} ({job.Number}).", "invoice", invoice.Id, job.Id),
+                new[] { Recipient.AllStaff() }, ct);
         }
         await notifier.PublishAsync(RealtimeEvents.JobUpdated, new { jobId = job.Id, status = job.Status.ToString() }, new[] { RealtimeGroups.Staff }, ct);
         return WorkshopReadModel.Invoice(invoice);

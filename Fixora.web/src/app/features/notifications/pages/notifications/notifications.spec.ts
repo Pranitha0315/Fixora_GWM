@@ -151,15 +151,15 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
   it('toasts a new event once with the title only, de-duplicates it and coalesces count refreshes', async () => {
     vi.useFakeTimers();
     const inbox = setup();
-    const spy = vi.spyOn(TestBed.inject(ToastService), 'info');
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
     inbox.start();
     await Promise.resolve();
     handlers.get('notification')!(raw(ID2));
     handlers.get('notification')!(raw(ID2));
     handlers.get('notification')!(raw(ID2));
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][0]).toBe('Title 22');
-    expect(spy.mock.calls[0][1]).toBe('');
+    expect(spy.mock.calls[0][0].title).toBe('Title 22');
+    expect(spy.mock.calls[0][0].message).toBeUndefined();
     expect(inbox.items().length).toBe(2);
     api.unreadCount.mockClear();
     vi.advanceTimersByTime(500);
@@ -168,7 +168,7 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
 
   it('never toasts events already in the snapshot, malformed or already-read events', async () => {
     const inbox = setup();
-    const spy = vi.spyOn(TestBed.inject(ToastService), 'info');
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
     inbox.start();
     await Promise.resolve();
     handlers.get('notification')!(raw(ID1));
@@ -180,7 +180,7 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
   it('never toasts an event that arrives before the initial snapshot', () => {
     const inbox = setup();
     api.list.mockReturnValue(new Subject<never>());
-    const spy = vi.spyOn(TestBed.inject(ToastService), 'info');
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
     inbox.start();
     handlers.get('notification')!(raw(ID2));
     expect(spy).not.toHaveBeenCalled();
@@ -188,7 +188,7 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
 
   it('catches up through the API after a reconnect without toasting', async () => {
     const inbox = setup();
-    const spy = vi.spyOn(TestBed.inject(ToastService), 'info');
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
     inbox.start();
     await Promise.resolve();
     api.list.mockReturnValue(of([validateNotification(raw(ID1)), validateNotification(raw(ID2))]));
@@ -200,7 +200,7 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
 
   it('clears items, count and the connection on logout and ignores later events', async () => {
     const inbox = setup();
-    const spy = vi.spyOn(TestBed.inject(ToastService), 'info');
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
     inbox.start();
     await Promise.resolve();
     const handler = handlers.get('notification')!;
@@ -221,5 +221,19 @@ describe('Notifications inbox and realtime (mocked API and hub)', () => {
     inbox.markRead(ID1);
     expect(api.markRead).toHaveBeenCalledTimes(1);
     expect(inbox.error()).toBe('action-failed');
+  });
+  it('NT-LINK toast for a new booking request carries an Open booking link', async () => {
+    const inbox = setup();
+    const spy = vi.spyOn(TestBed.inject(ToastService), 'show');
+    inbox.start();
+    await Promise.resolve();
+    const bookingId = '33333333-3333-4333-8333-333333333333';
+    handlers.get('notification')!(raw(ID2, { entityType: 'booking', entityId: bookingId }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0].link).toEqual({
+      label: 'Open booking',
+      commands: ['/bookings'],
+      queryParams: { open: bookingId },
+    });
   });
 });

@@ -19,6 +19,7 @@ import { Modal } from '../../../../shared/components/modal/modal';
 import {
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
+  paymentMethodText,
 } from '../../models/invoice.model';
 import type { InvoiceFilter } from '../../services/billing-state.service';
 import type { PaymentMethod } from '../../models/invoice.model';
@@ -40,6 +41,7 @@ export class Billing implements OnInit, OnDestroy {
   protected readonly methodLabels = PAYMENT_METHOD_LABELS;
   protected readonly money = formatRupees;
   protected readonly time = formatTimestamp;
+  protected readonly paymentText = paymentMethodText;
 
   protected readonly paymentOpen = signal(false);
   protected readonly method = signal<PaymentMethod | ''>('');

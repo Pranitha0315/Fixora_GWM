@@ -32,6 +32,20 @@ public sealed class Invoice : Entity
         RecordedBy = staffId;
         PaidAt = now;
     }
+
+    /// <summary>
+    /// The customer paid in the app with their saved card. Test mode: no card network is charged;
+    /// only the card brand and last four digits are kept (never the full number or CVV).
+    /// </summary>
+    public void RecordCardPayment(string brand, string last4, DateTime now)
+    {
+        if (Status == InvoiceStatus.Paid) throw new ConflictException("invoice_paid", "This invoice is already paid.");
+        Status = InvoiceStatus.Paid;
+        PaymentMethod = "Card";
+        PaymentReference = $"{brand} •••• {last4} (test mode)";
+        RecordedBy = null;
+        PaidAt = now;
+    }
 }
 
 public sealed class InvoiceLine : Entity

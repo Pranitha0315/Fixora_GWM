@@ -99,6 +99,58 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// New mechanic: type the invite code from the manager's SMS, then set a PIN on the Accept screen.
+  Future<void> _joinWithCode() async {
+    final ctrl = TextEditingController();
+    String? error;
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: const Text('Join with invite code'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Enter the code from the SMS your workshop manager sent you.', style: AppText.label),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                  LengthLimitingTextInputFormatter(32),
+                ],
+                decoration: _dec('Invite code', Icons.vpn_key_outlined, error),
+                onChanged: (_) => setDialog(() => error = null),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () {
+                final v = ctrl.text.trim().toUpperCase();
+                if (v.length < 6) {
+                  setDialog(() => error = 'Enter the full code from the SMS');
+                  return;
+                }
+                Navigator.of(ctx).pop(v);
+              },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+    // Dispose after the dialog's closing animation has finished with the field.
+    Future<void>.delayed(const Duration(milliseconds: 400), ctrl.dispose);
+    if (code == null || !mounted) return;
+    context.goRoute(RouteNames.acceptInvitation, extra: code);
+  }
+
   InputDecoration _dec(String hint, IconData icon, String? error, {Widget? suffix}) => InputDecoration(
         hintText: hint,
         prefixIcon: Icon(icon, color: AppColors.muted),
@@ -180,6 +232,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                     const SizedBox(height: 16),
                     ArrowPillButton(label: _loading ? 'Signing in…' : 'Start your shift', onPressed: _loading ? null : _signIn),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _loading ? null : _joinWithCode,
+                        icon: Icon(Icons.vpn_key_outlined, color: AppColors.primary, size: 18),
+                        label: Text('New mechanic? Join with invite code',
+                            style: AppText.label.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -34,7 +34,8 @@ public sealed class StaffResetCodes
     public ConcurrentDictionary<string, Entry> Items { get; } = new(StringComparer.Ordinal);
 }
 public sealed record CreateInvitationRequest(string Name, string Phone);
-public sealed record InvitationDto(Guid Id, string Name, string Phone, string Token, string Link, DateTime ExpiresAt, string Status);
+/// <param name="Sms">After create / resend: "sent", "off" (no SMS gateway set up) or "failed: reason". Null in lists.</param>
+public sealed record InvitationDto(Guid Id, string Name, string Phone, string Token, string Link, DateTime ExpiresAt, string Status, string? Sms = null);
 public sealed record WorkshopSettingsDto(string Name, string Phone, string EmergencyPhone, string Address, string OpenTime, string CloseTime,
     int SlotMinutes, int CancelCutoffHours, int EtaShiftNotifyMinutes, bool LoyaltyEnabled, decimal LoyaltyPercent, decimal LoyaltyCapRupees);
 public sealed record BayDto(Guid Id, string Name, bool Active);
@@ -109,7 +110,7 @@ public sealed class StaffAuthService(IManagerDb db, IPasswordService passwords, 
 }
 
 /// <summary>Manager-issued 7-day mechanic invitations.</summary>
-public sealed class InvitationService(IManagerDb db, IClock clock) : IInvitationGateway
+public sealed class InvitationService(IManagerDb db, IClock clock, ISmsSender? sms = null) : IInvitationGateway
 {
     public const int ValidDays = 7;
 
@@ -120,7 +121,44 @@ public sealed class InvitationService(IManagerDb db, IClock clock) : IInvitation
         var inv = new MechanicInvitation { Name = req.Name.Trim(), Phone = req.Phone.Trim(), Token = token, CreatedBy = staffId, CreatedAt = clock.UtcNow, ExpiresAt = clock.UtcNow.AddDays(ValidDays) };
         db.Invitations.Add(inv);
         await db.SaveChangesAsync(ct);
-        return ToDto(inv);
+        // The invite is made even if the SMS fails; the manager can resend or share the code.
+        return ToDto(inv) with { Sms = await TrySendSmsAsync(inv, ct) };
+    }
+
+    /// <summary>Sends the invitation SMS again (pending invitations only).</summary>
+    public async Task<InvitationDto> ResendSmsAsync(Guid id, CancellationToken ct = default)
+    {
+        var inv = await db.Invitations.FirstOrDefaultAsync(i => i.Id == id, ct) ?? throw new NotFoundException("Invitation");
+        var dto = ToDto(inv);
+        if (dto.Status != "Pending") throw new ConflictException("invite_not_pending", "Only a pending invitation can be sent again.");
+        if (sms is null || !sms.Delivers) throw new AppException(503, "sms_off", "SMS is not set up on the server. Share the code with the mechanic yourself.");
+        await sms.SendAsync(inv.Phone, await SmsTextAsync(inv, sms, ct), ct);
+        return dto with { Sms = "sent" };
+    }
+
+    private async Task<string> TrySendSmsAsync(MechanicInvitation inv, CancellationToken ct)
+    {
+        if (sms is null || !sms.Delivers) return "off";
+        try
+        {
+            await sms.SendAsync(inv.Phone, await SmsTextAsync(inv, sms, ct), ct);
+            return "sent";
+        }
+        catch (AppException e)
+        {
+            return "failed: " + e.Message;
+        }
+    }
+
+    /// <summary>The invite SMS: garage name, the code to type in the mechanic app, and a link when the app has a public address.</summary>
+    private async Task<string> SmsTextAsync(MechanicInvitation inv, ISmsSender sender, CancellationToken ct)
+    {
+        var garage = await db.Workshops.AsNoTracking().Select(w => w.Name).FirstOrDefaultAsync(ct);
+        var link = string.IsNullOrEmpty(sender.MechanicAppUrl)
+            ? ""
+            : $" Or open {sender.MechanicAppUrl}/#/invite/accept?token={inv.Token}";
+        return $"{(string.IsNullOrWhiteSpace(garage) ? "FIXORA" : garage)}: Hi {inv.Name}, you are invited to join as a mechanic. "
+            + $"Open the FIXORA mechanic app, tap Join with invite code and enter {inv.Token}. Valid {ValidDays} days.{link}";
     }
 
     public async Task<IReadOnlyList<InvitationDto>> ListAsync(CancellationToken ct = default)

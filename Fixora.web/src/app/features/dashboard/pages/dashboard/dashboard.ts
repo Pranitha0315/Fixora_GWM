@@ -1,4 +1,5 @@
-﻿import { DecimalPipe, DatePipe } from '@angular/common';
+import { DecimalPipe, DatePipe, DOCUMENT } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { KpiCard } from '../../../../shared/components/kpi-card/kpi-card';
 import { LoadingState } from '../../../../shared/components/loading-state/loading-state';
 import { ErrorState } from '../../../../shared/components/error-state/error-state';
@@ -8,8 +9,10 @@ import { Button } from '../../../../shared/components/button/button';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
+  InjectionToken,
   signal,
 } from '@angular/core';
 
@@ -21,9 +24,16 @@ import { ApiError } from '../../../../core/models/api-error.model';
 import type { DashboardData } from '../../models/dashboard.model';
 import { DashboardApiService } from '../../services/dashboard-api.service';
 import { DashboardResponseError } from '../../utils/dashboard-response.validator';
+import { buildAttentionItems } from '../../utils/dashboard-attention';
+
+/** How often the dashboard re-reads the live counts while it is open (ms). 0 turns it off. */
+export const DASHBOARD_LIVE_INTERVAL_MS = new InjectionToken<number>('DASHBOARD_LIVE_INTERVAL_MS', {
+  providedIn: 'root',
+  factory: () => 15000,
+});
 
 @Component({
-  imports: [KpiCard, LoadingState, ErrorState, EmptyState, Button, DecimalPipe, DatePipe],
+  imports: [KpiCard, LoadingState, ErrorState, EmptyState, Button, DecimalPipe, DatePipe, RouterLink],
   selector: 'app-dashboard',
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',
@@ -32,14 +42,70 @@ import { DashboardResponseError } from '../../utils/dashboard-response.validator
 export class Dashboard implements OnInit {
   private readonly dashboardApi = inject(DashboardApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly liveIntervalMs = inject(DASHBOARD_LIVE_INTERVAL_MS);
+  private silentBusy = false;
 
   readonly data = signal<DashboardData | null>(null);
   readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly lastUpdated = signal<Date | null>(null);
 
+  /** What the manager should do next, most urgent first (empty = all clear). */
+  readonly attention = computed(() => {
+    const d = this.data();
+    return d ? buildAttentionItems(d) : [];
+  });
+
   ngOnInit(): void {
     this.loadDashboard();
+    this.startLiveUpdates();
+  }
+
+  /**
+   * Keeps the numbers live: re-reads them quietly every few seconds and when the
+   * manager comes back to the tab. The old numbers stay on screen while it loads,
+   * and a failed quiet read keeps them (the Refresh button still shows errors).
+   */
+  private startLiveUpdates(): void {
+    if (this.liveIntervalMs <= 0) {
+      return;
+    }
+    const timer = setInterval(() => this.refreshSilently(), this.liveIntervalMs);
+    const onVisible = (): void => {
+      if (this.document.visibilityState === 'visible') {
+        this.refreshSilently();
+      }
+    };
+    this.document.addEventListener('visibilitychange', onVisible);
+    this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      this.document.removeEventListener('visibilitychange', onVisible);
+    });
+  }
+
+  refreshSilently(): void {
+    if (this.isLoading() || this.silentBusy || this.data() === null) {
+      return;
+    }
+    if (this.document.visibilityState === 'hidden') {
+      return;
+    }
+    this.silentBusy = true;
+    defer(() => this.dashboardApi.getDashboard())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.silentBusy = false)),
+      )
+      .subscribe({
+        next: (response) => {
+          this.data.set(response);
+          this.lastUpdated.set(new Date());
+        },
+        error: () => {
+          // Keep the last good numbers; the next tick tries again.
+        },
+      });
   }
 
   loadDashboard(): void {

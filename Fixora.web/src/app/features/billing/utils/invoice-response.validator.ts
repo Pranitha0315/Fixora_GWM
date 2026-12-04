@@ -93,6 +93,7 @@ export function validateInvoiceResponse(data: unknown): Invoice {
   if (paymentMethod !== null && typeof paymentMethod !== 'string') {
     throw new InvoiceResponseError('paymentMethod');
   }
+  const paymentReference = data['paymentReference'];
   const paidAt = data['paidAt'];
   const invoiceStatus = status(data['status']);
 
@@ -108,6 +109,7 @@ export function validateInvoiceResponse(data: unknown): Invoice {
     total: money(data['total'], 'total'),
     status: invoiceStatus,
     paymentMethod,
+    paymentReference: typeof paymentReference === 'string' ? paymentReference : null,
     issuedAt: timestamp(data['issuedAt'], 'issuedAt'),
     paidAt: paidAt === null ? null : timestamp(paidAt, 'paidAt'),
     lines: lines.map(line),

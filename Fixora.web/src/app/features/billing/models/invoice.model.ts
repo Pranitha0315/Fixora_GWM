@@ -18,6 +18,18 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
   BankTransfer: 'Bank transfer',
 };
 
+/** How a paid invoice's method reads on screen. */
+export function paymentMethodText(invoice: Pick<Invoice, 'paymentMethod' | 'paymentReference'>): string {
+  const method = invoice.paymentMethod;
+  if (!method) {
+    return 'Method not recorded';
+  }
+  if (method === 'Card') {
+    return invoice.paymentReference ? `Card in app · ${invoice.paymentReference}` : 'Card in app';
+  }
+  return (PAYMENT_METHOD_LABELS as Record<string, string>)[method] ?? method;
+}
+
 export interface InvoiceLine {
   readonly description: string;
   readonly qty: number;
@@ -37,6 +49,8 @@ export interface Invoice {
   readonly status: InvoiceStatus;
   /** Backend stores any string; only Cash / BankTransfer can be written. */
   readonly paymentMethod: string | null;
+  /** e.g. "Visa •••• 4242 (test mode)" when the customer paid in the app. */
+  readonly paymentReference?: string | null;
   readonly issuedAt: string;
   readonly paidAt: string | null;
   readonly lines: readonly InvoiceLine[];

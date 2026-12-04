@@ -1,6 +1,6 @@
 <section class="inv" aria-labelledby="inv-heading">
   <h2 id="inv-heading">Invite a mechanic</h2>
-  <p class="inv-hint">The mechanic gets a 7-day code, opens it in the FIXORA mechanic app and sets a 4-digit PIN.</p>
+  <p class="inv-hint">The mechanic gets a 7-day code by SMS, taps <em>Join with invite code</em> in the FIXORA mechanic app and sets a 4-digit PIN.</p>
 
   <form class="inv-form" (submit)="$event.preventDefault(); send()">
     <label>
@@ -23,8 +23,19 @@
     <div class="inv-created" data-testid="inv-created" role="status">
       <p>Invite for <strong>{{ inv.name }}</strong>. Code:</p>
       <p class="inv-code">{{ inv.token }}</p>
+      @if (smsText(inv); as smsLine) {
+        <p class="inv-sms" [class.inv-sms--ok]="inv.sms === 'sent'" data-testid="inv-sms">{{ smsLine }}</p>
+      }
       <div class="inv-actions">
         <fx-button size="sm" variant="outline" (pressed)="copy(inv.token)">Copy code</fx-button>
+        @if (inv.sms && inv.sms !== 'off') {
+          <fx-button size="sm" variant="outline" data-testid="inv-resend" [disabled]="resending() === inv.id" (pressed)="resendSms(inv)">
+            {{ resending() === inv.id ? 'Sending…' : 'Send SMS again' }}
+          </fx-button>
+        }
+        @if (whatsapp(inv); as wa) {
+          <a class="inv-wa" data-testid="inv-whatsapp" [href]="wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+        }
         @if (link(inv.token); as url) {
           <fx-button size="sm" variant="outline" data-testid="inv-copy-link" (pressed)="copy(url)">Copy link</fx-button>
         }
@@ -48,6 +59,9 @@
           @if (inv.status === 'Pending') {
             <span class="inv-row-actions">
               <button type="button" class="inv-link" (click)="copy(link(inv.token) ?? inv.token)">Copy</button>
+              <button type="button" class="inv-link" data-testid="inv-row-resend" [disabled]="resending() === inv.id" (click)="resendSms(inv)">
+                {{ resending() === inv.id ? 'Sending…' : 'Resend SMS' }}
+              </button>
               <button type="button" class="inv-link inv-link--danger" data-testid="inv-revoke" (click)="askRevoke(inv)">Cancel</button>
             </span>
           }

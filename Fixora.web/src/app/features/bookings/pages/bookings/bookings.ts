@@ -31,7 +31,7 @@ import { ErrorState } from '../../../../shared/components/error-state/error-stat
 import { Modal } from '../../../../shared/components/modal/modal';
 import { ConfirmationDialog } from '../../../../shared/components/confirmation-dialog/confirmation-dialog';
 import type { ConfirmationTone } from '../../../../shared/components/confirmation-dialog/confirmation-dialog';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import type {
   DataTableAction,
@@ -156,6 +156,9 @@ export class Bookings implements OnInit {
   private readonly bookingApi = inject(BookingApiService);
   private readonly actionApi = inject(BookingActionApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  /** Booking to open once the list loads (from a notification: /bookings?open=<id>). */
+  private pendingOpenId: string | null = null;
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -326,7 +329,45 @@ export class Bookings implements OnInit {
 
 
   ngOnInit(): void {
-    this.loadBookings();
+    if (!this.route) {
+      this.loadBookings();
+      return;
+    }
+    let first = true;
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const open = params.get('open');
+        if (first) {
+          first = false;
+          this.pendingOpenId = open;
+          this.loadBookings();
+          return;
+        }
+        // Already on Bookings and a notification link was clicked: reload page 1 and open it.
+        if (open) {
+          this.pendingOpenId = open;
+          this.loadBookings(1);
+        }
+      });
+  }
+
+  /** Opens the booking a notification pointed at, if it is in the loaded page. */
+  private openPendingBooking(rows: readonly Booking[]): void {
+    const id = this.pendingOpenId;
+    if (!id) {
+      return;
+    }
+    this.pendingOpenId = null;
+    const row = rows.find(b => b.id === id);
+    if (row) {
+      this.selectedBooking.set(row);
+    } else {
+      this.toast.info(
+        'Booking not on this page',
+        'Clear the date or status filter, or check the next page.',
+      );
+    }
   }
 
   loadBookings(page = this.currentPage()): void {
@@ -366,6 +407,7 @@ export class Bookings implements OnInit {
           this.currentPage.set(response.page);
           this.totalRecords.set(response.total);
           this.lastUpdated.set(new Date());
+          this.openPendingBooking(response.items);
         },
         error: (error: unknown) => {
           this.bookings.set([]);

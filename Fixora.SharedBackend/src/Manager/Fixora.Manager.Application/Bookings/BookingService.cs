@@ -303,7 +303,8 @@ public sealed class BookingService(
             q = q.Where(a => a.Status == st);
         }
         var total = await q.CountAsync(ct);
-        var rows = await q.OrderBy(a => a.SlotStart).ThenBy(a => a.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        // Newest requests first, so a booking the customer just made is at the top of the manager's list.
+        var rows = await q.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.SlotStart).ThenBy(a => a.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var list = new List<BookingDto>();
         foreach (var a in rows) list.Add(await read.BookingAsync(a, ct));
         return new PagedResult<BookingDto>(list, page, pageSize, total);

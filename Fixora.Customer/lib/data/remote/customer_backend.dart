@@ -14,6 +14,7 @@ import '../models/models.dart';
 import '../repositories/app_state.dart';
 import '../repositories/job_store.dart';
 import '../repositories/loyalty_store.dart';
+import '../repositories/saved_card_store.dart';
 
 /// Connects the customer app to Fixora.Customer.Api (/api/v1/customer/*) and the realtime hub.
 ///
@@ -142,6 +143,8 @@ class CustomerBackend extends ChangeNotifier {
       phone: profile['phone'] as String?,
     );
     await Future.wait([_loadGarage(), _loadVehicles(), refreshJob(), refreshNotifications(), refreshLoyalty(), refreshBookings()]);
+    // This account's saved card (kept on this device: brand, last 4 digits, expiry).
+    unawaited(SavedCardStore.instance.load());
     _wireRealtime();
     await hub.start();
     notifyListeners();
@@ -294,6 +297,29 @@ class CustomerBackend extends ChangeNotifier {
     await refreshJob();
   }
 
+  /// Pays the issued invoice with the saved card. Test mode: only the brand and last four
+  /// digits go to the server; no card is charged. The garage sees it as paid straight away.
+  Future<void> payInvoiceByCard(SavedCard card) async {
+    final id = JobStore.instance.invoiceId;
+    if (id == null) throw ApiException(404, 'no_invoice', 'The garage has not issued your invoice yet.');
+    try {
+      final r = await api.post('/customer/invoices/$id/pay-card', body: {'brand': card.brand, 'last4': card.last4});
+      JobStore.instance.applyPaidInvoice(Map<String, dynamic>.from(r as Map));
+    } on ApiException catch (e) {
+      if (e.isConflict) await _refreshJobQuietly();
+      rethrow;
+    }
+    await _refreshJobQuietly();
+  }
+
+  Future<void> _refreshJobQuietly() async {
+    try {
+      await refreshJob();
+    } catch (_) {
+      // The payment itself is done; the next refresh catches up.
+    }
+  }
+
   /// Customer → manager. The mechanic only sees it if the manager forwards it.
   Future<ChangeRequest> requestChanges(List<String> changes, String details) async {
     final jobId = JobStore.instance.remoteJobId;
@@ -392,6 +418,31 @@ class CustomerBackend extends ChangeNotifier {
         },
         headers: {'Idempotency-Key': ApiClient.newIdempotencyKey()});
     return r as Map<String, dynamic>;
+  }
+
+  /// Cancels on the server (the garage sees it at once), then re-reads the list.
+  Future<void> cancelBooking(String id) async {
+    await api.post('/customer/appointments/$id/cancel');
+    await refreshBookings();
+  }
+
+  /// Moves the booking to [start] on the server; 409 means that slot was just taken.
+  Future<void> rescheduleBooking(String id, DateTime start) async {
+    await api.post('/customer/appointments/$id/reschedule', body: {'slotStart': start.toUtc().toIso8601String()});
+    await refreshBookings();
+  }
+
+  /// Start times the garage can really take for [serviceId] on [day] (at least one free bay, still ahead).
+  Future<List<DateTime>> freeSlots(String serviceId, DateTime day) async {
+    final d = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    final list = (await api.get('/customer/appointments/slots', query: {'date': d, 'serviceId': serviceId}) as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+    final now = DateTime.now();
+    return [
+      for (final s in list)
+        if (((s['freeBays'] as num?) ?? 0) > 0)
+          if (DateTime.tryParse((s['start'] as String?) ?? '')?.toLocal() case final start? when start.isAfter(now)) start,
+    ];
   }
 
   Future<void> refreshBookings() async {

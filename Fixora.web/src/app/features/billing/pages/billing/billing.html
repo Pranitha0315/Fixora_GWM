@@ -168,7 +168,7 @@
 
           <h3>Payment information</h3>
           <dl class="detail-grid">
-            <dt>Method</dt><dd>{{ invoice.status === 'Paid' ? (invoice.paymentMethod ?? 'Method not recorded') : '—' }}</dd>
+            <dt>Method</dt><dd>{{ invoice.status === 'Paid' ? paymentText(invoice) : '—' }}</dd>
             <dt>Paid on</dt><dd>{{ invoice.status === 'Paid' ? time(invoice.paidAt) : '—' }}</dd>
           </dl>
           @if (invoice.status === 'Unpaid') {

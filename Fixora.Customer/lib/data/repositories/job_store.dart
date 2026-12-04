@@ -26,6 +26,15 @@ class JobStore extends ChangeNotifier {
   /// Backend JobStatus (Open, Inspecting, AwaitingManagerReview, AwaitingCustomerApproval, AwaitingRelease, InProgress, ...).
   String? garageStatus;
 
+  /// Live job: the mechanic and bay the garage assigned, and the latest progress note.
+  String? mechanicName;
+  String? bayName;
+  String? latestUpdate;
+  DateTime? latestUpdateAt;
+
+  /// The real mechanic in live mode; the demo name only in demo mode.
+  String get mechanicDisplayName => isLive ? (mechanicName ?? 'Your mechanic') : MockData.mechanicName;
+
   /// The customer has answered every item; the service manager still has to release the work to the mechanic.
   bool decisionSent = false;
 
@@ -65,6 +74,21 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
   String? approvalRemarks;
   double? paidAmount;
   String? paymentMethod;
+
+  /// e.g. "Visa •••• 4242 (test mode)" when paid with the saved card in the app.
+  String? paymentReference;
+
+  /// Server id of the issued invoice (InvoiceDto.id); null until the garage issues it.
+  String? invoiceId;
+
+  /// How the paid invoice was settled, for the receipt line.
+  String get paidByText {
+    final method = paymentMethod;
+    if (method == 'Card') return 'with ${paymentReference ?? 'your card'} in the app';
+    if (method == 'Cash') return 'in cash at the garage';
+    if (method == 'BankTransfer') return 'by bank transfer';
+    return 'by ${method ?? 'card'} at the garage';
+  }
 
   /// Server invoice for the live job, once the garage has issued it (InvoiceDto).
   String? invoiceNumber;
@@ -253,6 +277,8 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     jobId = (job['number'] as String?) ?? jobId;
     _vehicleId = job['vehicleId'] as String?;
     garageStatus = job['status'] as String?;
+    mechanicName = job['mechanicName'] as String?;
+    bayName = job['bayName'] as String?;
 
     final proposals = ((detail['proposals'] as List?) ?? const []).cast<Map<String, dynamic>>().toList()
       ..sort((a, b) => ((a['submittedAt'] as String?) ?? '').compareTo((b['submittedAt'] as String?) ?? ''));
@@ -283,14 +309,25 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     final last = MockData.progressSteps.length - 1;
     _progress = ((pct / 100) * last).round().clamp(0, last).toInt();
 
+    // Newest progress note, preferring what the mechanic wrote.
+    DateTime? at(Map<String, dynamic> t) => DateTime.tryParse((t['at'] as String?) ?? '')?.toLocal();
+    final notes = timeline.where((t) => ((t['message'] as String?) ?? '').trim().isNotEmpty).toList()
+      ..sort((a, b) => (at(b) ?? DateTime(0)).compareTo(at(a) ?? DateTime(0)));
+    final fromMechanic = notes.where((t) => ((t['actorRole'] as String?) ?? '').toLowerCase() == 'mechanic');
+    final newest = fromMechanic.isNotEmpty ? fromMechanic.first : notes.firstOrNull;
+    latestUpdate = newest?['message'] as String?;
+    latestUpdateAt = newest == null ? null : at(newest);
+
     final invoice = detail['invoice'];
     if (invoice is Map) {
+      invoiceId = invoice['id'] as String?;
       invoiceNumber = invoice['number'] as String?;
       invoiceSubtotal = (invoice['subtotal'] as num?)?.toDouble();
       invoiceTax = (invoice['tax'] as num?)?.toDouble();
       invoiceTotal = (invoice['total'] as num?)?.toDouble();
       loyaltyDiscount = (invoice['loyaltyDiscount'] as num?)?.toDouble() ?? 0;
     } else {
+      invoiceId = null;
       invoiceNumber = null;
       invoiceSubtotal = null;
       invoiceTax = null;
@@ -300,7 +337,34 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     if (invoice is Map && invoice['status'] == 'Paid') {
       paidAmount = (invoice['total'] as num?)?.toDouble();
       paymentMethod = invoice['paymentMethod'] as String?;
+      paymentReference = invoice['paymentReference'] as String?;
     }
+    notifyListeners();
+  }
+
+  /// The server accepted the payment (InvoiceDto with status Paid).
+  void applyPaidInvoice(Map<String, dynamic> invoice) {
+    paidAmount = (invoice['total'] as num?)?.toDouble() ?? total;
+    paymentMethod = invoice['paymentMethod'] as String?;
+    paymentReference = invoice['paymentReference'] as String?;
+    _status = JobStatus.paid;
+    notifyListeners();
+  }
+
+  /// Demo mode (no backend): paid with the saved card on this device.
+  void recordCardPayment(double amount, String cardLabel) {
+    paymentMethod = 'Card';
+    paymentReference = '$cardLabel (test mode)';
+    paidAmount = amount;
+    _status = JobStatus.paid;
+    notifications.insert(0, AppNotification(
+      id: nextNotificationId(),
+      title: 'Payment received',
+      body: 'Payment for $jobId received with $cardLabel. Thank you!',
+      time: DateTime.now(),
+      kind: NotificationKind.payment,
+      unread: true,
+    ));
     notifyListeners();
   }
 
@@ -309,7 +373,12 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     if (remoteJobId == null) return;
     remoteJobId = null;
     garageStatus = null;
+    mechanicName = null;
+    bayName = null;
+    latestUpdate = null;
+    latestUpdateAt = null;
     decisionSent = false;
+    invoiceId = null;
     invoiceNumber = null;
     invoiceSubtotal = null;
     invoiceTax = null;

@@ -45,6 +45,7 @@ export class ToastService {
       tone: options.tone,
       title,
       message: options.message ?? '',
+      link: options.link ?? null,
       duration: this.normalizeDuration(
         options.tone,
         options.duration,

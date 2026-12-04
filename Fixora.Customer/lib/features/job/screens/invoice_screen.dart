@@ -258,7 +258,7 @@ Thank you for choosing Fixora.
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                'Paid ${lkr(store.paidAmount ?? store.total, decimals: true)} by ${store.paymentMethod ?? 'card'} at the garage.',
+                                'Paid ${lkr(store.paidAmount ?? store.total, decimals: true)} ${store.paidByText}.',
                                 style: AppText.label,
                               ),
                             ),
@@ -267,9 +267,9 @@ Thank you for choosing Fixora.
                       )
                     else
                       PrimaryButton(
-                        label: 'Pay at Garage',
+                        label: store.isLive && store.invoiceId == null ? 'Waiting for the Invoice' : 'Pay Now',
                         icon: Icons.payments_outlined,
-                        onPressed: () => showPayCashSheet(context),
+                        onPressed: store.isLive && store.invoiceId == null ? null : () => showPayCashSheet(context),
                       ),
                   ],
                 ),

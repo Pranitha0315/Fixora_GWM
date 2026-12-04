@@ -197,4 +197,64 @@ public sealed class BillingInvoiceHttpTests
         var arunList = (await arun.GetFromJsonAsync<List<InvoiceDto>>(CustomerInvoicesUrl))!;
         Assert.DoesNotContain(arunList, i => i.Id == invoice.Id);
     }
+    private static string CardPayUrl(Guid invoiceId) => $"/api/v1/customer/invoices/{invoiceId}/pay-card";
+
+    [Fact]
+    public async Task Customer_pays_own_invoice_with_saved_card_and_cannot_pay_twice()
+    {
+        await using var factory = NewFactory();
+        var manager = await factory.Manager();
+        var kavitha = await factory.Customer();
+        var invoice = (await (await manager.PostAsync(CreateUrl(DemoIds.JobKavithaToday), null))
+            .EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<InvoiceDto>())!;
+
+        var pay = await kavitha.PostAsJsonAsync(CardPayUrl(invoice.Id), new { brand = "visa", last4 = "4242" });
+        Assert.Equal(HttpStatusCode.OK, pay.StatusCode);
+        var paid = (await pay.Content.ReadFromJsonAsync<InvoiceDto>())!;
+        Assert.Equal("Paid", paid.Status);
+        Assert.Equal("Card", paid.PaymentMethod);
+        Assert.Contains("Visa", paid.PaymentReference);
+        Assert.Contains("4242", paid.PaymentReference);
+        Assert.NotNull(paid.PaidAt);
+
+        var unpaid = (await manager.GetFromJsonAsync<List<InvoiceDto>>($"{ManagerInvoicesUrl}?status=Unpaid"))!;
+        Assert.DoesNotContain(unpaid, i => i.Id == invoice.Id);
+
+        var again = await kavitha.PostAsJsonAsync(CardPayUrl(invoice.Id), new { brand = "Visa", last4 = "4242" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Visa", "4242424242424242")]
+    [InlineData("Visa", "42a2")]
+    [InlineData("Diners", "4242")]
+    public async Task Card_payment_accepts_only_brand_and_last_four_digits(string brand, string last4)
+    {
+        await using var factory = NewFactory();
+        var manager = await factory.Manager();
+        var kavitha = await factory.Customer();
+        var invoice = (await (await manager.PostAsync(CreateUrl(DemoIds.JobKavithaToday), null))
+            .EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<InvoiceDto>())!;
+
+        var response = await kavitha.PostAsJsonAsync(CardPayUrl(invoice.Id), new { brand, last4 });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Customer_cannot_pay_another_customers_invoice()
+    {
+        await using var factory = NewFactory();
+        var manager = await factory.Manager();
+        var arun = await factory.LoginAsync(
+            "/api/v1/customer/auth/login",
+            new { email = "arun@fixora.lk", password = "Fixora@123" });
+        var invoice = (await (await manager.PostAsync(CreateUrl(DemoIds.JobKavithaToday), null))
+            .EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<InvoiceDto>())!;
+
+        var response = await arun.PostAsJsonAsync(CardPayUrl(invoice.Id), new { brand = "Visa", last4 = "4242" });
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

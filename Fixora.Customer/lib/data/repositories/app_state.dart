@@ -271,6 +271,9 @@ Vehicle get selectedVehicle {
           },
           garage: MockData.garageName,
           offer: b['promoCode'] as String?,
+          mechanic: b['mechanicName'] as String?,
+          bay: b['bayName'] as String?,
+          serviceId: b['serviceId'] as String?,
         );
       }));
     notifyListeners();

@@ -353,6 +353,13 @@ class Booking {
   final String garage;
   final List<String> symptoms;
   final String? offer;
+
+  /// From the garage (live mode): who and where, once the booking is confirmed.
+  final String? mechanic;
+  final String? bay;
+
+  /// Server service id (live mode), used to look up free slots when rescheduling.
+  final String? serviceId;
   const Booking({
     required this.id,
     required this.vehicleId,
@@ -365,6 +372,9 @@ class Booking {
     this.garage = 'Fixora Garage',
     this.symptoms = const [],
     this.offer,
+    this.mechanic,
+    this.bay,
+    this.serviceId,
   });
 
   Booking copyWith({BookingState? state, String? statusLabel, DateTime? date}) => Booking(
@@ -379,6 +389,9 @@ class Booking {
         garage: garage,
         symptoms: symptoms,
         offer: offer,
+        mechanic: mechanic,
+        bay: bay,
+        serviceId: serviceId,
       );
 }
 

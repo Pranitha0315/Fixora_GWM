@@ -77,6 +77,9 @@ public sealed class WorkshopGateway(
 
     public Task<IReadOnlyList<InvoiceDto>> ListInvoicesAsync(Guid customerId, CancellationToken ct = default) => billing.ListAsync(customerId, null, ct);
 
+    public Task<InvoiceDto> PayInvoiceByCardAsync(Guid customerId, Guid invoiceId, CardPaymentRequest request, CancellationToken ct = default)
+        => billing.PayByCardAsync(customerId, invoiceId, request, ct);
+
     public async Task<IReadOnlyList<ServiceHistoryDto>> GetServiceHistoryAsync(Guid customerId, Guid? vehicleId, CancellationToken ct = default)
     {
         var q = db.JobCards.AsNoTracking().Where(j => j.CustomerId == customerId && (j.Status == JobStatus.Completed || j.Status == JobStatus.Closed));

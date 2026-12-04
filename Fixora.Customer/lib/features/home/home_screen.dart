@@ -13,6 +13,7 @@ import '../vehicles/add_vehicle_screen.dart';
 import '../vehicles/service_history_screen.dart';
 import '../vehicles/vehicle_detail_screen.dart';
 import 'garage_sheet.dart';
+import 'next_step_card.dart';
 import 'promo_banner.dart';
 import '../../core/backend/fixora_config.dart';
 import '../../data/remote/customer_backend.dart';
@@ -52,6 +53,12 @@ final hasNextService = selected != null &&
     !backend.live &&
     !backend.api.signedIn &&
     app.upcomingFor(selected.id).isNotEmpty;
+              final next = nextStepFor(
+                hasVehicle: hasVehicle,
+                hasActiveJob: hasActiveService,
+                store: store,
+                upcoming: app.nextUpcoming,
+              );
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
                 physics: const BouncingScrollPhysics(),
@@ -60,6 +67,11 @@ final hasNextService = selected != null &&
                   if (CustomerBackend.instance.enabled && !CustomerBackend.instance.live) ...[
                     const SizedBox(height: 12),
                     const _DemoBanner(),
+                  ],
+                  // One clear "what to do now" at the top: approve, pay, track, or wait for the garage.
+                  if (next != null) ...[
+                    const SizedBox(height: 14),
+                    FadeSlide(child: NextStepCard(step: next)),
                   ],
                   const SizedBox(height: 18),
                   FadeSlide(
@@ -88,12 +100,6 @@ final hasNextService = selected != null &&
                   ),
                   const SizedBox(height: 12),
                   FadeSlide(index: 1, child: _QuickTiles(vehicle: v)),
-                  const SizedBox(height: 16),
-                  // Auto-changing offers banner (tap = book the offer).
-                  const FadeSlide(index: 2, child: PromoBanner()),
-                  const SizedBox(height: 12),
-                  // Loyalty points: balance and what the next invoice saves.
-                  const FadeSlide(index: 2, child: PointsBalanceCard()),
                   if (hasActiveService) ...[
   SectionTitle(
     'Current Service',
@@ -106,7 +112,8 @@ final hasNextService = selected != null &&
     index: 2,
     child: _CurrentServiceCard(store: store),
   ),
-] else ...[
+] else if (next == null) ...[
+  // Nothing in progress and no next step: offer to book (the Next step card covers the rest).
   const SectionTitle('Current Service'),
   Container(
     width: double.infinity,
@@ -160,6 +167,12 @@ final hasNextService = selected != null &&
   ),
 ],
 
+const SizedBox(height: 16),
+// Offers and points come after the customer's own service.
+const FadeSlide(index: 3, child: PromoBanner()),
+const SizedBox(height: 12),
+// Loyalty points: balance and what the next invoice saves.
+const FadeSlide(index: 3, child: PointsBalanceCard()),
 const SizedBox(height: 12),
 
 if (hasNextService)

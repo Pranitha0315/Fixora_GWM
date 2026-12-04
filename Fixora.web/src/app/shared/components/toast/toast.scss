@@ -50,3 +50,18 @@
     animation: none;
   }
 }
+.fx-toast-link {
+  display: block;
+  margin-top: -2px;
+  padding: 8px 14px 10px;
+  border-radius: 0 0 var(--fx-radius-md) var(--fx-radius-md);
+  background: var(--fx-color-surface);
+  color: var(--fx-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

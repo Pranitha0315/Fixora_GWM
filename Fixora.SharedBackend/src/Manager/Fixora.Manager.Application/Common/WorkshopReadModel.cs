@@ -82,7 +82,8 @@ public sealed class WorkshopReadModel(IManagerDb db, IMechanicDirectory mechanic
 
     public static InvoiceDto Invoice(Invoice i) => new(
         i.Id, i.Number, i.JobCardId, i.CustomerId, i.Subtotal, i.Tax, i.LoyaltyDiscount, i.Total, i.Status.ToString(), i.PaymentMethod,
-        i.IssuedAt, i.PaidAt, i.Lines.Select(l => new InvoiceLineDto(l.Description, l.Qty, l.UnitPrice, l.Amount)).ToList());
+        i.IssuedAt, i.PaidAt, i.Lines.Select(l => new InvoiceLineDto(l.Description, l.Qty, l.UnitPrice, l.Amount)).ToList(),
+        i.PaymentReference);
 
     public static QueueEstimateDto Queue(JobCard j) => new(j.Id, j.QueuePosition, j.IsActive ? j.EtaAt : null, j.Status.ToString());
 

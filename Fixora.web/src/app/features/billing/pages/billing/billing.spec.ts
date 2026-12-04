@@ -132,7 +132,7 @@ describe('Billing page', () => {
     expect(text()).toContain('Service');
     expect(text()).toContain('Outstanding balance');
     click('.invoice-item', 'INV-0002');
-    expect(text()).toContain('BankTransfer');
+    expect(text()).toContain('Bank transfer');
     expect(el().querySelector('[data-testid="settled"]')).toBeTruthy();
   });
 

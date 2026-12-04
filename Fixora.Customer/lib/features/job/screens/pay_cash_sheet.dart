@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/backend/api_client.dart';
 import '../../../core/core.dart';
+import '../../../data/remote/customer_backend.dart';
+import '../../payments/add_card_screen.dart';
 import '../widgets/job_widgets.dart';
 
-/// "Pay at Garage" dialog (card, mobile wallet or bank transfer).
+/// "Pay" dialog: pay now with the saved card (typed in once), or pay at the counter.
 Future<void> showPayCashSheet(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
@@ -11,7 +14,7 @@ Future<void> showPayCashSheet(BuildContext context) {
     barrierLabel: 'close',
     barrierColor: const Color(0xFF0B1418).o(0.45),
     transitionDuration: const Duration(milliseconds: 320),
-    pageBuilder: (ctx, _, __) => const _PayCashDialog(),
+    pageBuilder: (ctx, _, __) => const _PayDialog(),
     transitionBuilder: (_, anim, __, child) {
       final c = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
       return FadeTransition(
@@ -25,41 +28,82 @@ Future<void> showPayCashSheet(BuildContext context) {
   );
 }
 
-class _PayCashDialog extends StatefulWidget {
-  const _PayCashDialog();
+enum _Method { card, counter }
+
+class _PayDialog extends StatefulWidget {
+  const _PayDialog();
 
   @override
-  State<_PayCashDialog> createState() => _PayCashDialogState();
+  State<_PayDialog> createState() => _PayDialogState();
 }
 
-class _PayCashDialogState extends State<_PayCashDialog> {
-  static const _methods = [
-    (Icons.credit_card_rounded, 'Card at counter', 'Visa / Mastercard at the cashier'),
-    (Icons.smartphone_rounded, 'Mobile Payment', 'eZ Cash or mCash wallet'),
-    (Icons.account_balance_outlined, 'Bank Transfer', 'Transfer and show the slip'),
-  ];
-  int _method = 0;
-  final _note = TextEditingController();
+class _PayDialogState extends State<_PayDialog> {
+  _Method _method = _Method.card;
+  SavedCard? _card;
   bool _loading = false;
 
   @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _card = SavedCardStore.instance.card;
+    SavedCardStore.instance.load().then((card) {
+      if (mounted) setState(() => _card = card);
+    });
+  }
+
+  bool get _cardUsable => _card != null && !_card!.expired;
+
+  Future<SavedCard?> _addCard() async {
+    final card = await Navigator.of(context).push<SavedCard>(fxRoute<SavedCard>(const AddCardScreen()));
+    if (card != null && mounted) {
+      setState(() {
+        _card = card;
+        _method = _Method.card;
+      });
+    }
+    return card;
+  }
+
+  Future<void> _removeCard() async {
+    await SavedCardStore.instance.remove();
+    if (mounted) setState(() => _card = null);
   }
 
   Future<void> _confirm() async {
-    final total = JobStore.instance.total;
+    if (_method == _Method.counter) {
+      _payAtCounter();
+      return;
+    }
+    var card = _card;
+    if (card == null || card.expired) {
+      card = await _addCard();
+      if (card == null || !mounted) return;
+    }
+    final store = JobStore.instance;
+    final total = store.total;
+    final backend = CustomerBackend.instance;
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    try {
+      if (backend.live && store.isLive) {
+        await backend.payInvoiceByCard(card);
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+        store.recordCardPayment(total, card.label);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showFxSnack(context, e.message, icon: Icons.error_outline_rounded);
+      return;
+    }
     if (!mounted) return;
-    JobStore.instance.recordCashPayment(total, method: _methods[_method].$2);
+    final paid = store.paidAmount ?? total;
     final nav = Navigator.of(context);
     nav.pop();
     showSuccessDialog<void>(
       nav.context,
-      title: 'Payment Confirmed',
-      message: 'Thank you! ${lkr(total)} paid by ${_methods[_method].$2}. Your receipt is in Invoices.',
+      title: 'Payment Successful',
+      message: '${lkr(paid, decimals: true)} paid with ${card.label}. The garage has been told and your receipt is in Invoices.\n\nTest mode: no real money was charged.',
       actions: (d) => [
         Expanded(
           child: PrimaryButton(
@@ -72,9 +116,31 @@ class _PayCashDialogState extends State<_PayCashDialog> {
     );
   }
 
+  void _payAtCounter() {
+    final store = JobStore.instance;
+    final nav = Navigator.of(context);
+    nav.pop();
+    showSuccessDialog<void>(
+      nav.context,
+      title: 'Pay at the Counter',
+      message: 'Show invoice ${store.invoiceNumber ?? store.jobId} at the counter and pay ${lkr(store.total, decimals: true)} '
+          'by cash, card or bank transfer. When the garage records it, this invoice turns Paid and you get a notification.',
+      actions: (d) => [
+        Expanded(
+          child: PrimaryButton(
+            label: 'OK',
+            height: 48,
+            onPressed: () => Navigator.of(d).pop(),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = JobStore.instance;
+    final card = _card;
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 40, 16, 40 + MediaQuery.of(context).viewInsets.bottom),
@@ -93,8 +159,8 @@ class _PayCashDialogState extends State<_PayCashDialog> {
               children: [
                 CardHeader(
                   icon: Icons.payments_outlined,
-                  title: 'Pay at Garage',
-                  subtitle: 'Choose how you will pay at the counter. We confirm once received.',
+                  title: 'Pay Invoice',
+                  subtitle: store.invoiceNumber == null ? 'Choose how you want to pay.' : 'Invoice ${store.invoiceNumber}',
                   trailing: GestureDetector(
                     onTap: () => Navigator.of(context).pop(),
                     child: Padding(
@@ -133,47 +199,34 @@ class _PayCashDialogState extends State<_PayCashDialog> {
                 const SizedBox(height: 14),
                 Text('Payment Method', style: AppText.h2),
                 const SizedBox(height: 10),
-                for (var i = 0; i < _methods.length; i++)
-                  GestureDetector(
-                    onTap: () {
-                      AppState.instance.feedback();
-                      setState(() => _method = i);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                      decoration: BoxDecoration(
-                        color: i == _method ? AppColors.primarySofter : AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: i == _method ? AppColors.primary : AppColors.border, width: i == _method ? 1.6 : 1),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(i == _method ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-                              color: i == _method ? AppColors.primary : AppColors.textFaint),
-                          const SizedBox(width: 10),
-                          Icon(_methods[i].$1, color: AppColors.link),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(_methods[i].$2, style: AppText.h3.copyWith(fontSize: 14.5)),
-                                Text(_methods[i].$3, style: AppText.small.copyWith(fontSize: 11.5)),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                FxTextField(
-                  controller: _note,
-                  hint: 'Add a payment note (optional)',
-                  prefix: Icon(Icons.sticky_note_2_outlined, size: 20, color: AppColors.textMuted),
+                _MethodTile(
+                  selected: _method == _Method.card,
+                  icon: Icons.credit_card_rounded,
+                  title: card == null ? 'Credit / Debit Card' : card.label,
+                  subtitle: card == null
+                      ? 'Add your card once, pay in one tap next time'
+                      : card.expired
+                          ? 'Expired ${card.expiry} · add a new card'
+                          : 'Saved card · expires ${card.expiry}',
+                  onTap: () => setState(() => _method = _Method.card),
+                  trailing: card == null
+                      ? null
+                      : PopupMenuButton<String>(
+                          tooltip: 'Card options',
+                          icon: Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
+                          onSelected: (v) => v == 'change' ? _addCard() : _removeCard(),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'change', child: Text('Use another card')),
+                            PopupMenuItem(value: 'remove', child: Text('Remove saved card')),
+                          ],
+                        ),
+                ),
+                _MethodTile(
+                  selected: _method == _Method.counter,
+                  icon: Icons.storefront_outlined,
+                  title: 'Pay at the Counter',
+                  subtitle: 'Cash, card or bank transfer · the garage confirms it',
+                  onTap: () => setState(() => _method = _Method.counter),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -189,12 +242,16 @@ class _PayCashDialogState extends State<_PayCashDialog> {
                     Expanded(
                       flex: 2,
                       child: PrimaryButton(
-                        label: 'Confirm Payment',
-                        icon: Icons.check_rounded,
+                        label: _method == _Method.counter
+                            ? 'Pay at Counter'
+                            : _cardUsable
+                                ? 'Pay ${lkr(store.total)}'
+                                : 'Add Card & Pay',
+                        icon: _method == _Method.counter ? Icons.storefront_outlined : Icons.lock_outline_rounded,
                         height: 50,
                         fontSize: 15,
                         loading: _loading,
-                        onPressed: _confirm,
+                        onPressed: _loading ? null : _confirm,
                       ),
                     ),
                   ],
@@ -202,6 +259,63 @@ class _PayCashDialogState extends State<_PayCashDialog> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MethodTile extends StatelessWidget {
+  const _MethodTile({
+    required this.selected,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        AppState.instance.feedback();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.fromLTRB(12, 11, trailing == null ? 12 : 0, 11),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primarySofter : AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.6 : 1),
+        ),
+        child: Row(
+          children: [
+            Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? AppColors.primary : AppColors.textFaint),
+            const SizedBox(width: 10),
+            Icon(icon, color: AppColors.link),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppText.h3.copyWith(fontSize: 14.5)),
+                  Text(subtitle, style: AppText.small.copyWith(fontSize: 11.5)),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing!,
+          ],
         ),
       ),
     );

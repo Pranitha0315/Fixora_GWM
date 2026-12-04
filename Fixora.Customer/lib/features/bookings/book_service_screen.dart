@@ -607,7 +607,7 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'A ${vehicle.fuel.toLowerCase()}-trained mechanic, a free bay and the right tools are reserved for you.',
+                        'This time has a free bay. The garage confirms your booking and assigns a mechanic and bay for your car.',
                         style: AppText.small.copyWith(color: AppColors.text, fontSize: 11.5),
                       ),
                     ),

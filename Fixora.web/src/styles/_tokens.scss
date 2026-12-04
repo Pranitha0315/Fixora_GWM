@@ -89,7 +89,8 @@
   --fx-color-surface-muted: #f8fafc;
   --fx-color-surface-hover: #f1f5f9;
   --fx-color-on-primary: #ffffff;
-  --fx-page-max-width: 1280px;
+  /* Pages use the full width beside the sidebar (no empty side margins on wide screens). */
+  --fx-page-max-width: 100%;
   --fx-card-padding: 16px;
 
   --fx-surface: var(--fx-color-surface);

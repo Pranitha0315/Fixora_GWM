@@ -33,6 +33,7 @@ public sealed class CustomerWorkshopService(IWorkshopGateway workshop, VehicleSe
     public Task<ProposalDto> DecideAsync(Guid customerId, Guid proposalId, DecideItemsRequest req, string key, CancellationToken ct) => workshop.DecideItemsAsync(customerId, proposalId, req, key, ct);
     public Task<ChangeRequestDto> ChangeRequestAsync(Guid customerId, Guid jobId, ChangeRequestCreate req, CancellationToken ct) => workshop.CreateChangeRequestAsync(customerId, jobId, req, ct);
     public Task<IReadOnlyList<InvoiceDto>> InvoicesAsync(Guid customerId, CancellationToken ct) => workshop.ListInvoicesAsync(customerId, ct);
+    public Task<InvoiceDto> PayByCardAsync(Guid customerId, Guid invoiceId, CardPaymentRequest req, CancellationToken ct) => workshop.PayInvoiceByCardAsync(customerId, invoiceId, req, ct);
 
     public async Task<IReadOnlyList<ServiceHistoryDto>> HistoryAsync(Guid customerId, Guid? vehicleId, CancellationToken ct)
     {

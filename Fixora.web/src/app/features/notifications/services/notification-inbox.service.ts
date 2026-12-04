@@ -8,6 +8,7 @@ import { ApiUrlService } from '../../../core/config/api-url.service';
 import { MANAGER_PORTAL_ROLES } from '../../../core/models/auth-role.model';
 import type { AuthSession } from '../../../core/models/auth-session.model';
 import { ToastService } from '../../../shared/services/toast.service';
+import { notificationLink } from '../utils/notification-link';
 import {
   WORKSHOP_REALTIME_COALESCE_WINDOW_MS,
   WORKSHOP_REALTIME_HUB_PATH,
@@ -251,7 +252,8 @@ export class NotificationInboxService implements OnDestroy {
     if (!this.remember(n.id)) return; // duplicate event
     this.items.update((rows) => [n, ...rows.filter((r) => r.id !== n.id)].slice(0, INBOX_PAGE_SIZE));
     if (!n.read) {
-      this.toast.info(n.title, '', 6000);
+      // Title only (the body can hold customer details); the link opens the booking / job it is about.
+      this.toast.show({ tone: 'info', title: n.title, duration: 8000, link: notificationLink(n) });
     }
     this.scheduleCount(epoch);
   }

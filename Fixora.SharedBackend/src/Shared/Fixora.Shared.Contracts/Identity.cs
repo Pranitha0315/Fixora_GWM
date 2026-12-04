@@ -25,6 +25,19 @@ public interface ITokenService
     Task RevokeAllAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 }
 
+/// <summary>Sends SMS such as mechanic invitations. Real gateway (Text.lk) when an API key is set; otherwise only logged.</summary>
+public interface ISmsSender
+{
+    /// <summary>True when an SMS gateway is set up, so a message really reaches the phone.</summary>
+    bool Delivers { get; }
+
+    /// <summary>Public address of the mechanic app for invite links; empty = the SMS carries only the code.</summary>
+    string MechanicAppUrl { get; }
+
+    /// <summary>Sends one SMS. Throws AppException 503 "sms_failed" when the gateway refuses it.</summary>
+    Task SendAsync(string phone, string text, CancellationToken ct = default);
+}
+
 /// <summary>Sends emails such as one-time codes. Real SMTP when it is set up; otherwise only logged.</summary>
 public interface IMailer
 {

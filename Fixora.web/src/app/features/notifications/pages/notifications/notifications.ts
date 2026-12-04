@@ -3,6 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import type { InboxNotification } from '../../models/notification.model';
+import { notificationLink } from '../../utils/notification-link';
+
 import { NotificationInboxService } from '../../services/notification-inbox.service';
 
 @Component({
@@ -35,7 +38,16 @@ export class Notifications implements OnInit {
     }
   });
 
+  protected readonly linkFor = notificationLink;
+
   ngOnInit(): void {
     this.inbox.start();
+  }
+
+  /** Opening a notification also marks it read. */
+  protected opened(n: InboxNotification): void {
+    if (!n.read && !this.inbox.busy()) {
+      this.inbox.markRead(n.id);
+    }
   }
 }

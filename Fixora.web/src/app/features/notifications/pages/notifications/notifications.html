@@ -50,12 +50,22 @@
             <p class="item-body">{{ n.body }}</p>
             <p class="item-meta">
               {{ n.type }} · {{ n.createdAt | date: 'medium' : '+0530' }}
-              @if (n.jobId) { · <a [routerLink]="['/job-cards', n.jobId]">Open job card</a> }
             </p>
           </div>
-          @if (!n.read) {
-            <button type="button" class="btn" [disabled]="inbox.busy()" (click)="inbox.markRead(n.id)">Mark read</button>
-          }
+          <div class="item-actions">
+            @if (linkFor(n); as link) {
+              <a
+                class="btn btn--primary"
+                data-testid="notification-open"
+                [routerLink]="link.commands"
+                [queryParams]="link.queryParams ?? null"
+                (click)="opened(n)"
+              >{{ link.label }}</a>
+            }
+            @if (!n.read) {
+              <button type="button" class="btn" [disabled]="inbox.busy()" (click)="inbox.markRead(n.id)">Mark read</button>
+            }
+          </div>
         </li>
       }
     </ul>

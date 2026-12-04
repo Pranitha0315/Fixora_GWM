@@ -19,6 +19,14 @@
         [dismissLabel]="'Dismiss notification: ' + item.title"
         (dismissed)="service.dismiss(item.id)"
       />
+      @if (item.link; as link) {
+        <a
+          class="fx-toast-link"
+          [routerLink]="link.commands"
+          [queryParams]="link.queryParams ?? null"
+          (click)="service.dismiss(item.id)"
+        >{{ link.label }} &rarr;</a>
+      }
     </div>
   }
 </section>
