@@ -254,7 +254,13 @@ class CustomerBackend extends ChangeNotifier {
 
   /// Re-reads the active job, its FixProof report and any proposal waiting for the customer.
   Future<void> refreshJob() async {
-    final jobs = (await api.get('/customer/jobs', query: {'activeOnly': 'true'}) as List<dynamic>).cast<Map<String, dynamic>>();
+    // All jobs, not only active ones: a Completed job is the one whose invoice the customer still has to pay
+    // (Closed = paid). The garage-done job comes first, then the newest job still in the workshop.
+    final all = (await api.get('/customer/jobs', query: {'activeOnly': 'false'}) as List<dynamic>).cast<Map<String, dynamic>>();
+    final jobs = [
+      ...all.where((j) => j['status'] == 'Completed'),
+      ...all.where((j) => j['status'] != 'Completed' && j['status'] != 'Closed'),
+    ];
     final pending = (await api.get('/customer/approvals/pending') as List<dynamic>).cast<Map<String, dynamic>>();
     if (jobs.isEmpty) {
       pendingProposal = null;

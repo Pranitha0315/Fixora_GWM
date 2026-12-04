@@ -43,7 +43,7 @@ Registration: ${store.vehicle.plate}
 
 SERVICE DETAILS
 
-${store.items.map((item) => '${item.name}: ${lkr(item.amount, decimals: true)}').join('\n')}
+${(store.invoiceLines.isNotEmpty ? store.invoiceLines : store.items).map((item) => '${item.name}: ${lkr(item.amount, decimals: true)}').join('\n')}
 
 Subtotal: ${lkr(store.invoiceSubtotal ?? store.subtotal, decimals: true)}
 Tax: ${lkr(store.tax, decimals: true)}
@@ -105,10 +105,17 @@ Thank you for choosing Fixora.
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            StatusPill(paid ? 'Paid' : 'Completed',
-                                color: AppColors.success, icon: Icons.check_circle_rounded),
+                            StatusPill(paid ? 'Paid' : store.invoiceIssued ? 'Unpaid' : 'Completed',
+                                color: paid || !store.invoiceIssued ? AppColors.success : AppColors.warning,
+                                icon: paid ? Icons.check_circle_rounded : Icons.receipt_long_outlined),
                             const SizedBox(height: 6),
-                            Text('27 Aug 2026, 02:10 PM', style: AppText.small.copyWith(fontSize: 10.5)),
+                            Text(
+                                store.invoiceIssuedAt != null
+                                    ? dayTime(store.invoiceIssuedAt!)
+                                    : store.isLive
+                                        ? 'Not issued yet'
+                                        : '27 Aug 2026, 02:10 PM',
+                                style: AppText.small.copyWith(fontSize: 10.5)),
                           ],
                         ),
                       ],
@@ -129,7 +136,8 @@ Thank you for choosing Fixora.
                     const SizedBox(height: 16),
                     Text('Service Details', style: AppText.h2),
                     const SizedBox(height: 10),
-                    _InvoiceTable(items: store.items),
+                    // Live: the garage's invoice lines; before it is issued (or in demo) the estimate items.
+                    _InvoiceTable(items: store.invoiceLines.isNotEmpty ? store.invoiceLines : store.items),
                     const SizedBox(height: 12),
                     LayoutBuilder(
                       builder: (context, c) {

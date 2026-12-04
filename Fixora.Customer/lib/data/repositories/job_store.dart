@@ -81,6 +81,12 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
   /// Server id of the issued invoice (InvoiceDto.id); null until the garage issues it.
   String? invoiceId;
 
+  /// When the garage issued the invoice (local time); null in demo mode or before it is issued.
+  DateTime? invoiceIssuedAt;
+
+  /// The issued invoice's own lines (booked service + released repairs), exactly as billed.
+  final List<EstimateItem> invoiceLines = [];
+
   /// How the paid invoice was settled, for the receipt line.
   String get paidByText {
     final method = paymentMethod;
@@ -321,6 +327,18 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     final invoice = detail['invoice'];
     if (invoice is Map) {
       invoiceId = invoice['id'] as String?;
+      invoiceIssuedAt = DateTime.tryParse((invoice['issuedAt'] as String?) ?? '')?.toLocal();
+      invoiceLines
+        ..clear()
+        ..addAll(((invoice['lines'] as List?) ?? const []).whereType<Map>().map((l) => EstimateItem(
+              name: (l['description'] as String?) ?? 'Item',
+              subtitle: '',
+              qty: (l['qty'] as num?)?.toInt() ?? 1,
+              unitPrice: (l['unitPrice'] as num?)?.toDouble() ?? 0,
+              type: ItemType.part,
+              icon: Icons.receipt_long_outlined,
+              color: AppColors.primary,
+            )));
       invoiceNumber = invoice['number'] as String?;
       invoiceSubtotal = (invoice['subtotal'] as num?)?.toDouble();
       invoiceTax = (invoice['tax'] as num?)?.toDouble();
@@ -328,6 +346,8 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
       loyaltyDiscount = (invoice['loyaltyDiscount'] as num?)?.toDouble() ?? 0;
     } else {
       invoiceId = null;
+      invoiceIssuedAt = null;
+      invoiceLines.clear();
       invoiceNumber = null;
       invoiceSubtotal = null;
       invoiceTax = null;
@@ -379,6 +399,8 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
     latestUpdateAt = null;
     decisionSent = false;
     invoiceId = null;
+    invoiceIssuedAt = null;
+    invoiceLines.clear();
     invoiceNumber = null;
     invoiceSubtotal = null;
     invoiceTax = null;
