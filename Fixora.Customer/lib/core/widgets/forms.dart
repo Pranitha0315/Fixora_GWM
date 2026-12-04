@@ -652,3 +652,218 @@ Future<String?> pickOption(
     ),
   );
 }
+
+/// Dial-code option for phone fields (flag + code + country name).
+class CountryDial {
+  final String flag;
+  final String dial;
+  final String name;
+
+  const CountryDial(this.flag, this.dial, this.name);
+
+  String get label => '$flag $dial';
+}
+
+const kCountryDials = <CountryDial>[
+  CountryDial('🇱🇰', '+94', 'Sri Lanka'),
+  CountryDial('🇮🇳', '+91', 'India'),
+  CountryDial('🇦🇪', '+971', 'United Arab Emirates'),
+  CountryDial('🇸🇬', '+65', 'Singapore'),
+  CountryDial('🇲🇾', '+60', 'Malaysia'),
+  CountryDial('🇬🇧', '+44', 'United Kingdom'),
+  CountryDial('🇺🇸', '+1', 'United States'),
+  CountryDial('🇦🇺', '+61', 'Australia'),
+];
+
+/// Country-code dropdown + phone input, same height and border style as [FxInput].
+class FxPhoneField extends StatelessWidget {
+  final TextEditingController controller;
+  final CountryDial dial;
+  final ValueChanged<CountryDial> onDialChanged;
+  final String hint;
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+
+  /// Shared height for dial picker + phone text field.
+  static const double fieldHeight = 52;
+
+  const FxPhoneField({
+    super.key,
+    required this.controller,
+    required this.dial,
+    required this.onDialChanged,
+    this.hint = 'Enter your phone number',
+    this.errorText,
+    this.onChanged,
+  });
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showModalBottomSheet<CountryDial>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        final maxH = MediaQuery.sizeOf(ctx).height * 0.55;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxH),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.fieldBorder,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Select country code', style: AppText.h2),
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    itemCount: kCountryDials.length,
+                    separatorBuilder: (_, __) => Divider(
+                      height: 1,
+                      color: AppColors.fieldBorder.withValues(alpha: 0.6),
+                    ),
+                    itemBuilder: (_, i) {
+                      final c = kCountryDials[i];
+                      final selected =
+                          c.dial == dial.dial && c.name == dial.name;
+                      return ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        leading:
+                            Text(c.flag, style: const TextStyle(fontSize: 22)),
+                        title: Text(c.name, style: AppText.label),
+                        trailing: Text(
+                          c.dial,
+                          style: AppText.label.copyWith(
+                            color: selected ? AppColors.link : AppColors.navy,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        selected: selected,
+                        onTap: () => Navigator.of(ctx).pop(c),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) onDialChanged(picked);
+  }
+
+  OutlineInputBorder _border(Color c, [double w = 1.2]) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: c, width: w),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final err = errorText != null;
+    final borderColor = err ? AppColors.danger : AppColors.fieldBorder;
+    final borderW = err ? 1.6 : 1.2;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: fieldHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _pick(context),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Ink(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.fieldFill,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor, width: borderW),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${dial.flag} ${dial.dial}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            height: 1.1,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(Icons.keyboard_arrow_down_rounded,
+                            size: 20, color: AppColors.textMuted),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.phone,
+                  onChanged: onChanged,
+                  style: AppText.body.copyWith(fontSize: 15, height: 1.1),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: AppText.muted.copyWith(
+                      color: AppColors.textFaint,
+                      fontSize: 14,
+                      height: 1.1,
+                    ),
+                    prefixIcon: Icon(Icons.smartphone_rounded,
+                        color: AppColors.textMuted, size: 22),
+                    prefixIconConstraints:
+                        const BoxConstraints(minWidth: 44, minHeight: fieldHeight),
+                    errorText: null,
+                    errorStyle: const TextStyle(height: 0, fontSize: 0),
+                    filled: true,
+                    fillColor: AppColors.fieldFill,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    border: _border(AppColors.fieldBorder),
+                    enabledBorder: _border(AppColors.fieldBorder),
+                    focusedBorder: _border(AppColors.link, 2),
+                    errorBorder: _border(AppColors.danger, 1.6),
+                    focusedErrorBorder: _border(AppColors.danger, 2.2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText!,
+            style: TextStyle(color: AppColors.danger, fontSize: 12, height: 1.2),
+          ),
+        ],
+      ],
+    );
+  }
+}
