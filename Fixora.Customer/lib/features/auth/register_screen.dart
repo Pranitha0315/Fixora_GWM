@@ -29,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _loading = false;
   String? _emailTaken;
   String? _phoneTaken;
+  CountryDial _dial = kCountryDials.first;
 
   @override
   void dispose() {
@@ -80,7 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     setState(() => _loading = true);
-    final phone = '+94 ${AppState.digitsOf(_phone.text)}';
+    final phone = '${_dial.dial} ${AppState.digitsOf(_phone.text)}';
     final name = _name.text.trim();
     final email = _email.text.trim();
     final password = _password.text;
@@ -158,7 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const FxLabel('Full Name', required: true),
             FxInput(
               controller: _name,
-              hint: 'e.g. Thanu Kumar',
+              hint: 'Enter your full name',
               icon: Icons.person_outline_rounded,
               capitalization: TextCapitalization.words,
               errorText: _nameError,
@@ -167,18 +168,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const FxLabel('Email Address', required: true),
             FxInput(
               controller: _email,
-              hint: 'you@example.com',
+              hint: 'Enter your email',
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               errorText: _emailError,
               onChanged: (_) => setState(() => _emailTaken = null),
             ),
             const FxLabel('Mobile Number', required: true),
-            FxInput(
+            FxPhoneField(
               controller: _phone,
-              hint: '+94 77 123 4567',
-              icon: Icons.smartphone_rounded,
-              keyboardType: TextInputType.phone,
+              dial: _dial,
+              onDialChanged: (d) => setState(() => _dial = d),
+              hint: 'Enter your phone number',
               errorText: _phoneError,
               onChanged: (_) => setState(() => _phoneTaken = null),
             ),
