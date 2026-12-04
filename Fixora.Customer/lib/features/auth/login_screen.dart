@@ -27,6 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController(text: AppState.instance.lastEmail ?? '');
   final _password = TextEditingController();
   final _phone = TextEditingController();
+  CountryDial _dial = kCountryDials.first;
   bool _show = false;
   bool _loading = false;
 
@@ -124,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       if (!mounted) return;
       setState(() => _loading = false);
-      final phone = '+94 ${AppState.digitsOf(_phone.text)}';
+      final phone = '${_dial.dial} ${AppState.digitsOf(_phone.text)}';
       context.push(OtpScreen(
         phone: phone,
         onVerified: (ctx) {
@@ -187,9 +188,6 @@ class _LoginScreenState extends State<LoginScreen> {
           action: 'Create an account',
           onTap: () => Navigator.of(context).pushReplacement(fxRoute(const RegisterScreen())),
         ),
-        const SizedBox(height: 2),
-        Text('Garage account: kavitha@fixora.lk  /  Fixora@123',
-            textAlign: TextAlign.center, style: AppText.small.copyWith(color: AppColors.link)),
       ],
     );
   }
@@ -202,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const FxLabel('Email Address'),
         FxInput(
           controller: _email,
-          hint: 'you@example.com',
+          hint: 'Enter your email',
           icon: Icons.mail_outline_rounded,
           keyboardType: TextInputType.emailAddress,
           errorText: _emailError,
@@ -250,32 +248,13 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const FxLabel('Mobile Number'),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.fieldFill,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.fieldBorder, width: 1.2),
-              ),
-              child: Text('🇱🇰 +94', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.navy)),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FxInput(
-                controller: _phone,
-                hint: '77 123 4567',
-                icon: Icons.smartphone_rounded,
-                keyboardType: TextInputType.phone,
-                errorText: _phoneError,
-                onChanged: (_) => setState(() => _authError = null),
-              ),
-            ),
-          ],
+        FxPhoneField(
+          controller: _phone,
+          dial: _dial,
+          onDialChanged: (d) => setState(() => _dial = d),
+          hint: 'Enter your phone number',
+          errorText: _phoneError,
+          onChanged: (_) => setState(() => _authError = null),
         ),
         const SizedBox(height: 8),
         Text('We will send a 6-digit code to verify it is you.', style: AppText.small),

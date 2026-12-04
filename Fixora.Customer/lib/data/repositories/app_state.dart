@@ -56,7 +56,8 @@ class AppState extends ChangeNotifier {
     ),
   ];
   bool rememberMe = true;
-  String? lastEmail = MockData.customerEmail;
+  /// Empty until the user logs in (or taps Remember me on a prior session).
+  String? lastEmail;
 
   static String digitsOf(String s) {
     final d = s.replaceAll(RegExp(r'\D'), '');
