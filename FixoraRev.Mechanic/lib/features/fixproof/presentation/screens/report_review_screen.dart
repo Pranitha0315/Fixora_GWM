@@ -193,8 +193,13 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
           ),
           TextButton(
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft saved')));
-              Navigator.of(context).pop();
+              // Keep the draft; go back to the job (not Navigator.pop — this
+              // screen was opened with GoRouter.go, so pop leaves a blank page).
+              ref.read(reportStateProvider.notifier).set(jobId, ReportState.draft);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Draft saved')),
+              );
+              context.go(RouteNames.jobDetails, extra: jobId);
             },
             child: const Text('Save draft and close'),
           ),
