@@ -122,21 +122,31 @@ class Pill extends StatelessWidget {
           horizontal: dense ? 8 : 10, vertical: dense ? 3 : 5),
       decoration: BoxDecoration(
         color: background ?? color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(16),
       ),
+      // Flexible + softWrap so long symptom text wraps inside the card
+      // instead of overflowing (yellow/black stripe in debug).
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: dense ? 12 : 14, color: color),
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: dense ? 12 : 14, color: color),
+            ),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: dense ? 11 : 12,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              style: TextStyle(
+                color: color,
+                fontSize: dense ? 11 : 12,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
             ),
           ),
         ],
