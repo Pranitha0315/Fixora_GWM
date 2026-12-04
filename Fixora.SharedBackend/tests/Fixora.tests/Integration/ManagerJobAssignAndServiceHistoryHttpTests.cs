@@ -103,6 +103,24 @@ public sealed class ManagerJobAssignAndServiceHistoryHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reusing_proposed_expected_version_allows_later_assignment()
+    {
+        using var manager = await _factory.Manager();
+        var url = $"/api/v1/manager/jobs/{DemoIds.JobArunToday}/assign";
+        var first = (await manager.PostAsJsonAsync(url,
+            new { mechanicId = DemoIds.MechanicSenthil, bayId = DemoIds.Bay1, expectedVersion = 1 }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal(DemoIds.MechanicSenthil, (await first.Content.ReadFromJsonAsync<JobSummaryDto>())!.MechanicId);
+        var second = (await manager.PostAsJsonAsync(url,
+            new { mechanicId = DemoIds.MechanicRavi, bayId = DemoIds.Bay2, expectedVersion = 1 }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal(DemoIds.MechanicRavi, (await second.Content.ReadFromJsonAsync<JobSummaryDto>())!.MechanicId);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ManagerDbContext>();
+        Assert.Equal(DemoIds.Bay2, (await db.JobCards.SingleAsync(j => j.Id == DemoIds.JobArunToday)).BayId);
+    }
+
+    [Fact]
     public async Task Unknown_mechanic_assign_succeeds_on_Shared()
     {
         // Shared AssignAsync does not look up mechanic accounts.

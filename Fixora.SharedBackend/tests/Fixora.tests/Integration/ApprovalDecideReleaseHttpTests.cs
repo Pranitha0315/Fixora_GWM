@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Fixora.Manager.Application.Common;
 using Fixora.Manager.Application.Inventory;
+using Microsoft.Extensions.DependencyInjection;
 using Fixora.Manager.Contracts;
 using Fixora.Shared.Contracts;
 using Fixora.Shared.Infrastructure.Seeding;
@@ -32,14 +34,15 @@ public sealed class ApprovalDecideReleaseHttpTests
     private static async Task<ProposalDto> SubmitForwardedProposalAsync(
         HttpClient ravi,
         HttpClient manager,
-        Guid jobId)
+        Guid jobId,
+        int padQuantity = 1)
     {
         var submit = await ravi.PostAsJsonAsync(
             $"/api/v1/mechanic/jobs/{jobId}/proposals",
             new SubmitProposalRequest(
                 new[]
                 {
-                    new ProposalItemInput("Front brake pads", "Part", 1, 4200m, null, DemoIds.PartBrakePads),
+                    new ProposalItemInput("Front brake pads", "Part", padQuantity, 4200m, null, DemoIds.PartBrakePads),
                     new ProposalItemInput("Brake labour", "Labour", 1, 1500m, null, null),
                     new ProposalItemInput("Wiper blades", "Part", 1, 1800m, null, null),
                 },
@@ -93,6 +96,11 @@ public sealed class ApprovalDecideReleaseHttpTests
 
         var submitted = await SubmitForwardedProposalAsync(ravi, manager, jobId);
         var pending = await CustomerPendingAsync(kavitha, submitted.Id);
+        var releaseUrl = $"/api/v1/manager/approvals/proposals/{pending.Id}/release";
+        var releaseRequest = new { note = "Do approved work" };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ravi.PostAsJsonAsync(releaseUrl, releaseRequest)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await kavitha.PostAsJsonAsync(releaseUrl, releaseRequest)).StatusCode);
 
         var decisions = new DecideItemsRequest(
             pending.Items.Select(i => new ItemDecision(i.Id, i.Title != "Wiper blades", i.Version)).ToList(),
@@ -107,10 +115,7 @@ public sealed class ApprovalDecideReleaseHttpTests
             $"/api/v1/mechanic/jobs/{jobId}/proposals"))!.Single(p => p.Id == pending.Id);
         Assert.Equal("AwaitingCustomer", beforeRelease.Status);
 
-        (await manager.PostAsJsonAsync(
-                $"/api/v1/manager/approvals/proposals/{pending.Id}/release",
-                new { note = "Do approved work" }))
-            .EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync(releaseUrl, releaseRequest)).EnsureSuccessStatusCode();
 
         var released = (await ravi.GetFromJsonAsync<List<ProposalDto>>(
             $"/api/v1/mechanic/jobs/{jobId}/proposals"))!.Single(p => p.Id == pending.Id);
@@ -123,6 +128,97 @@ public sealed class ApprovalDecideReleaseHttpTests
         var stockAfter = (await manager.GetFromJsonAsync<List<PartDto>>("/api/v1/manager/inventory/parts"))!
             .Single(p => p.Id == DemoIds.PartBrakePads).Quantity;
         Assert.Equal(stockBefore - 1, stockAfter);
+
+        var repeat = await manager.PostAsJsonAsync(releaseUrl, releaseRequest);
+        Assert.False(repeat.IsSuccessStatusCode);
+
+        var complete = await ravi.PostAsJsonAsync(
+            $"/api/v1/mechanic/jobs/{jobId}/actions",
+            new JobActionRequest("complete", null, "Approved work finished", null));
+        complete.EnsureSuccessStatusCode();
+        Assert.Equal("Completed", (await complete.Content.ReadFromJsonAsync<JobSummaryDto>())!.Status);
+
+        var part = (await manager.GetFromJsonAsync<List<PartDto>>("/api/v1/manager/inventory/parts?lowOnly=true"))!
+            .Single(p => p.Id == DemoIds.PartBrakePads);
+        Assert.Equal(stockAfter, part.Quantity);
+
+        var notifications = (await manager.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        Assert.Single(notifications, n => n.Type == NotificationTypes.LowStock && n.EntityId == part.Id);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        var movement = Assert.Single(db.StockMovements.Where(m => m.JobCardId == jobId && m.PartId == part.Id));
+        Assert.Equal(-1, movement.Delta);
+    }
+
+    [Fact]
+    public async Task Changed_payload_with_same_key_returns_original_decision_without_new_rows()
+    {
+        await using var factory = NewFactory();
+        using var mechanic = await factory.Mechanic();
+        using var manager = await factory.Manager();
+        using var customer = await factory.Customer();
+        var proposal = await SubmitForwardedProposalAsync(mechanic, manager, DemoIds.JobKavithaToday);
+        var item = (await CustomerPendingAsync(customer, proposal.Id)).Items[0];
+        var key = Guid.NewGuid().ToString("N");
+        var first = await DecideAsync(customer, proposal.Id,
+            new DecideItemsRequest([new ItemDecision(item.Id, true, item.Version)], "First"), key);
+        var retry = await DecideAsync(customer, proposal.Id,
+            new DecideItemsRequest([new ItemDecision(item.Id, false, item.Version)], "Changed"), key);
+        Assert.Equal("Approved", Assert.Single(first.Items, i => i.Id == item.Id).Status);
+        Assert.Equal("Approved", Assert.Single(retry.Items, i => i.Id == item.Id).Status);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        Assert.True(Assert.Single(db.ApprovalDecisions.Where(d => d.ProposalId == proposal.Id
+            && d.IdempotencyKey == key)).Approved);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Short_stock_records_only_parts_used_and_reports_missing_quantity(bool emptyShelf)
+    {
+        await using var factory = NewFactory();
+        using var mechanic = await factory.Mechanic();
+        using var manager = await factory.Manager();
+        using var customer = await factory.Customer();
+        var partId = DemoIds.PartBrakePads;
+        var job = DemoIds.JobKavithaToday;
+        if (emptyShelf)
+        {
+            using var setup = factory.Services.CreateScope();
+            var setupDb = setup.ServiceProvider.GetRequiredService<IManagerDb>();
+            var part = setupDb.Parts.Single(p => p.Id == partId);
+            part.Use(part.Quantity);
+            await setupDb.SaveChangesAsync();
+        }
+
+        var before = (await manager.GetFromJsonAsync<List<PartDto>>("/api/v1/manager/inventory/parts"))!
+            .Single(p => p.Id == partId).Quantity;
+        Assert.Equal(emptyShelf, before == 0);
+        const int shortage = 2;
+        var requested = before + shortage;
+        var proposal = await SubmitForwardedProposalAsync(mechanic, manager, job, requested);
+        var pending = await CustomerPendingAsync(customer, proposal.Id);
+        await DecideAsync(customer, proposal.Id, new DecideItemsRequest(
+            pending.Items.Select(i => new ItemDecision(i.Id, i.Title == "Front brake pads", i.Version)).ToList(),
+            null), Guid.NewGuid().ToString("N"));
+        (await manager.PostAsJsonAsync($"/api/v1/manager/approvals/proposals/{proposal.Id}/release",
+            new { note = "" })).EnsureSuccessStatusCode();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IManagerDb>();
+        var after = db.Parts.Single(p => p.Id == partId).Quantity;
+        Assert.Equal(0, after);
+        var movements = db.StockMovements.Where(m => m.JobCardId == job && m.PartId == partId);
+        if (emptyShelf)
+            Assert.Empty(movements);
+        else
+            Assert.Equal(-(before - after), Assert.Single(movements).Delta);
+
+        var notifications = (await manager.GetFromJsonAsync<List<NotificationDto>>("/api/v1/notifications"))!;
+        var notification = Assert.Single(notifications, n => n.Type == NotificationTypes.LowStock && n.EntityId == partId);
+        Assert.Equal("Part short for a job", notification.Title);
+        Assert.Contains($"only {before} in stock. Order {shortage} more.", notification.Body);
     }
 
     [Fact]

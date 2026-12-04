@@ -44,6 +44,31 @@ public sealed class ChangeRequestRouteHttpTests
             new { login = "EMP-002", pin = "2345" });
 
     [Fact]
+    public async Task Identical_submission_with_same_header_creates_two_pending_requests()
+    {
+        await using var factory = NewFactory();
+        using var customer = await factory.Customer();
+        using var manager = await factory.Manager();
+        var marker = $"RT02-RETRY-{Guid.NewGuid():N}";
+        var key = Guid.NewGuid().ToString("N");
+        var ids = new List<Guid>();
+        for (var i = 0; i < 2; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, CreateUrl(DemoIds.JobKavithaToday))
+            {
+                Content = JsonContent.Create(ValidCreate(marker)),
+            };
+            request.Headers.Add("Idempotency-Key", key);
+            using var response = (await customer.SendAsync(request)).EnsureSuccessStatusCode();
+            ids.Add((await response.Content.ReadFromJsonAsync<ChangeRequestDto>())!.Id);
+        }
+        Assert.NotEqual(ids[0], ids[1]);
+        var queued = (await manager.GetFromJsonAsync<List<ChangeRequestDto>>(
+            "/api/v1/manager/approvals/change-requests?pendingOnly=true"))!;
+        Assert.Equal(2, queued.Count(r => ids.Contains(r.Id) && r.Changes.Contains(marker)));
+    }
+
+    [Fact]
     public async Task Customer_create_then_manager_forward_then_mechanic_acknowledge()
     {
         await using var factory = NewFactory();
