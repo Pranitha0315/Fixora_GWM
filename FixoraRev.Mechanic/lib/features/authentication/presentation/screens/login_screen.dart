@@ -13,7 +13,7 @@ import '../../../../core/widgets/warm_ui.dart';
 import '../../../auth/presentation/screens/status_screens.dart';
 
 /// Garage PIN login: employee ID + PIN goes straight to Home.
-/// Accounts are created by the manager's invitation link, not from this screen.
+/// Layout matches the Fixora REV shift-login reference (brand · photo · pills · join).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.initialEmail = ''});
   final String initialEmail;
@@ -39,12 +39,13 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    // Sent back here because the server ended the session: say why, once.
     final auth = AppServices.auth;
     if (auth.sessionExpired) {
       auth.sessionExpired = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.toast('Your session expired. Please sign in again.', icon: Icons.info_outline_rounded);
+        if (mounted) {
+          context.toast('Your session expired. Please sign in again.', icon: Icons.info_outline_rounded);
+        }
       });
     }
   }
@@ -87,7 +88,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Employee ID + PIN → Home (the PIN just typed is the garage PIN).
   void _afterSignIn() {
     context.goRoute(
       RouteNames.loading,
@@ -99,7 +99,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// New mechanic: type the invite code from the manager's SMS, then set a PIN on the Accept screen.
   Future<void> _joinWithCode() async {
     final ctrl = TextEditingController();
     String? error;
@@ -123,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
                   LengthLimitingTextInputFormatter(32),
                 ],
-                decoration: _dec('Invite code', Icons.vpn_key_outlined, error),
+                decoration: _fieldDec('Invite code', Icons.vpn_key_outlined, error),
                 onChanged: (_) => setDialog(() => error = null),
               ),
             ],
@@ -145,108 +144,270 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
-    // Dispose after the dialog's closing animation has finished with the field.
     Future<void>.delayed(const Duration(milliseconds: 400), ctrl.dispose);
     if (code == null || !mounted) return;
     context.goRoute(RouteNames.acceptInvitation, extra: code);
   }
 
-  InputDecoration _dec(String hint, IconData icon, String? error, {Widget? suffix}) => InputDecoration(
+  InputDecoration _fieldDec(String hint, IconData icon, String? error, {Widget? suffix, Widget? prefix}) =>
+      InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon, color: AppColors.muted),
+        hintStyle: TextStyle(color: AppColors.muted.withValues(alpha: 0.75), fontWeight: FontWeight.w500),
+        prefixIcon: prefix ?? Icon(icon, color: AppColors.ink, size: 22),
         suffixIcon: suffix,
         errorText: error,
+        errorStyle: TextStyle(
+          color: AppColors.danger,
+          fontWeight: FontWeight.w600,
+          fontSize: 12.5,
+        ),
         filled: true,
-        fillColor: AppColors.surfaceAlt,
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+        fillColor: const Color(0xFFF2F2F2),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.35), width: 1.2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: AppColors.danger, width: 1.4),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide.none,
+        ),
       );
+
+  Widget _revRules({Color? color}) {
+    Widget bar(double w) => Container(
+          width: w,
+          height: 2.2,
+          decoration: BoxDecoration(
+            color: color ?? AppColors.primary,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        bar(18),
+        const SizedBox(width: 4),
+        bar(12),
+        const SizedBox(width: 4),
+        bar(7),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+
+    final brand = Column(
+      children: [
+        Text(
+          'Fixora',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppText.family,
+            fontSize: 40,
+            fontWeight: FontWeight.w800,
+            height: 1.0,
+            letterSpacing: -0.5,
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Image.asset(
-                'assets/images/login_hero.jpg',
-                fit: BoxFit.cover,
-                width: double.infinity,
-                semanticLabel: 'FIXORA REV — Every job, fixed right',
+            _revRules(),
+            const SizedBox(width: 10),
+            Text(
+              'REV',
+              style: TextStyle(
+                fontFamily: AppText.family,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                height: 1.0,
+                letterSpacing: 1.2,
+                color: AppColors.primary,
               ),
             ),
-            const SizedBox(height: 18),
-            SoftCard(
-              padding: const EdgeInsets.all(18),
-              radius: 30,
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _idCtrl,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-                      onChanged: (_) => setState(() => _idError = null),
-                      decoration: _dec('001', Icons.badge_outlined, _idError).copyWith(
-                        prefixIcon: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(width: 12),
-                            Icon(Icons.badge_outlined, color: AppColors.muted),
-                            const SizedBox(width: 8),
-                            Text(_idPrefix, style: AppText.body.copyWith(fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _secretCtrl,
-                      obscureText: _hide,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      inputFormatters: [LengthLimitingTextInputFormatter(64)],
-                      onChanged: (_) => setState(() => _secretError = null),
-                      onSubmitted: (_) => _signIn(),
-                      decoration: _dec(
-                        'PIN',
-                        Icons.lock_outline_rounded,
-                        _secretError,
-                        suffix: IconButton(
-                          tooltip: _hide ? 'Show' : 'Hide',
-                          onPressed: () => setState(() => _hide = !_hide),
-                          icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.muted),
-                        ),
-                      ),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 10),
-                      Text(_error!, style: AppText.label.copyWith(color: AppColors.danger)),
-                    ],
-                    const SizedBox(height: 16),
-                    ArrowPillButton(label: _loading ? 'Signing in…' : 'Start your shift', onPressed: _loading ? null : _signIn),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _loading ? null : _joinWithCode,
-                        icon: Icon(Icons.vpn_key_outlined, color: AppColors.primary, size: 18),
-                        label: Text('New mechanic? Join with invite code',
-                            style: AppText.label.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ],
+            const SizedBox(width: 10),
+            Transform.flip(flipX: true, child: _revRules()),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Smart Tools for Skilled Hands',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppText.family,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            fontStyle: FontStyle.italic,
+            height: 1.25,
+            color: AppColors.ink,
+          ),
+        ),
+      ],
+    );
+
+    final fields = AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _idCtrl,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.username],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+            onChanged: (_) => setState(() => _idError = null),
+            decoration: _fieldDec('001', Icons.badge_outlined, _idError, prefix: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(width: 14),
+                Icon(Icons.badge_outlined, color: AppColors.ink, size: 22),
+                const SizedBox(width: 8),
+                Text(
+                  _idPrefix,
+                  style: TextStyle(
+                    fontFamily: AppText.family,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
+            )).copyWith(prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0)),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _secretCtrl,
+            obscureText: _hide,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.password],
+            inputFormatters: [LengthLimitingTextInputFormatter(64)],
+            onChanged: (_) => setState(() => _secretError = null),
+            onSubmitted: (_) => _signIn(),
+            decoration: _fieldDec(
+              'PIN',
+              Icons.lock_outline_rounded,
+              _secretError,
+              suffix: IconButton(
+                tooltip: _hide ? 'Show' : 'Hide',
+                onPressed: () => setState(() => _hide = !_hide),
+                icon: Icon(
+                  _hide ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  color: AppColors.muted,
+                  size: 20,
                 ),
               ),
             ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: AppText.label.copyWith(color: AppColors.danger, fontWeight: FontWeight.w700),
+            ),
           ],
-        ),
+          const SizedBox(height: 16),
+          ArrowPillButton(
+            label: _loading ? 'Signing in…' : 'Start your shift',
+            onPressed: _loading ? null : _signIn,
+            height: 52,
+            showArrow: false,
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: GestureDetector(
+              onTap: _loading ? null : _joinWithCode,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                child: Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontFamily: AppText.family,
+                      fontSize: 13.5,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    children: [
+                      TextSpan(text: 'New mechanic? ', style: TextStyle(color: AppColors.ink)),
+                      TextSpan(
+                        text: 'Join with Invite code',
+                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      backgroundColor: const Color(0xFFFFFFFF),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Zoomed out so mechanic + car stay fully visible (no crop).
+          Image.asset(
+            'assets/images/login_hero.jpg',
+            fit: BoxFit.contain,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'Mechanic at work — Fixora Rev',
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final pad = EdgeInsets.fromLTRB(24, 12, 24, keyboard > 0 ? 8 : 20);
+                // Brand in peach top band; form sits in lower white band over art.
+                final column = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    brand,
+                    const Spacer(flex: 5),
+                    fields,
+                    if (keyboard == 0) const Spacer(flex: 1),
+                  ],
+                );
+
+                if (keyboard > 0 || constraints.maxHeight < 560) {
+                  return SingleChildScrollView(
+                    padding: pad,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight - pad.vertical),
+                      child: column,
+                    ),
+                  );
+                }
+                return Padding(padding: pad, child: column);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

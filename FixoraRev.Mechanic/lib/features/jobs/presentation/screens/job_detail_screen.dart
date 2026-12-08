@@ -44,32 +44,38 @@ class JobDetailScreen extends StatelessWidget {
           appBar: AppBar(
             toolbarHeight: 68,
             automaticallyImplyLeading: false,
-            titleSpacing: 16,
-            title: Row(
-              children: [
-                WarmIconButton(
+            leadingWidth: 62,
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: WarmIconButton(
                   icon: Icons.arrow_back_rounded,
                   label: 'Back',
-                  onTap: () => Navigator.of(context).maybePop(),
+                  onTap: () => context.back(),
                 ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text('Job card', style: TextStyle(fontSize: 12, color: AppColors.body)),
-                      Text('Job #${job.token}',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                    ],
-                  ),
-                ),
-                // ⋯ opens the same options sheet as a long-press on the job in the lists.
-                WarmIconButton(
+              ),
+            ),
+            titleSpacing: 8,
+            title: Column(
+              children: [
+                Text('Job card', style: TextStyle(fontSize: 12, color: AppColors.body)),
+                Text('Job #${job.token}',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              ],
+            ),
+            actions: [
+              // ⋯ opens the same options sheet as a long-press on the job in the lists.
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: WarmIconButton(
                   icon: Icons.more_horiz_rounded,
                   label: 'Job options',
                   badge: AppServices.notifications.unread,
                   onTap: () => _jobOptions(context, job),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),

@@ -25,6 +25,15 @@ extension NavX on BuildContext {
 
   void popToRoot() => Navigator.of(this).popUntil((route) => route.isFirst);
 
+  /// Prefer GoRouter pop; if nothing is on the stack (common on web), go [fallback].
+  void back({String fallback = '/home'}) {
+    if (canPop()) {
+      pop();
+      return;
+    }
+    go(fallback);
+  }
+
   void toast(String message, {IconData? icon}) {
     ScaffoldMessenger.of(this)
       ..hideCurrentSnackBar()
