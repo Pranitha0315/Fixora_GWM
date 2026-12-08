@@ -100,7 +100,7 @@
                 <path d="m3 7 9 6 9-6" />
               </svg>
               <input id="email" type="email" formControlName="email"
-                     placeholder="Enter your email address" autocomplete="username"
+                     placeholder="Enter your email" autocomplete="username"
                      [attr.aria-invalid]="loginForm.controls.email.invalid &&
                        (loginForm.controls.email.touched || submitted())"
                      [attr.aria-describedby]="loginForm.controls.email.invalid &&
@@ -169,7 +169,7 @@
           </div>
 
           <button class="login-button" type="submit"
-                  [disabled]="loginForm.invalid || isLoading()" [attr.aria-busy]="isLoading()">
+                  [disabled]="isLoading()" [attr.aria-busy]="isLoading()">
             <span>{{ isLoading() ? 'Signing in...' : 'Sign in' }}</span>
             <span class="signin-arrow" aria-hidden="true">&rarr;</span>
           </button>
