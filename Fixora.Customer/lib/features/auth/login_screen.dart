@@ -112,9 +112,34 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } else {
       if (_phoneError != null) return;
+      final phone = '${_dial.dial} ${AppState.digitsOf(_phone.text)}';
       if (CustomerBackend.instance.enabled) {
-        // Mobile OTP sign-in is not on the garage server yet; only email + password connects.
-        setState(() => _authError = 'Mobile login is not available yet. Use the Email tab to log in.');
+        setState(() => _loading = true);
+        try {
+          final devCode = await CustomerBackend.instance.sendPhoneLoginOtp(phone);
+          if (!mounted) return;
+          setState(() => _loading = false);
+          context.push(OtpScreen(
+            phone: phone,
+            title: 'Verify your number',
+            buttonLabel: 'Verify & log in',
+            demoCode: devCode,
+            onSubmitCode: (code) => CustomerBackend.instance.verifyPhoneLoginOtp(phone, code),
+            onResend: () => CustomerBackend.instance.sendPhoneLoginOtp(phone),
+            onVerified: (ctx) {
+              showFxSnack(ctx, 'Welcome back, ${AppState.instance.firstName}!');
+              goToHome(ctx);
+            },
+          ));
+        } on ApiException catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _loading = false;
+            _authError = e.isNetwork
+                ? "Can't reach the garage server. Start the backend, then try again."
+                : e.message;
+          });
+        }
         return;
       }
       if (app.findAccount(_phone.text) == null) {
@@ -125,7 +150,6 @@ class _LoginScreenState extends State<LoginScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       if (!mounted) return;
       setState(() => _loading = false);
-      final phone = '${_dial.dial} ${AppState.digitsOf(_phone.text)}';
       context.push(OtpScreen(
         phone: phone,
         onVerified: (ctx) {
@@ -303,7 +327,8 @@ class _OtpScreenState extends State<OtpScreen> {
   final _focus = FocusNode();
   bool _loading = false;
   String? _error;
-  int _seconds = 30;
+  static const _resendSeconds = 90;
+  int _seconds = _resendSeconds;
   Timer? _timer;
 
   @override
@@ -317,12 +342,12 @@ class _OtpScreenState extends State<OtpScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    _seconds = 30;
+    _seconds = _resendSeconds;
     if (mounted) setState(() {});
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
       if (_seconds <= 1) t.cancel();
-      setState(() => _seconds = (_seconds - 1).clamp(0, 30).toInt());
+      setState(() => _seconds = (_seconds - 1).clamp(0, _resendSeconds).toInt());
     });
   }
 
@@ -466,14 +491,17 @@ class _OtpScreenState extends State<OtpScreen> {
             ],
           )
         else
-          Text('Check your inbox (and the spam folder) for an email from FIXORA.',
+          Text('Check your phone SMS (or email inbox / spam) for a code from FIXORA.',
               textAlign: TextAlign.center, style: AppText.small),
         const SizedBox(height: 12),
         PrimaryButton(label: widget.buttonLabel, loading: _loading, onPressed: _verify),
         const SizedBox(height: 14),
         Center(
           child: _seconds > 0
-              ? Text("Didn't get it? Resend in 0:${_seconds.toString().padLeft(2, '0')}", style: AppText.muted)
+              ? Text(
+                  "Didn't get it? Resend in ${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}",
+                  style: AppText.muted,
+                )
               : TextButton(
                   onPressed: () async {
                     _startTimer();

@@ -83,15 +83,18 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review AI report')),
+      appBar: AppBar(
+        title: const Text('Review AI report', style: TextStyle(color: Colors.black)),
+        foregroundColor: Colors.black,
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           InfoBanner(
             text: 'AI wrote this draft from your photos and voice. Check every issue — nothing reaches the customer until you confirm.',
             icon: Icons.auto_awesome_rounded,
-            background: AppColors.warningSoft,
-            foreground: AppColors.warning,
+            background: AppColors.surfaceAlt,
+            foreground: Colors.black,
           ),
           const SizedBox(height: 14),
 
@@ -102,8 +105,8 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${job.vehicle.title} ${job.vehicle.year}', style: AppText.heading),
-                    Text('${job.vehicle.plate} · Token #${job.token}', style: AppText.caption),
+                    Text('${job.vehicle.title} ${job.vehicle.year}', style: AppText.heading.copyWith(color: Colors.black)),
+                    Text('${job.vehicle.plate} · Token #${job.token}', style: AppText.caption.copyWith(color: Colors.black)),
                   ],
                 ),
               ),
@@ -118,23 +121,30 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
             children: [
               Expanded(child: _CountBox(value: critical, label: tamil ? 'உடனே' : 'Fix now', fg: AppColors.danger, bg: AppColors.dangerSoft)),
               const SizedBox(width: 8),
-              Expanded(child: _CountBox(value: soon, label: tamil ? 'விரைவில்' : 'Fix soon', fg: AppColors.warning, bg: AppColors.warningSoft)),
+              // Fix soon → light orange (brand soft), not yellow.
+              Expanded(child: _CountBox(value: soon, label: tamil ? 'விரைவில்' : 'Fix soon', fg: const Color(0xFFFF8A3D), bg: AppColors.primarySoft)),
               const SizedBox(width: 8),
-              Expanded(child: _CountBox(value: verified, label: 'Checked / ${issues.length}', fg: AppColors.primaryStrong, bg: AppColors.primarySoft)),
+              Expanded(child: _CountBox(value: verified, label: 'Checked / ${issues.length}', fg: Colors.black, bg: AppColors.surfaceAlt)),
             ],
           ),
 
-          const SectionHeader(title: 'Issues found'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 10),
+            child: Text('Issues found', style: AppText.heading.copyWith(color: Colors.black)),
+          ),
           if (issues.isEmpty)
-            InfoBanner(
+            const InfoBanner(
               text: 'No AI draft yet. Add issues manually below, then confirm.',
               icon: Icons.edit_note_rounded,
-              background: AppColors.primarySoft,
-              foreground: AppColors.primaryStrong,
+              background: Color(0xFFFFE8E0),
+              foreground: Colors.black,
             ),
           for (final issue in issues) _IssueCard(issue: issue, tamil: tamil),
 
-          const SectionHeader(title: 'Manual entry (fallback)'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 10),
+            child: Text('Manual entry (fallback)', style: AppText.heading.copyWith(color: Colors.black)),
+          ),
           AppCard(
             child: InspectionIssueForm(
               onSave: ({required area, required title, required detail, required severity}) {
@@ -162,10 +172,13 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
               child: ExpansionTile(
                 tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                leading: Icon(Icons.record_voice_over_rounded, color: AppColors.muted),
-                title: Text('Your voice note (transcript)', style: AppText.bodyStrong),
+                leading: const Icon(Icons.record_voice_over_rounded, color: Colors.black),
+                title: Text('Your voice note (transcript)', style: AppText.bodyStrong.copyWith(color: Colors.black)),
                 children: [
-                  Text(voiceText.isEmpty ? 'No transcript yet.' : voiceText, style: AppText.body),
+                  Text(
+                    voiceText.isEmpty ? 'No transcript yet.' : voiceText,
+                    style: AppText.body.copyWith(color: Colors.black),
+                  ),
                 ],
               ),
             ),
@@ -179,7 +192,7 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
                 'Tick "I checked this" on all ${issues.length} issues to publish.',
-                style: AppText.caption,
+                style: AppText.caption.copyWith(color: Colors.black),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -201,7 +214,7 @@ class _ReportReviewScreenState extends ConsumerState<ReportReviewScreen> {
               );
               context.go(RouteNames.jobDetails, extra: jobId);
             },
-            child: const Text('Save draft and close'),
+            child: const Text('Save draft and close', style: TextStyle(color: Colors.black)),
           ),
         ],
       ),
@@ -239,7 +252,7 @@ class _LangToggle extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
-                color: selected ? AppColors.primaryStrong : AppColors.muted,
+                color: selected ? Colors.black : Colors.black54,
               ),
             ),
           ),
@@ -330,23 +343,23 @@ class _IssueCard extends ConsumerWidget {
               children: [
                 StatusChip.severity(issue.severity, tamil: tamil),
                 const SizedBox(width: 8),
-                Text(issue.area, style: AppText.caption),
+                Text(issue.area, style: AppText.caption.copyWith(color: Colors.black)),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Edit issue',
                   onPressed: issue.published ? null : () => _edit(context, ref),
-                  icon: Icon(Icons.edit_outlined, color: AppColors.body, size: 20),
+                  icon: const Icon(Icons.edit_outlined, color: Colors.black, size: 20),
                 ),
                 IconButton(
                   tooltip: 'Remove issue',
                   onPressed: issue.published ? null : () => notifier.remove(issue.id),
-                  icon: Icon(Icons.delete_outline_rounded, color: AppColors.body, size: 20),
+                  icon: const Icon(Icons.delete_outline_rounded, color: Colors.black, size: 20),
                 ),
               ],
             ),
-            Text(tamil ? issue.titleTa : issue.title, style: AppText.heading),
+            Text(tamil ? issue.titleTa : issue.title, style: AppText.heading.copyWith(color: Colors.black)),
             const SizedBox(height: 6),
-            Text(tamil ? issue.detailTa : issue.detail, style: AppText.body),
+            Text(tamil ? issue.detailTa : issue.detail, style: AppText.body.copyWith(color: Colors.black)),
             const SizedBox(height: 12),
             SizedBox(
               height: 78,
@@ -354,7 +367,12 @@ class _IssueCard extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 itemCount: issue.evidenceLabels.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => MediaTile(label: issue.evidenceLabels[i], size: 78),
+                itemBuilder: (_, i) => MediaTile(
+                  label: issue.evidenceLabels[i],
+                  size: 78,
+                  iconColor: Colors.black,
+                  labelColor: Colors.black,
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -365,7 +383,7 @@ class _IssueCard extends ConsumerWidget {
               controlAffinity: ListTileControlAffinity.leading,
               activeColor: AppColors.primaryStrong,
               dense: true,
-              title: Text('I checked this on the vehicle', style: AppText.bodyStrong),
+              title: Text('I checked this on the vehicle', style: AppText.bodyStrong.copyWith(color: Colors.black)),
             ),
           ],
         ),

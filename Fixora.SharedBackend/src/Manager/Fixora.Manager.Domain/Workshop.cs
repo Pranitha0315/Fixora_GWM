@@ -65,6 +65,8 @@ public sealed class MechanicInvitation : Entity
     public string Name { get; set; } = "";
     public string Phone { get; set; } = "";
     public string Token { get; set; } = "";
+    /// <summary>Reserved login code (e.g. EMP-004) assigned when the invite is created.</summary>
+    public string EmployeeCode { get; set; } = "";
     public DateTime ExpiresAt { get; set; }
     public Guid CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

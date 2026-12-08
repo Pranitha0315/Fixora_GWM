@@ -2,6 +2,7 @@
 using Fixora.Manager.Domain;
 using Fixora.Manager.Infrastructure.Persistence;
 using Fixora.SharedKernel;
+using Fixora.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -41,7 +42,7 @@ public sealed class InvitationAcceptanceTests
     };
 
     private static InvitationService CreateService(ManagerDbContext db, IClock clock)
-        => new(db, clock);
+        => new(db, clock, new TestMechanicDirectory());
 
     [Fact]
     public async Task Valid_invitation_binds_to_mechanic()

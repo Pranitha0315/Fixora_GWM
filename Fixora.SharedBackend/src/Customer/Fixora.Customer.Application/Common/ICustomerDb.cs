@@ -32,7 +32,8 @@ public sealed class CustomerOptions
 {
     /// <summary>Demo only: return the OTP in the API response so the viva can run without email.</summary>
     public bool ExposeDevOtp { get; set; } = true;
-    public int OtpMinutes { get; set; } = 10;
+    /// <summary>How long register / forgot-password / phone login OTPs stay valid.</summary>
+    public int OtpSeconds { get; set; } = 90;
     public int TripRetentionDays { get; set; } = 90;
     public int LoyaltyPointsPerScoreWeek { get; set; } = 100;
     /// <summary>1 point = Rs 1 for redemption.</summary>

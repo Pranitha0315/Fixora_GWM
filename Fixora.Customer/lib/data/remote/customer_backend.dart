@@ -123,6 +123,27 @@ class CustomerBackend extends ChangeNotifier {
     await _afterLogin();
   }
 
+  /// Mobile login: ask the garage to SMS a 6-digit code (Notify.lk).
+  /// Returns the demo code when SMS is not configured on the server.
+  Future<String?> sendPhoneLoginOtp(String phone) async {
+    final r = await api.post('/customer/auth/phone/send-otp', body: {'phone': phone});
+    return (r as Map<String, dynamic>)['devCode'] as String?;
+  }
+
+  /// Checks the SMS code and signs in. null on success; otherwise the server's message.
+  /// Throws [ApiException] when the server is unreachable.
+  Future<String?> verifyPhoneLoginOtp(String phone, String code) async {
+    try {
+      final tokens = await api.post('/customer/auth/phone/verify-otp', body: {'phone': phone, 'code': code});
+      await api.saveSession(tokens as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
+      return e.message;
+    }
+    await _afterLogin();
+    return null;
+  }
+
   Future<void> logout() async {
     await hub.stop();
     hub.clearHandlers();

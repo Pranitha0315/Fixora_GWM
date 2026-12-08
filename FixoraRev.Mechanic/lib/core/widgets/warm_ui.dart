@@ -105,6 +105,7 @@ class ArrowPillButton extends StatelessWidget {
     this.icon = Icons.arrow_forward_rounded,
     this.height = 54,
     this.compact = false,
+    this.showArrow = true,
   });
 
   final String label;
@@ -115,12 +116,16 @@ class ArrowPillButton extends StatelessWidget {
   /// Hugs its text (used inside banners) instead of filling the width.
   final bool compact;
 
+  /// When false, label is centered with no trailing arrow knob.
+  final bool showArrow;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final bg = enabled ? AppColors.primaryStrong : AppColors.border;
     final fg = enabled ? Colors.white : AppColors.muted;
     final knob = height - 14;
+    final labelStyle = TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: compact ? 14 : 16);
     final button = Material(
       color: bg,
       shape: const StadiumBorder(),
@@ -130,24 +135,35 @@ class ArrowPillButton extends StatelessWidget {
         child: SizedBox(
           height: height,
           child: Padding(
-            padding: EdgeInsets.only(left: compact ? 16 : 22, right: 7),
+            padding: showArrow
+                ? EdgeInsets.only(left: compact ? 16 : 22, right: 7)
+                : const EdgeInsets.symmetric(horizontal: 22),
             child: Row(
               mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+              mainAxisAlignment: showArrow ? MainAxisAlignment.start : MainAxisAlignment.center,
               children: [
-                compact
-                    ? Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14))
-                    : Expanded(
-                        child: Text(label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 16))),
-                SizedBox(width: compact ? 10 : 8),
-                Container(
-                  width: knob,
-                  height: knob,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Icon(icon, size: knob * 0.5, color: enabled ? AppColors.primaryStrong : AppColors.muted),
-                ),
+                if (!showArrow)
+                  Text(label, style: labelStyle)
+                else if (compact)
+                  Text(label, style: labelStyle)
+                else
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                  ),
+                if (showArrow) ...[
+                  SizedBox(width: compact ? 10 : 8),
+                  Container(
+                    width: knob,
+                    height: knob,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: Icon(icon, size: knob * 0.5, color: enabled ? AppColors.primaryStrong : AppColors.muted),
+                  ),
+                ],
               ],
             ),
           ),
@@ -279,7 +295,7 @@ class FixoraRevWordmark extends StatelessWidget {
       );
 }
 
-/// A car cut-out standing on a soft lavender disc (Login, Job, job cards).
+/// Car cut-out for job cards / job detail (no pedestal oval).
 class CarOnPedestal extends StatelessWidget {
   const CarOnPedestal({super.key, required this.asset, this.height = 200, this.semanticLabel});
 
@@ -291,34 +307,12 @@ class CarOnPedestal extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final w = box.maxWidth;
-          return Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              Positioned(
-                bottom: height * 0.02,
-                child: Container(
-                  width: w * 0.78,
-                  height: height * 0.22,
-                  decoration: BoxDecoration(
-                    color: AppColors.pedestal,
-                    borderRadius: BorderRadius.all(Radius.elliptical(w * 0.39, height * 0.11)),
-                    boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 24, offset: const Offset(0, 10))],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: height * 0.1,
-                left: w * 0.06,
-                right: w * 0.06,
-                top: 0,
-                child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: semanticLabel, excludeFromSemantics: semanticLabel == null),
-              ),
-            ],
-          );
-        },
+      width: double.infinity,
+      child: Image.asset(
+        asset,
+        fit: BoxFit.contain,
+        semanticLabel: semanticLabel,
+        excludeFromSemantics: semanticLabel == null,
       ),
     );
   }

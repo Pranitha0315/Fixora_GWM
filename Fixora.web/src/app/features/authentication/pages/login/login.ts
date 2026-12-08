@@ -57,10 +57,9 @@ export class Login {
   });
 
   constructor() {
-    // Remember Me also fills in the last email used on this computer.
-    const savedEmail = readRememberedEmail();
-    if (savedEmail) {
-      this.loginForm.patchValue({ email: savedEmail, rememberMe: true });
+    // Keep Remember-me preference only — do not prefill email (placeholder stays visible).
+    if (readRememberedEmail()) {
+      this.loginForm.patchValue({ rememberMe: true });
     }
   }
 
@@ -80,6 +79,18 @@ export class Login {
     this.submitted.set(true);
     this.loginMessage.set('');
 
+    // Browser autofill can paint fields without updating FormControls — sync first.
+    const emailEl = document.getElementById('email') as HTMLInputElement | null;
+    const passwordEl = document.getElementById('password') as HTMLInputElement | null;
+    const nativeEmail = emailEl?.value?.trim() ?? '';
+    const nativePassword = passwordEl?.value?.trim() ?? '';
+    if (nativeEmail && !this.loginForm.controls.email.value) {
+      this.loginForm.controls.email.setValue(nativeEmail);
+    }
+    if (nativePassword && !this.loginForm.controls.password.value) {
+      this.loginForm.controls.password.setValue(nativePassword);
+    }
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -95,8 +106,7 @@ export class Login {
     ).subscribe({
       next: () => {
         writeRememberedEmail(rememberMe ? email.trim() : null);
-        this.loginForm.controls.password.reset();
-        this.showPassword.set(false);
+        this.clearPasswordField();
 
         void this.router.navigate(['/dashboard']).then(
           (navigated) => {
@@ -116,11 +126,20 @@ export class Login {
         );
       },
       error: (error: unknown) => {
-        this.loginForm.controls.password.reset();
-        this.showPassword.set(false);
+        this.clearPasswordField();
         this.loginMessage.set(this.getLoginError(error));
       },
     });
+  }
+
+  /** Clears password without flashing the “Password is required” field error. */
+  private clearPasswordField(): void {
+    this.submitted.set(false);
+    this.showPassword.set(false);
+    const password = this.loginForm.controls.password;
+    password.reset('');
+    password.markAsPristine();
+    password.markAsUntouched();
   }
 
   private getLoginError(error: unknown): string {

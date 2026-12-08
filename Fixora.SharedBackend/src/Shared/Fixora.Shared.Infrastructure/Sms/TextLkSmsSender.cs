@@ -14,9 +14,15 @@ namespace Fixora.Shared.Infrastructure.Sms;
 /// </summary>
 public sealed class SmsOptions
 {
+    /// <summary>"NotifyLk" (customer OTP + mechanic invites) or "TextLk".</summary>
+    public string Provider { get; set; } = "NotifyLk";
+
+    /// <summary>Notify.lk user_id from the settings page. Empty for Text.lk.</summary>
+    public string UserId { get; set; } = "";
+
     public string ApiKey { get; set; } = "";
-    public string SenderId { get; set; } = "TextLKDemo";
-    public string Endpoint { get; set; } = "https://app.text.lk/api/v3/sms/send";
+    public string SenderId { get; set; } = "NotifyDEMO";
+    public string Endpoint { get; set; } = "";
 
     /// <summary>Public URL of the mechanic app (e.g. https://fixora-mechanic.vercel.app). Empty: the SMS carries only the code.</summary>
     public string MechanicAppUrl { get; set; } = "";
@@ -41,9 +47,11 @@ public sealed class TextLkSmsSender(HttpClient http, IOptions<SmsOptions> option
             return;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, O.Endpoint)
+        var endpoint = string.IsNullOrWhiteSpace(O.Endpoint) ? "https://app.text.lk/api/v3/sms/send" : O.Endpoint.Trim();
+        var senderId = string.IsNullOrWhiteSpace(O.SenderId) ? "TextLKDemo" : O.SenderId.Trim();
+        using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
-            Content = JsonContent.Create(new { recipient = to, sender_id = O.SenderId, type = "plain", message = text }),
+            Content = JsonContent.Create(new { recipient = to, sender_id = senderId, type = "plain", message = text }),
         };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", O.ApiKey.Trim());
         request.Headers.Accept.ParseAdd("application/json");

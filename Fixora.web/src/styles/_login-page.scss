@@ -298,6 +298,12 @@
     transition: background-color 9999s ease-in-out 0s;
   }
 
+  /* Hide Edge/Chrome built-in reveal so only our eye toggle shows */
+  .input-wrap input::-ms-reveal,
+  .input-wrap input::-ms-clear {
+    display: none;
+  }
+
   .password-toggle {
     position: absolute;
     right: 8px;

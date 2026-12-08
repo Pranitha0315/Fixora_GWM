@@ -9,8 +9,11 @@ void main() {
     expect(groupDigits(1234567), '1,234,567');
   });
 
-  testWidgets('App opens on the Welcome screen', (tester) async {
+  testWidgets('App opens on splash then Welcome', (tester) async {
     await tester.pumpWidget(const FixoraApp());
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Your garage, in your pocket.'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
