@@ -51,7 +51,8 @@ class StatusChip extends StatelessWidget {
       case IssueSeverity.critical:
         return ChipTone.danger;
       case IssueSeverity.soon:
-        return ChipTone.warning;
+        // Light orange (brand soft), not yellow warning.
+        return ChipTone.orange;
       case IssueSeverity.ok:
         return ChipTone.success;
     }
@@ -60,7 +61,8 @@ class StatusChip extends StatelessWidget {
   (Color, Color) get _colors {
     switch (tone) {
       case ChipTone.orange:
-        return (AppColors.primarySoft, AppColors.primaryStrong);
+        // Soft peach bg + light orange text (Fix soon, etc.).
+        return (AppColors.primarySoft, const Color(0xFFFF8A3D));
       case ChipTone.success:
         return (AppColors.successSoft, AppColors.success);
       case ChipTone.warning:

@@ -81,6 +81,8 @@ class MediaTile extends StatelessWidget {
     this.size,
     this.onRemove,
     this.tint,
+    this.iconColor,
+    this.labelColor,
   });
 
   final String label;
@@ -88,10 +90,14 @@ class MediaTile extends StatelessWidget {
   final double? size;
   final VoidCallback? onRemove;
   final Color? tint;
+  final Color? iconColor;
+  final Color? labelColor;
 
   @override
   Widget build(BuildContext context) {
     final tint = this.tint ?? AppColors.surfaceAlt;
+    final iconColor = this.iconColor ?? AppColors.muted;
+    final labelColor = this.labelColor ?? AppColors.body;
     return SizedBox(
       width: size,
       height: size,
@@ -110,7 +116,7 @@ class MediaTile extends StatelessWidget {
                 children: [
                   Icon(
                     isVideo ? Icons.play_circle_fill_rounded : Icons.photo_camera_back_rounded,
-                    color: AppColors.muted,
+                    color: iconColor,
                     size: 26,
                   ),
                   const SizedBox(height: 6),
@@ -119,7 +125,7 @@ class MediaTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.caption.copyWith(color: AppColors.body),
+                    style: AppText.caption.copyWith(color: labelColor),
                   ),
                 ],
               ),
