@@ -5,7 +5,9 @@ import '../bookings/book_service_screen.dart';
 import '../bookings/live_queue_screen.dart';
 import '../diagnosis/instant_diagnosis_screen.dart';
 import '../job/screens/job_tracker_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../plans/offers_plans_screen.dart';
+import '../profile/account_details_screen.dart';
 import '../profile/profile_screen.dart';
 import '../rewards/points_card.dart';
 import '../sos/sos_screen.dart';
@@ -80,8 +82,9 @@ final hasNextService = selected != null &&
                         Expanded(
                           child: _BigActionCard(
                             title: 'Book\nService',
-                            icon: const BookingIcon(size: 32),
+                            icon: const BookingIcon(size: 48),
                             color: AppColors.primarySoft,
+                            iconBadgeColor: Colors.white,
                             onTap: () => context.push(BookServiceScreen(vehicleId: v.id)),
                           ),
                         ),
@@ -90,6 +93,7 @@ final hasNextService = selected != null &&
                           child: _BigActionCard(
                             title: 'Roadside\nSOS',
                             icon: const SirenIcon(size: 32),
+                            footer: '24×7',
                             // Emergency = soft red, so it stands apart from Book Service.
                             color: AppColors.dangerSoft,
                             onTap: () => context.push(const SosScreen()),
@@ -261,12 +265,12 @@ class _Header extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           tooltip: 'Notifications',
           badge: unread,
-          onTap: () => NavController.goToTab(context, 3),
+          onTap: () => context.push(const NotificationsScreen()),
         ),
         const SizedBox(width: 10),
         GestureDetector(
-          onTap: () => NavController.goToTab(context, 4),
-          child: const ProfileAvatar(size: 44),
+          onTap: () => context.push(const AccountDetailsScreen()),
+          child: ProfileAvatar(size: 44),
         ),
       ],
     );
@@ -280,18 +284,24 @@ class _BigActionCard extends StatelessWidget {
   final Widget icon;
   final Color color;
   final VoidCallback onTap;
+  /// Optional bottom-left label inside the card (e.g. SOS `24×7`).
+  final String? footer;
+  /// Badge fill behind the icon (defaults to solid white).
+  final Color? iconBadgeColor;
   const _BigActionCard({
     required this.title,
     required this.icon,
     required this.color,
     required this.onTap,
+    this.footer,
+    this.iconBadgeColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: title.replaceAll('\n', ' '),
+      label: '${title.replaceAll('\n', ' ')}${footer == null ? '' : ', $footer'}',
       excludeSemantics: true,
       child: FxPressable(
         radius: 22,
@@ -312,6 +322,20 @@ class _BigActionCard extends StatelessWidget {
                 child: Text(title,
                     style: TextStyle(fontSize: 15, height: 1.25, fontWeight: FontWeight.w700, color: AppColors.navy)),
               ),
+              if (footer != null)
+                Positioned(
+                  left: 14,
+                  bottom: 14,
+                  child: Text(
+                    footer!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ),
               Positioned(
                 right: 12,
                 bottom: 12,
@@ -319,7 +343,12 @@ class _BigActionCard extends StatelessWidget {
                   width: 56,
                   height: 56,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AppColors.surfaceSolid, shape: BoxShape.circle),
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: iconBadgeColor ?? AppColors.surfaceSolid,
+                    shape: BoxShape.circle,
+                  ),
+                  clipBehavior: Clip.antiAlias,
                   child: icon,
                 ),
               ),

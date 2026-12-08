@@ -273,8 +273,8 @@ class FxPage extends StatelessWidget {
 }
 
 /// Floating round-icon bottom navigation (Home, Bookings, My Vehicles,
-/// Notifications, Profile): a white pill with circle buttons; the selected
-/// tab is a filled teal circle. Used on the shell and on every inner page.
+/// Profile): a white pill with circle buttons; the selected tab is a filled
+/// teal circle. Used on the shell and on every inner page.
 class FxBottomNav extends StatelessWidget {
   final ValueChanged<int>? onTap;
   const FxBottomNav({super.key, this.onTap});
@@ -283,7 +283,6 @@ class FxBottomNav extends StatelessWidget {
     (Icons.home_outlined, Icons.home_rounded, 'Home'),
     (Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Bookings'),
     (Icons.directions_car_outlined, Icons.directions_car_rounded, 'My Vehicles'),
-    (Icons.notifications_none_rounded, Icons.notifications_rounded, 'Notifications'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
@@ -308,17 +307,16 @@ class FxBottomNav extends StatelessWidget {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([NavController.tab, JobStore.instance]),
-                  builder: (context, _) {
-                    final current = NavController.tab.value;
-                    final unread = JobStore.instance.unreadCount;
+                child: ValueListenableBuilder<int>(
+                  valueListenable: NavController.tab,
+                  builder: (context, tab, _) {
+                    final current = tab.clamp(0, _items.length - 1);
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         for (var i = 0; i < _items.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
+                          if (i > 0) const SizedBox(width: 28),
                           Semantics(
                             button: true,
                             selected: i == current,
@@ -344,29 +342,10 @@ class FxBottomNav extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     color: i == current ? AppColors.primary : AppColors.iconButton,
                                   ),
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Icon(
-                                        i == current ? _items[i].$2 : _items[i].$1,
-                                        size: 23,
-                                        color: i == current ? Colors.white : AppColors.text,
-                                      ),
-                                      if (i == 3 && unread > 0)
-                                        Positioned(
-                                          right: 12,
-                                          top: 11,
-                                          child: Container(
-                                            width: 9,
-                                            height: 9,
-                                            decoration: BoxDecoration(
-                                              color: AppColors.danger,
-                                              shape: BoxShape.circle,
-                                              border: Border.all(color: AppColors.iconButton, width: 1.5),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                  child: Icon(
+                                    i == current ? _items[i].$2 : _items[i].$1,
+                                    size: 23,
+                                    color: i == current ? Colors.white : AppColors.text,
                                   ),
                                 ),
                               ),

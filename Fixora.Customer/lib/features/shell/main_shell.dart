@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/core.dart';
 import '../bookings/bookings_screen.dart';
 import '../home/home_screen.dart';
-import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 import '../vehicles/my_vehicles_screen.dart';
 
@@ -17,12 +16,11 @@ class MainShell extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: NavController.tab,
       builder: (context, index, _) => IndexedStack(
-        index: index,
+        index: index.clamp(0, 3),
         children: const [
           HomeScreen(),
           BookingsScreen(),
           MyVehiclesScreen(),
-          NotificationsScreen(),
           ProfileScreen(),
         ],
       ),

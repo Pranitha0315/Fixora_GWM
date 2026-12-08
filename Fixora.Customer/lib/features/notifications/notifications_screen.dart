@@ -115,7 +115,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           subtitle: 'Stay updated with your vehicle and service alerts',
           headerIcon: Icons.notifications_none_rounded,
           headerBadge: unread > 0,
-          showBack: false,
+          showBack: true,
           children: [
             FxPillTabs(
               labels: const ['All', 'Unread', 'Service', 'Offer'],

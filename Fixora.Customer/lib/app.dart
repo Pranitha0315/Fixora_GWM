@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/app_state.dart';
-import 'features/auth/welcome_screen.dart';
+import 'features/auth/splash_screen.dart';
 
 class FixoraApp extends StatefulWidget {
   const FixoraApp({super.key});
@@ -72,8 +72,7 @@ class _FixoraAppState extends State<FixoraApp> {
             ),
           );
         },
-        // Opens straight on the Welcome screen (no splash / onboarding).
-        home: const WelcomeScreen(),
+        home: const SplashScreen(),
       ),
     );
   }
