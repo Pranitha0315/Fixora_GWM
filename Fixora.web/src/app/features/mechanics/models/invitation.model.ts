@@ -7,6 +7,8 @@ export interface MechanicInvitation {
   readonly id: string;
   readonly name: string;
   readonly phone: string;
+  /** Reserved login id (EMP-004) assigned when the invite is created. */
+  readonly employeeCode: string;
   /** 10-character code the mechanic types or opens from the link. */
   readonly token: string;
   readonly expiresAt: string;
@@ -30,6 +32,7 @@ export function toInvitation(raw: unknown): MechanicInvitation | null {
     id: str(r['id']),
     name: str(r['name']),
     phone: str(r['phone']),
+    employeeCode: str(r['employeeCode']),
     token: str(r['token']),
     expiresAt: str(r['expiresAt']),
     status: str(r['status']) || 'Pending',
@@ -46,14 +49,13 @@ export function internationalPhone(phone: string): string | null {
 }
 
 /** The invite message the manager can also send on WhatsApp (free) from their own phone. */
-export function invitationMessage(inv: Pick<MechanicInvitation, 'name' | 'token'>, link: string | null): string {
-  return `Hi ${inv.name}, you are invited to join our garage as a mechanic on FIXORA. `
-    + `Open the FIXORA mechanic app, tap "Join with invite code" and enter ${inv.token}. Valid 7 days.`
-    + (link ? ` Or open ${link}` : '');
+export function invitationMessage(inv: Pick<MechanicInvitation, 'name' | 'token' | 'employeeCode'>, link: string | null): string {
+  return `FIXORA: Hi ${inv.name}, join as mechanic. Invite code ${inv.token}, EMP ID ${inv.employeeCode}. Valid 7 days.`
+    + (link ? ` Open ${link}` : '');
 }
 
 /** wa.me link that opens WhatsApp with the invite message ready to send; null when the number is not usable. */
-export function whatsappLink(inv: Pick<MechanicInvitation, 'name' | 'token' | 'phone'>, link: string | null): string | null {
+export function whatsappLink(inv: Pick<MechanicInvitation, 'name' | 'token' | 'employeeCode' | 'phone'>, link: string | null): string | null {
   const to = internationalPhone(inv.phone);
   return to ? `https://wa.me/${to}?text=${encodeURIComponent(invitationMessage(inv, link))}` : null;
 }

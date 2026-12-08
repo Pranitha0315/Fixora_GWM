@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Fixora.Customer.Application.Common;
 using Fixora.Customer.Domain;
 using Fixora.Shared.Contracts;
+using Fixora.Shared.Infrastructure.Sms;
 using Fixora.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -10,7 +11,10 @@ namespace Fixora.Customer.Application.Auth;
 
 public sealed record RegisterRequest(string Name, string Email, string Phone, string Password);
 public sealed record OtpSentResponse(string Email, DateTime ExpiresAt, string? DevCode);
+public sealed record PhoneOtpSentResponse(string Phone, DateTime ExpiresAt, string? DevCode);
 public sealed record VerifyOtpRequest(string Email, string Code);
+public sealed record PhoneOtpRequest(string Phone);
+public sealed record VerifyPhoneOtpRequest(string Phone, string Code);
 public sealed record LoginRequest(string Email, string Password);
 /// <summary>Send ONE of them: IdToken (phone, Google's web button) or AccessToken (web popup from our own button).</summary>
 public sealed record GoogleLoginRequest(string? IdToken = null, string? AccessToken = null);
@@ -19,9 +23,18 @@ public sealed record ResetPasswordRequest(string Email, string Code, string NewP
 public sealed record ProfileDto(Guid Id, string Name, string Email, string Phone, string PreferredLanguage, int LoyaltyPoints);
 public sealed record UpdateProfileRequest(string Name, string Phone, string PreferredLanguage);
 
-/// <summary>Email OTP registration, password login, JWT + rotating refresh tokens (BR-SF-01).</summary>
-public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITokenService tokens, IEmailSender email, IOptions<CustomerOptions> options, IClock clock, IGoogleTokenVerifier google)
+/// <summary>Email OTP registration, password login, phone SMS OTP login, JWT + rotating refresh tokens (BR-SF-01).</summary>
+public sealed class AuthService(
+    ICustomerDb db,
+    IPasswordService passwords,
+    ITokenService tokens,
+    IEmailSender email,
+    ISmsSender sms,
+    IOptions<CustomerOptions> options,
+    IClock clock,
+    IGoogleTokenVerifier google)
 {
+    private const string PhoneLoginPurpose = "phone-login";
     private readonly CustomerOptions _o = options.Value;
 
     public async Task<OtpSentResponse> RegisterAsync(RegisterRequest req, CancellationToken ct = default)
@@ -73,6 +86,50 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
     }
 
     /// <summary>
+    /// Mobile login: SMS OTP only when the phone already belongs to a customer account
+    /// (register / seed). Unregistered numbers do not get a code.
+    /// </summary>
+    public async Task<PhoneOtpSentResponse> SendPhoneLoginOtpAsync(PhoneOtpRequest req, CancellationToken ct = default)
+    {
+        var phone = RequireSriLankanMobile(req.Phone);
+        var customer = await FindByPhoneAsync(phone, ct);
+        if (customer is null)
+            throw new AppException(404, "phone_not_registered", "This phone number is not registered. Create an account first.");
+
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("000000");
+        var expires = clock.UtcNow.AddSeconds(_o.OtpSeconds);
+        var old = await db.OtpChallenges.Where(o => o.Email == phone && o.Purpose == PhoneLoginPurpose && o.ConsumedAt == null).ToListAsync(ct);
+        old.ForEach(o => o.ConsumedAt = clock.UtcNow);
+        db.OtpChallenges.Add(new EmailOtpChallenge
+        {
+            Email = phone,
+            Purpose = PhoneLoginPurpose,
+            CodeHash = passwords.Hash(code),
+            ExpiresAt = expires,
+        });
+        await db.SaveChangesAsync(ct);
+
+        // Brand name in the body (Notify.lk delivery guidance). Avoid the bare word "OTP" with NotifyDEMO.
+        var message =
+            $"Please use the code {code} to verify your FIXORA account. It expires in {_o.OtpSeconds} seconds.";
+        await sms.SendAsync(phone, message, ct);
+
+        return new PhoneOtpSentResponse(phone, expires, _o.ExposeDevOtp && !sms.Delivers ? code : null);
+    }
+
+    /// <summary>Checks the SMS code and signs in an existing customer for that phone.</summary>
+    public async Task<AuthTokens> VerifyPhoneLoginOtpAsync(VerifyPhoneOtpRequest req, CancellationToken ct = default)
+    {
+        var phone = RequireSriLankanMobile(req.Phone);
+        await ConsumeOtpAsync(phone, PhoneLoginPurpose, req.Code, ct);
+
+        var customer = await FindByPhoneAsync(phone, ct)
+            ?? throw new AppException(404, "phone_not_registered", "This phone number is not registered. Create an account first.");
+
+        return await tokens.IssueAsync(customer.Id, Roles.Customer, customer.Name, ct);
+    }
+
+    /// <summary>
     /// Google Sign-In. Google has already proved the email, so no OTP is needed:
     /// an existing account logs in, a new email gets a verified account on first use.
     /// </summary>
@@ -116,7 +173,7 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
         var mail = Normalize(req.Email);
         var exists = await db.Customers.AnyAsync(c => c.Email == mail, ct);
         // Same answer either way so the endpoint cannot be used to discover accounts.
-        return exists ? await SendOtpAsync(mail, "reset", ct) : new OtpSentResponse(mail, clock.UtcNow.AddMinutes(_o.OtpMinutes), null);
+        return exists ? await SendOtpAsync(mail, "reset", ct) : new OtpSentResponse(mail, clock.UtcNow.AddSeconds(_o.OtpSeconds), null);
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest req, CancellationToken ct = default)
@@ -151,13 +208,13 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
     private async Task<OtpSentResponse> SendOtpAsync(string mail, string purpose, CancellationToken ct)
     {
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("000000");
-        var expires = clock.UtcNow.AddMinutes(_o.OtpMinutes);
+        var expires = clock.UtcNow.AddSeconds(_o.OtpSeconds);
         var old = await db.OtpChallenges.Where(o => o.Email == mail && o.Purpose == purpose && o.ConsumedAt == null).ToListAsync(ct);
         old.ForEach(o => o.ConsumedAt = clock.UtcNow);
         db.OtpChallenges.Add(new EmailOtpChallenge { Email = mail, Purpose = purpose, CodeHash = passwords.Hash(code), ExpiresAt = expires });
         await db.SaveChangesAsync(ct);
         await email.SendAsync(mail, "Your FIXORA code",
-            $"Your FIXORA verification code is {code}.\n\nIt expires in {_o.OtpMinutes} minutes. If you did not ask for it, ignore this email.\n\nFIXORA Car Care", ct);
+            $"Your FIXORA verification code is {code}.\n\nIt expires in {_o.OtpSeconds} seconds (1.5 minutes). If you did not ask for it, ignore this email.\n\nFIXORA Car Care", ct);
         // Demo only: show the code on screen when no real email could carry it.
         return new OtpSentResponse(mail, expires, _o.ExposeDevOtp && !email.Delivers ? code : null);
     }
@@ -178,4 +235,14 @@ public sealed class AuthService(ICustomerDb db, IPasswordService passwords, ITok
     }
 
     private static string Normalize(string? email) => (email ?? "").Trim().ToLowerInvariant();
+
+    private static string RequireSriLankanMobile(string? phone) =>
+        TextLkSmsSender.ToInternational(phone)
+        ?? throw new ValidationException("Enter a Sri Lankan mobile number like 0771234567.");
+
+    private async Task<CustomerAccount?> FindByPhoneAsync(string international, CancellationToken ct)
+    {
+        var customers = await db.Customers.AsNoTracking().Where(c => c.Phone != null && c.Phone != "").ToListAsync(ct);
+        return customers.FirstOrDefault(c => TextLkSmsSender.ToInternational(c.Phone) == international);
+    }
 }

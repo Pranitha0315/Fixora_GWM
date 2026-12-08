@@ -72,4 +72,4 @@ public sealed record VerifiedIssueInput(string Component, string FindingEn, stri
 /// <summary>Action: start | pause | resume | complete | progress.</summary>
 public sealed record JobActionRequest(string Action, string? Stage, string? Message, int? Percent);
 
-public sealed record InvitationInfo(Guid Id, string Name, string Phone, DateTime ExpiresAt);
+public sealed record InvitationInfo(Guid Id, string Name, string Phone, string EmployeeCode, DateTime ExpiresAt);

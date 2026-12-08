@@ -2,6 +2,7 @@
 using Fixora.Manager.Domain;
 using Fixora.Manager.Infrastructure.Persistence;
 using Fixora.SharedKernel;
+using Fixora.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -32,7 +33,7 @@ public sealed class InvitationRevocationTests
     }
 
     private static InvitationService CreateService(ManagerDbContext db, IClock clock)
-        => new(db, clock);
+        => new(db, clock, new TestMechanicDirectory());
 
     private static MechanicInvitation CreateInvitation() => new()
     {

@@ -25,7 +25,10 @@ public interface ITokenService
     Task RevokeAllAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 }
 
-/// <summary>Sends SMS such as mechanic invitations. Real gateway (Text.lk) when an API key is set; otherwise only logged.</summary>
+/// <summary>
+/// Sends SMS for customer mobile-login codes and mechanic invitation codes.
+/// Notify.lk / Text.lk when keys are set in Sms config; otherwise only logged.
+/// </summary>
 public interface ISmsSender
 {
     /// <summary>True when an SMS gateway is set up, so a message really reaches the phone.</summary>

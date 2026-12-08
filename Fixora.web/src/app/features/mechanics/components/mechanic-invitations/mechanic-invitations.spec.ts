@@ -10,7 +10,7 @@ import { InvitationsApiService } from '../../services/invitations-api.service';
 import { MechanicInvitations } from './mechanic-invitations';
 
 const PENDING: MechanicInvitation = {
-  id: 'inv-1', name: 'Kumar', phone: '+94771234567', token: 'A1B2C3D4E5', expiresAt: '2026-12-08T10:00:00Z', status: 'Pending',
+  id: 'inv-1', name: 'Kumar', phone: '+94771234567', employeeCode: 'EMP-004', token: 'A1B2C3D4E5', expiresAt: '2026-12-08T10:00:00Z', status: 'Pending',
 };
 
 describe('MechanicInvitations', () => {

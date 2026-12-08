@@ -21,8 +21,8 @@
 
   @if (created(); as inv) {
     <div class="inv-created" data-testid="inv-created" role="status">
-      <p>Invite for <strong>{{ inv.name }}</strong>. Code:</p>
-      <p class="inv-code">{{ inv.token }}</p>
+      <p>Invite for <strong>{{ inv.name }}</strong>.</p>
+      <p class="inv-code">Invite {{ inv.token }} · EMP {{ inv.employeeCode }}</p>
       @if (smsText(inv); as smsLine) {
         <p class="inv-sms" [class.inv-sms--ok]="inv.sms === 'sent'" data-testid="inv-sms">{{ smsLine }}</p>
       }
@@ -53,7 +53,7 @@
     <ul class="inv-list">
       @for (inv of invitations(); track inv.id) {
         <li data-testid="inv-row">
-          <span class="inv-who"><strong>{{ inv.name }}</strong> · {{ inv.phone }}</span>
+          <span class="inv-who"><strong>{{ inv.name }}</strong> · {{ inv.phone }} · {{ inv.employeeCode }}</span>
           <fx-status-badge size="sm" [label]="inv.status" [tone]="tone(inv.status)" />
           <code>{{ inv.token }}</code>
           @if (inv.status === 'Pending') {

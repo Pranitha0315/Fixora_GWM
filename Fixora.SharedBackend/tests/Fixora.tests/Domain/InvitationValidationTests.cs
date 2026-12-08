@@ -1,6 +1,7 @@
 ﻿using Fixora.Manager.Application.Staff;
 using Fixora.Manager.Infrastructure.Persistence;
 using Fixora.SharedKernel;
+using Fixora.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -8,7 +9,6 @@ namespace Fixora.Tests.Domain;
 
 /// <summary>
 /// Characterizes Shared invitation create / FindValidAsync / revoke validity rules.
-/// Shared InvitationService ctor is (IManagerDb, IClock) only.
 /// </summary>
 public sealed class InvitationValidationTests
 {
@@ -30,7 +30,7 @@ public sealed class InvitationValidationTests
     }
 
     private static InvitationService CreateService(ManagerDbContext db, IClock clock)
-        => new(db, clock);
+        => new(db, clock, new TestMechanicDirectory());
 
     [Fact]
     public async Task Created_invitation_expires_after_exactly_seven_days()

@@ -43,12 +43,16 @@ public sealed class MechanicAuthService(IMechanicDb db, IPasswordService passwor
     {
         Guard.Against(req.Pin is null || req.Pin.Length != 4 || !req.Pin.All(char.IsDigit), "PIN must be 4 digits.");
         var inv = await CheckInvitationAsync(req.Token, ct);
-        var count = await db.Mechanics.CountAsync(ct);
+        var employeeCode = string.IsNullOrWhiteSpace(inv.EmployeeCode)
+            ? $"EMP-{(await db.Mechanics.CountAsync(ct)) + 1:000}"
+            : inv.EmployeeCode.Trim().ToUpperInvariant();
+        if (await db.Mechanics.AnyAsync(x => x.EmployeeCode == employeeCode, ct))
+            throw new ConflictException("emp_taken", "This employee ID is already in use. Ask the manager for a new invite.");
         var m = new MechanicAccount
         {
             Name = string.IsNullOrWhiteSpace(req.Name) ? inv.Name : req.Name.Trim(),
             Phone = inv.Phone,
-            EmployeeCode = $"EMP-{count + 1:000}",
+            EmployeeCode = employeeCode,
             PinHash = passwords.Hash(req.Pin!),
             InvitationId = inv.Id,
             CreatedAt = clock.UtcNow,

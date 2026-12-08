@@ -40,7 +40,15 @@ public static class DependencyInjection
         services.Configure<Email.EmailOptions>(config.GetSection("Email"));
         services.AddSingleton<IMailer, Email.SmtpMailer>();
         services.Configure<Sms.SmsOptions>(config.GetSection("Sms"));
-        services.AddHttpClient<ISmsSender, Sms.TextLkSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
+        var smsProvider = (config.GetSection("Sms")["Provider"] ?? "NotifyLk").Trim();
+        if (string.Equals(smsProvider, "TextLk", StringComparison.OrdinalIgnoreCase))
+            services.AddHttpClient<ISmsSender, Sms.TextLkSmsSender>(c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(15);
+                c.BaseAddress = null;
+            });
+        else
+            services.AddHttpClient<ISmsSender, Sms.NotifyLkSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<IGoogleTokenVerifier, GoogleTokenVerifier>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<IPushSender, LoggingPushSender>();
