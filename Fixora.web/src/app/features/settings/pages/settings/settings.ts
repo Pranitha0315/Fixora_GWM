@@ -15,7 +15,7 @@ import type { ServiceUpsert, WorkshopService, WorkshopSettings } from '../../mod
 import { SettingsApiService } from '../../services/settings-api.service';
 
 type TextKey = 'name' | 'phone' | 'emergencyPhone' | 'address' | 'openTime' | 'closeTime';
-type NumKey = 'slotMinutes' | 'cancelCutoffHours' | 'etaShiftNotifyMinutes' | 'loyaltyPercent' | 'loyaltyCapRupees';
+type NumKey = 'slotMinutes' | 'cancelCutoffHours' | 'etaShiftNotifyMinutes' | 'loyaltyPercent' | 'loyaltyCapRupees' | 'vatPercent';
 
 const NEW_SERVICE: ServiceUpsert = { name: '', category: 'Maintenance', standardMinutes: 60, basePrice: 0, active: true };
 

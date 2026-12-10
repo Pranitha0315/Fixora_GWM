@@ -100,15 +100,30 @@ final List<EstimateItem> items = List.of(MockData.estimateItems);
   double loyaltyDiscount = 0;
   bool get invoiceIssued => invoiceTotal != null;
 
+  /// Rejected parts/labour never go on the bill; approved / released / pending do.
+  bool _billable(EstimateItem i) => i.status != 'Rejected';
+
   double get partsTotal => items
-      .where((i) => i.type == ItemType.part)
+      .where((i) => i.type == ItemType.part && _billable(i))
       .fold(0.0, (s, i) => s + i.amount);
   double get labourTotal => items
-      .where((i) => i.type == ItemType.labour)
+      .where((i) => i.type == ItemType.labour && _billable(i))
       .fold(0.0, (s, i) => s + i.amount);
   double get subtotal => partsTotal + labourTotal;
-  double get tax => invoiceTax ?? (isLive ? 0 : subtotal * MockData.vatRate);
-  double get total => invoiceTotal ?? subtotal + tax;
+  /// Tax is already on the issued invoice (before Pay Now). Demo uses 15% VAT.
+  double get tax => invoiceTax ?? (subtotal * MockData.vatRate);
+  double get total {
+    if (invoiceTotal != null) return invoiceTotal!;
+    final afterLoyalty = (subtotal - loyaltyDiscount).clamp(0, double.infinity);
+    return afterLoyalty + tax;
+  }
+  double get vatPercentLabel {
+    final base = (invoiceSubtotal ?? subtotal) - loyaltyDiscount;
+    if (invoiceTax != null && base > 0) {
+      return ((invoiceTax! / base) * 100).roundToDouble();
+    }
+    return MockData.vatRate * 100;
+  }
 
   bool get allPartsInStock => items.every((i) => i.inStock);
 

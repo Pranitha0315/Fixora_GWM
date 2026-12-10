@@ -830,13 +830,12 @@
             }
             @case ('ready') {
               @if (state.detail(); as detail) {
-                <div class="fp-detail-section">
+                <div class="fp-detail-section fp-detail-summary">
                   <div class="fp-detail-header-row">
                     <div>
                       <h3 class="fp-detail-title">{{ detail.job.number }}</h3>
                       <p class="fp-hint">
-                        {{ detail.job.customerName }} &middot;
-                        {{ detail.job.vehicleLabel }}
+                        {{ detail.job.customerName }} · {{ detail.job.vehicleLabel }}
                       </p>
                     </div>
                     <fx-status-badge
@@ -845,17 +844,13 @@
                       [label]="'Job: ' + detail.job.status"
                     />
                   </div>
-                  <p class="fp-hint">
-                    Authoritative job status comes from job detail, never inferred
-                    from proposal status.
-                    <a
-                      class="fp-inline-link"
-                      [routerLink]="['/job-cards', detail.job.id]"
-                      data-testid="detail-job-cards-link"
-                    >
-                      Open Job Card detail
-                    </a>
-                  </p>
+                  <a
+                    class="fp-inline-link"
+                    [routerLink]="['/job-cards', detail.job.id]"
+                    data-testid="detail-job-cards-link"
+                  >
+                    Open Job Card
+                  </a>
                 </div>
 
                 @if (state.selectedProposal(); as approvalProposal) {
@@ -868,144 +863,128 @@
 
                 @if (state.pricingReview(); as review) {
                   <div class="fp-detail-section" data-testid="proposal-pricing-review">
-                    <h4>Proposal pricing summary</h4>
                     <p class="fp-hint">
-                      Server total: <strong>{{ review.backendTotalFormatted ?? review.backendTotal }}</strong>
-                      &middot; Approved total:
+                      Pricing · Server
+                      <strong>{{ review.backendTotalFormatted ?? review.backendTotal }}</strong>
+                      · Approved
                       <strong>{{ review.backendApprovedTotalFormatted ?? review.backendApprovedTotal }}</strong>
                     </p>
-                    @for (diag of state.pricingDiagnostics(); track diag.code + (diag.itemId ?? '')) {
-                      <fx-alert
-                        tone="warning"
-                        [title]="diag.code"
-                        [message]="diag.message"
-                        [announce]="false"
-                      />
-                    }
-
-                    <app-proposal-cost-editor />
 
                     @if (state.proposalActions(); as actions) {
-                      <div class="fp-advisory-box" data-testid="proposal-advisory-box">
-                        <p class="fp-hint">
-                          Advisory action readiness (post-release revision remains blocked pending B-07):
-                        </p>
-                        <div class="fp-badge-row">
-                          <fx-status-badge
-                            size="sm"
-                            [tone]="actions.forward.actionReady ? 'info' : 'neutral'"
-                            [label]="'Forward: ' + (actions.forward.actionReady ? 'Eligible' : 'Blocked')"
-                          />
-                          <fx-status-badge
-                            size="sm"
-                            [tone]="actions.returnToMechanic.actionReady ? 'info' : 'neutral'"
-                            [label]="'Return: ' + (actions.returnToMechanic.actionReady ? 'Eligible' : 'Blocked')"
-                          />
-                          <fx-status-badge
-                            size="sm"
-                            [tone]="actions.release.actionReady ? 'info' : 'neutral'"
-                            [label]="'Release: ' + (actions.release.actionReady ? 'Eligible' : 'Blocked')"
-                          />
-                        </div>
+                      <div class="fp-badge-row" data-testid="proposal-advisory-box">
+                        <fx-status-badge
+                          size="sm"
+                          [tone]="actions.forward.actionReady ? 'info' : 'neutral'"
+                          [label]="'Forward: ' + (actions.forward.actionReady ? 'Ok' : 'No')"
+                        />
+                        <fx-status-badge
+                          size="sm"
+                          [tone]="actions.returnToMechanic.actionReady ? 'info' : 'neutral'"
+                          [label]="'Return: ' + (actions.returnToMechanic.actionReady ? 'Ok' : 'No')"
+                        />
+                        <fx-status-badge
+                          size="sm"
+                          [tone]="actions.release.actionReady ? 'info' : 'neutral'"
+                          [label]="'Release: ' + (actions.release.actionReady ? 'Ok' : 'No')"
+                        />
                       </div>
                     }
 
                     <app-fixproof-workflow-actions />
 
-                    @if (state.proposalAudit().length > 0) {
-                      <h4>Approval audit history</h4>
-                      <ul class="fp-compact-list">
-                        @for (entry of state.proposalAudit(); track entry.at + entry.action) {
-                          <li>
-                            <strong>{{ entry.action }}</strong> ({{ entry.actorRole }})
-                            &mdash; {{ entry.at | date: 'short' }}
-                            @if (entry.detail) {
-                              <div class="fp-hint">{{ entry.detail }}</div>
-                            }
-                          </li>
+                    <details class="fp-expand" data-testid="pricing-full-details">
+                      <summary>Show full pricing &amp; items</summary>
+                      <div class="fp-expand-body">
+                        @for (diag of state.pricingDiagnostics(); track diag.code + (diag.itemId ?? '')) {
+                          <fx-alert
+                            tone="warning"
+                            [title]="diag.code"
+                            [message]="diag.message"
+                            [announce]="false"
+                          />
                         }
-                      </ul>
-                    }
+                        <app-proposal-cost-editor />
+                      </div>
+                    </details>
                   </div>
                 }
 
                 @if (state.selectedChangeRequest(); as cr) {
                   <div class="fp-detail-section" data-testid="change-request-detail">
                     <h4>Change request {{ cr.number }}</h4>
-                    <p>{{ cr.details }}</p>
-                    @if (state.changeRequestChanges().length > 0) {
-                      <ul class="fp-compact-list">
-                        @for (change of state.changeRequestChanges(); track change) {
-                          <li>{{ change }}</li>
-                        }
-                      </ul>
-                    }
+                    <p class="fp-hint">{{ cr.details }}</p>
                     @if (state.changeRequestActions(); as crActions) {
                       <div class="fp-badge-row">
                         <fx-status-badge
                           size="sm"
                           [tone]="crActions.forward.actionReady ? 'info' : 'neutral'"
-                          [label]="'Forward: ' + (crActions.forward.actionReady ? 'Eligible' : 'Blocked')"
+                          [label]="'Forward: ' + (crActions.forward.actionReady ? 'Ok' : 'No')"
                         />
                         <fx-status-badge
                           size="sm"
                           [tone]="crActions.decline.actionReady ? 'info' : 'neutral'"
-                          [label]="'Decline: ' + (crActions.decline.actionReady ? 'Eligible' : 'Blocked')"
+                          [label]="'Decline: ' + (crActions.decline.actionReady ? 'Ok' : 'No')"
                         />
                       </div>
                     }
                     <app-fixproof-workflow-actions />
+
+                    <details class="fp-expand">
+                      <summary>Show change request details</summary>
+                      <div class="fp-expand-body">
+                        @if (state.changeRequestChanges().length > 0) {
+                          <ul class="fp-compact-list">
+                            @for (change of state.changeRequestChanges(); track change) {
+                              <li>{{ change }}</li>
+                            }
+                          </ul>
+                        } @else {
+                          <p class="fp-hint">No line changes listed.</p>
+                        }
+                      </div>
+                    </details>
                   </div>
                 }
 
-                <div class="fp-detail-section" data-testid="linked-inspection-findings">
-                  <h4>Linked inspection findings ({{ linkedIssues().length }})</h4>
-                  <fx-alert
-                    data-testid="media-restriction-alert"
-                    tone="info"
-                    title="Inspection media preview restricted"
-                    message="Live inspection media preview and download remain disabled until backend media security hardening (BE-01, BE-02, F-A04-06) is completed."
-                    [announce]="false"
-                  />
-                  @if (linkedIssues().length === 0) {
-                    <p class="fp-hint">No verified inspection findings recorded for this job.</p>
-                  } @else {
-                    <ul class="fp-compact-list">
-                      @for (issue of linkedIssues(); track issue.id) {
-                        <li>
-                          <div class="fp-item-row">
-                            <strong>{{ issue.component }}</strong>
-                            <fx-status-badge
-                              size="sm"
-                              [tone]="issue.severityTone"
-                              [label]="issue.severity"
-                            />
-                          </div>
-                          <div>{{ issue.findingEn }}</div>
-                          @if (issue.findingTa) {
-                            <div class="fp-hint">{{ issue.findingTa }}</div>
-                          }
-                          <div class="fp-hint">
-                            Recommendation: {{ issue.recommendationEn }}
-                          </div>
-                          @if (issue.recommendationTa) {
-                            <div class="fp-hint">{{ issue.recommendationTa }}</div>
-                          }
-                          <div class="fp-hint">
-                            Report v{{ issue.reportVersion }} &middot;
-                            Confirmed {{ issue.confirmedAt | date: 'short' }} &middot;
-                            Attachments: {{ issue.mediaCount }}
-                            @if (issue.mediaCount > 0) {
-                              ({{ issue.validMediaCount }} valid hint,
-                              {{ issue.expiredMediaCount }} expired,
-                              {{ issue.unsupportedOrRejectedCount }} restricted)
-                            }
-                          </div>
-                        </li>
-                      }
-                    </ul>
-                  }
-                </div>
+                <details
+                  class="fp-expand"
+                  data-testid="linked-inspection-findings"
+                >
+                  <summary>Inspection summary ({{ linkedIssues().length }})</summary>
+                  <div class="fp-expand-body">
+                    <fx-alert
+                      data-testid="media-restriction-alert"
+                      tone="info"
+                      title="Media preview restricted"
+                      message="Inspection media download stays disabled until BE-01 / BE-02 / F-A04-06."
+                      [announce]="false"
+                    />
+                    @if (linkedIssues().length === 0) {
+                      <p class="fp-hint">No verified findings for this job.</p>
+                    } @else {
+                      <ul class="fp-compact-list">
+                        @for (issue of linkedIssues(); track issue.id) {
+                          <li>
+                            <div class="fp-item-row">
+                              <strong>{{ issue.component }}</strong>
+                              <fx-status-badge
+                                size="sm"
+                                [tone]="issue.severityTone"
+                                [label]="issue.severity"
+                              />
+                            </div>
+                            <div class="fp-hint">
+                              {{ issue.findingEn }}
+                              · v{{ issue.reportVersion }}
+                              · {{ issue.confirmedAt | date: 'short' }}
+                              · Att {{ issue.mediaCount }}
+                            </div>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                </details>
               }
             }
           }

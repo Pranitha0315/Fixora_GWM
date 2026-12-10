@@ -3,17 +3,23 @@
   "profiles": {
     "Fixora (SQL Server)": {
       "commandName": "Project",
+      "dotnetRunMessages": true,
       "launchBrowser": true,
       "launchUrl": "http://localhost:5080/swagger",
       "applicationUrl": "http://0.0.0.0:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
     },
     "Fixora (in-memory demo)": {
       "commandName": "Project",
+      "dotnetRunMessages": true,
       "launchBrowser": true,
-      "launchUrl": "http://localhost:5080/swagger",
-      "applicationUrl": "http://0.0.0.0:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Demo" }
+      "launchUrl": "http://localhost:5081/swagger",
+      "applicationUrl": "http://0.0.0.0:5081",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Demo"
+      }
     }
   }
 }

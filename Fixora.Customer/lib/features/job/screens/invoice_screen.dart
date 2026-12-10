@@ -173,7 +173,7 @@ Thank you for choosing Fixora.
                                 KVRow('Loyalty points', '− ${lkr(store.loyaltyDiscount, decimals: true)}',
                                     labelStyle: AppText.small.copyWith(color: AppColors.text),
                                     valueStyle: AppText.small.copyWith(color: AppColors.successText, fontWeight: FontWeight.w700)),
-                              KVRow('Tax (VAT 15%)', lkr(store.tax, decimals: true),
+                              KVRow('Tax (VAT ${store.vatPercentLabel.toStringAsFixed(0)}%)', lkr(store.tax, decimals: true),
                                   labelStyle: AppText.small.copyWith(color: AppColors.text),
                                   valueStyle: AppText.small.copyWith(color: AppColors.navy, fontWeight: FontWeight.w700)),
                               const SizedBox(height: 6),

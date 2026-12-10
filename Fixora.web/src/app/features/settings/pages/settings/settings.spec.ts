@@ -14,7 +14,7 @@ import { Settings } from './settings';
 const SETTINGS: WorkshopSettings = {
   name: 'Fixora Peradeniya', phone: '+94 81 238 8000', emergencyPhone: '+94 77 000 0000', address: 'Peradeniya Road',
   openTime: '08:00', closeTime: '18:00', slotMinutes: 30, cancelCutoffHours: 4, etaShiftNotifyMinutes: 15,
-  loyaltyEnabled: true, loyaltyPercent: 2, loyaltyCapRupees: 1500,
+  loyaltyEnabled: true, loyaltyPercent: 2, loyaltyCapRupees: 1500, vatPercent: 15,
 };
 const SERVICE: WorkshopService = { id: 's1', name: 'Full Service', category: 'Maintenance', standardMinutes: 120, basePrice: 9500, active: true };
 

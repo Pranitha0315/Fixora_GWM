@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/common.dart';
 import '../../../../core/widgets/rev_common.dart' show EmptyState;
 import '../../../../core/widgets/status_chip.dart';
+import '../../../../core/widgets/warm_ui.dart';
+import '../../../../core/utils/nav.dart';
 import '../../../../core/di/app_services.dart';
 import '../../domain/entities/repair_item.dart';
 import '../providers/proposal_provider.dart';
@@ -112,6 +116,26 @@ class RepairProposalScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leadingWidth: 62,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: WarmIconButton(
+              icon: Icons.arrow_back_rounded,
+              label: 'Back',
+              onTap: () {
+                if (context.canPop()) {
+                  context.back();
+                } else {
+                  context.goRoute(RouteNames.jobDetails, extra: jobId);
+                }
+              },
+            ),
+          ),
+        ),
+        titleSpacing: 8,
         title: const Text('Repair proposal'),
         actions: [
           IconButton(

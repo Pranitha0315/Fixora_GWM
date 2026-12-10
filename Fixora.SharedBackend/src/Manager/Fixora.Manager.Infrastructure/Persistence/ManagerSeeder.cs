@@ -18,7 +18,11 @@ public static class ManagerSeeder
 
     public static async Task SeedAsync(ManagerDbContext db, IPasswordService passwords, IClock clock, CancellationToken ct = default)
     {
-        if (await db.Workshops.AnyAsync(ct)) return;
+        if (await db.Workshops.AnyAsync(ct))
+        {
+            await EnsureVatAndOpenInvoicesAsync(db, ct);
+            return;
+        }
         var now = clock.UtcNow;
 
         var ws = new Workshop
@@ -30,6 +34,7 @@ public static class ManagerSeeder
             Address = "No. 42, Point Pedro Road, Jaffna",
             Lat = 9.6847,
             Lng = 80.0255,
+            VatRate = 0.15m,
         };
         db.Workshops.Add(ws);
         db.Bays.AddRange(new Bay { Id = DemoIds.Bay1, Name = "Bay 1", SortOrder = 1 }, new Bay { Id = DemoIds.Bay2, Name = "Bay 2", SortOrder = 2 });
@@ -280,5 +285,34 @@ public static class ManagerSeeder
             Notes = "Car pulls to the left",
             CreatedAt = now.AddHours(-3),
         });
+    }
+
+    /// <summary>
+    /// Demo / existing DBs often had VatRate = 0, so bills showed no tax until pay felt wrong.
+    /// Ensure 15% VAT and recompute unpaid invoices so tax is already on the bill before Pay Now.
+    /// </summary>
+    private static async Task EnsureVatAndOpenInvoicesAsync(ManagerDbContext db, CancellationToken ct)
+    {
+        var changed = false;
+        var workshops = await db.Workshops.Where(w => w.VatRate <= 0).ToListAsync(ct);
+        foreach (var w in workshops)
+        {
+            w.VatRate = 0.15m;
+            changed = true;
+        }
+
+        var rate = await db.Workshops.AsNoTracking().Select(w => w.VatRate).FirstOrDefaultAsync(ct);
+        if (rate <= 0) rate = 0.15m;
+
+        var unpaid = await db.Invoices.Where(i => i.Status == InvoiceStatus.Unpaid && i.Tax == 0 && i.Subtotal > 0).ToListAsync(ct);
+        foreach (var inv in unpaid)
+        {
+            var baseAmt = inv.Subtotal - inv.LoyaltyDiscount;
+            inv.Tax = Math.Round(baseAmt * rate, 2);
+            inv.Total = baseAmt + inv.Tax;
+            changed = true;
+        }
+
+        if (changed) await db.SaveChangesAsync(ct);
     }
 }

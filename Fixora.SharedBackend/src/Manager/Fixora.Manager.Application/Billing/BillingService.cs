@@ -12,6 +12,7 @@ public sealed record RecordPaymentRequest(string Method, string? Reference);
 
 /// <summary>
 /// Invoice from the booked service plus released (customer-approved) items.
+/// Rejected parts never appear. Tax (workshop VatRate) is applied at issue time — before Pay Now.
 /// Loyalty: points are earned only by safe driving (DriveSense); they are spent only
 /// when the customer chose "use my points" on the booking, capped by the owner's % and rupee cap.
 /// </summary>

@@ -21,6 +21,7 @@
     "leaflet": "1.9.4",
     "maplibre-gl": "^5.24.1",
     "rxjs": "~7.8.0",
+    "three": "^0.187.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
@@ -28,6 +29,7 @@
     "@angular/cli": "^22.1.4",
     "@angular/compiler-cli": "^22.1.0",
     "@types/leaflet": "1.9",
+    "@types/three": "^0.187.0",
     "jsdom": "^28.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

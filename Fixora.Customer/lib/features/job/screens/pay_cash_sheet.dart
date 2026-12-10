@@ -180,19 +180,41 @@ class _PayDialogState extends State<_PayDialog> {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(colors: [AppColors.adapt(Color(0xFFECFDFC)), AppColors.adapt(Color(0xFFE0FCFA))]),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     children: [
-                      Text('Total Amount to Pay',
-                          style: AppText.muted.copyWith(fontSize: 14, color: AppColors.navy)),
-                      const SizedBox(height: 4),
+                      Text('Bill (tax already included)',
+                          style: AppText.muted.copyWith(fontSize: 13, color: AppColors.navy)),
+                      const SizedBox(height: 8),
+                      KVRow(
+                        'Subtotal',
+                        lkr(store.invoiceSubtotal ?? store.subtotal, decimals: true),
+                        labelStyle: AppText.small.copyWith(color: AppColors.navy),
+                        valueStyle: AppText.small.copyWith(color: AppColors.navy, fontWeight: FontWeight.w700),
+                      ),
+                      if (store.loyaltyDiscount > 0)
+                        KVRow(
+                          'Loyalty',
+                          '− ${lkr(store.loyaltyDiscount, decimals: true)}',
+                          labelStyle: AppText.small.copyWith(color: AppColors.navy),
+                          valueStyle: AppText.small.copyWith(color: AppColors.successText, fontWeight: FontWeight.w700),
+                        ),
+                      KVRow(
+                        'Tax (VAT ${store.vatPercentLabel.toStringAsFixed(0)}%)',
+                        lkr(store.tax, decimals: true),
+                        labelStyle: AppText.small.copyWith(color: AppColors.navy),
+                        valueStyle: AppText.small.copyWith(color: AppColors.navy, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
                       Text(lkr(store.total, decimals: true),
                           style: TextStyle(
-                              fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.link)),
+                              fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.link)),
+                      Text('Total to pay',
+                          style: AppText.muted.copyWith(fontSize: 12, color: AppColors.navy)),
                     ],
                   ),
                 ),
