@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.ds-empty,
+.ds-privacy,
+.ds-selection {
+  margin: 0 0 var(--fx-space-3);
+  color: var(--fx-color-text-muted);
+  font-size: var(--fx-font-sm);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--fx-space-1);
+  border-radius: 999px;
+}
+
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fx-font-sm);
+}
+
+.ds-table caption {
+  margin-bottom: var(--fx-space-2);
+  text-align: left;
+  font-weight: 650;
+}
+
+.ds-table th,
+.ds-table td {
+  padding: var(--fx-space-2);
+  border-bottom: 1px solid var(--fx-color-border);
+  text-align: left;
+}
+
+.ds-area-link {
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fx-color-primary);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ds-area-link:hover {
+  background: var(--fx-color-primary-light);
+}
+
+.ds-area-link:focus-visible {
+  outline: 2px solid var(--fx-color-focus);
+  outline-offset: 2px;
+}
+
+app-road-stress-3d-map {
+  margin-bottom: var(--fx-space-3);
+}
+
+.ds-row-selected {
+  background: var(--fx-color-primary-light);
+}
+
+@media (max-width: 720px) {
+  .ds-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

@@ -1,0 +1,268 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/*
+ * Collapse animation rules (professional, no jumping):
+ * - The sidebar only changes width (the shell animates its grid column).
+ * - Icons never move: link and brand padding are identical in both states,
+ *   so every icon stays centred in the 72px rail.
+ * - Text fades and slides out instead of being cut or re-flowed.
+ * - Group headings keep their height and turn into a short divider,
+ *   so the list never shifts up or down.
+ */
+.sidebar {
+  --rail-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --rail-duration: 240ms;
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 16px 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--fx-sidebar-background);
+  color: var(--fx-sidebar-text);
+  border-right: 1px solid var(--fx-sidebar-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 0 16px 6px;
+  border-bottom: 1px solid var(--fx-sidebar-border);
+  white-space: nowrap;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  color: var(--fx-sidebar-muted);
+}
+
+/* Scrolls inside the sidebar so every item stays reachable on short viewports. */
+.navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2vh, 24px);
+  padding: 16px 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color var(--fx-transition-fast);
+}
+
+.navigation:hover,
+.navigation:focus-within {
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.navigation::-webkit-scrollbar {
+  width: 6px;
+}
+
+.navigation::-webkit-scrollbar-button {
+  display: none;
+}
+
+.navigation::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.navigation:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/*
+ * Fill the sidebar height: each group grows in proportion to its number of
+ * links (set inline), and each link grows inside its group up to a comfortable
+ * maximum, so tall screens get roomier rows instead of empty space at the bottom.
+ * Short screens keep the 40px minimum and scroll.
+ */
+.navigation-group {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navigation-heading {
+  position: relative;
+  height: 20px;
+  padding: 0 14px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 1.2px;
+  color: var(--fx-sidebar-heading);
+  white-space: nowrap;
+}
+
+/* Divider shown in place of the heading text when collapsed. */
+.navigation-heading::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  width: 24px;
+  height: 1px;
+  background: var(--fx-sidebar-border);
+  opacity: 0;
+  transition: opacity var(--rail-duration) var(--rail-ease);
+}
+
+.navigation-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 0 auto;
+  gap: 14px;
+  min-height: 40px;
+  max-height: 54px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  color: var(--fx-sidebar-link);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--fx-transition-fast), color var(--fx-transition-fast);
+}
+
+.navigation-link:hover {
+  background: var(--fx-sidebar-hover);
+  color: #ffffff;
+}
+
+.navigation-link:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: -2px;
+}
+
+.navigation-link.active {
+  background: var(--fx-sidebar-active);
+  color: var(--fx-sidebar-active-text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--fx-sidebar-active-text);
+}
+
+.navigation-icon {
+  flex-shrink: 0;
+  width: clamp(20px, 2.4vh, 23px);
+  height: clamp(20px, 2.4vh, 23px);
+}
+
+/* Text that fades out when the rail collapses. */
+.brand-text,
+.navigation-label,
+.navigation-heading-text {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 160ms var(--rail-ease) 80ms,
+    transform var(--rail-duration) var(--rail-ease);
+}
+
+.navigation-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navigation-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  transition:
+    min-width var(--rail-duration) var(--rail-ease),
+    padding var(--rail-duration) var(--rail-ease),
+    font-size var(--rail-duration) var(--rail-ease);
+}
+
+/* Collapsed (icon-only) desktop rail */
+.sidebar--collapsed {
+  .brand-text,
+  .navigation-label,
+  .navigation-heading-text {
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    transition:
+      opacity 100ms var(--rail-ease),
+      transform var(--rail-duration) var(--rail-ease);
+  }
+
+  .navigation-heading::after {
+    opacity: 1;
+  }
+
+  /* Unread count becomes a small dot on the bell icon. */
+  .navigation-badge {
+    position: absolute;
+    top: 6px;
+    left: 28px;
+    min-width: 10px;
+    height: 10px;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    border: 2px solid var(--fx-sidebar-background);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    --rail-duration: 0ms;
+  }
+
+  .brand-text,
+  .navigation-label,
+  .navigation-heading-text,
+  .navigation-heading::after,
+  .navigation-badge {
+    transition: none !important;
+  }
+}

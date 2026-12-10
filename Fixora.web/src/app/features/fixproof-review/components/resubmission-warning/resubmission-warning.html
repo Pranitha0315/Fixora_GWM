@@ -1,0 +1,86 @@
+<section
+  class="rsw"
+  data-testid="resubmission-warning"
+  aria-labelledby="rsw-title"
+>
+  <h3 id="rsw-title" class="rsw-title">Resubmission warning</h3>
+  <fx-alert
+    [tone]="warning().needsRenewedApproval ? 'warning' : 'info'"
+    [title]="warning().evaluated
+      ? (warning().needsRenewedApproval
+        ? 'Indicative: customer reapproval would be required'
+        : 'Indicative: renewed approval may not be required')
+      : 'Resubmission was not assessed'"
+    [message]="warning().why"
+  />
+
+  @if (warning().errorMessage; as errorMessage) {
+    <p class="rsw-error" role="alert" data-testid="resubmission-error">
+      {{ errorMessage }}
+    </p>
+  }
+
+  <dl class="rsw-facts">
+    <div>
+      <dt>Previous price</dt>
+      <dd>{{ warning().previousUnitPrice ?? 'Unavailable' }}</dd>
+    </div>
+    <div>
+      <dt>Proposed price</dt>
+      <dd>{{ warning().proposedUnitPrice ?? 'Unavailable' }}</dd>
+    </div>
+    <div>
+      <dt>Previous quantity</dt>
+      <dd>{{ warning().previousQuantity ?? 'Unavailable' }}</dd>
+    </div>
+    <div>
+      <dt>Proposed quantity</dt>
+      <dd>{{ warning().proposedQuantity ?? 'Unavailable' }}</dd>
+    </div>
+    <div>
+      <dt>Previous line total</dt>
+      <dd data-testid="resubmission-previous-total">
+        {{ warning().previousLineTotal ?? 'Unavailable' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Revised indicative total</dt>
+      <dd data-testid="resubmission-revised-total">
+        {{ warning().revisedLineTotal ?? 'Unavailable' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Price difference</dt>
+      <dd data-testid="resubmission-difference">
+        {{ warning().difference ?? 'Unavailable' }}
+      </dd>
+    </div>
+  </dl>
+
+  @if (warning().changeSummary.length > 0) {
+    <ul class="rsw-reasons">
+      @for (reason of warning().changeSummary; track reason) {
+        <li>{{ reason }}</li>
+      }
+    </ul>
+  }
+
+  <p data-testid="resubmission-affected">{{ warning().affectedApproval }}</p>
+  <p data-testid="resubmission-reapproval">
+    @if (warning().newCustomerApprovalRequired === null) {
+      New customer approval is not claimed from this screen.
+    } @else if (warning().newCustomerApprovalRequired) {
+      Indicative result: a new customer approval would be required if the server accepts this revision.
+    } @else {
+      Indicative result: a new customer approval may not be required. The server decision is authoritative.
+    }
+  </p>
+  <p data-testid="resubmission-actionable">
+    {{ warning().actionableExplanation }}
+  </p>
+  <p data-testid="resubmission-next">{{ warning().nextManagerAction }}</p>
+  <p class="rsw-hint" data-testid="resubmission-safety">
+    Automatic resubmission is off. This screen does not assign a new item
+    version or approval timestamp.
+  </p>
+</section>

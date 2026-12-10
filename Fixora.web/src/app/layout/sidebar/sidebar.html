@@ -1,0 +1,47 @@
+<div class="sidebar" [class.sidebar--collapsed]="collapsed()">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">F</span>
+    <span class="brand-text">
+      <span class="brand-name">FIXORA</span>
+      <span class="brand-subtitle">MANAGER PORTAL</span>
+    </span>
+  </div>
+
+  <nav class="navigation" aria-label="Manager navigation">
+    @for (group of navigationGroups; track group.heading) {
+      <section class="navigation-group" [attr.aria-label]="group.heading" [style.flex-grow]="group.items.length">
+        <span class="navigation-heading"><span class="navigation-heading-text">{{ group.heading }}</span></span>
+
+        @for (item of group.items; track item.route) {
+          <a
+            class="navigation-link"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.title]="collapsed() ? item.label : null"
+            (click)="navigated.emit()"
+          >
+            <svg
+              class="navigation-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path [attr.d]="item.iconPath" />
+            </svg>
+            <span class="navigation-label">{{ item.label }}</span>
+          </a>
+        }
+      </section>
+    }
+  </nav>
+
+</div>

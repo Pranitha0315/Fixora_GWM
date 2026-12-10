@@ -1,0 +1,85 @@
+.assignment-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.assignment-dialog {
+  width: min(100%, 560px);
+  max-height: 90vh;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--fx-color-surface);
+  color: var(--fx-color-text);
+}
+
+.assignment-header,
+.assignment-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.assignment-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.assignment-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.assignment-summary {
+  padding: 0.85rem;
+  border: 1px solid var(--fx-color-border);
+  border-radius: 8px;
+}
+
+.assignment-summary p {
+  margin: 0.35rem 0;
+}
+
+select,
+button {
+  padding: 0.65rem;
+  border: 1px solid var(--fx-color-text-muted);
+  border-radius: 6px;
+  background: var(--fx-color-surface-muted);
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assignment-primary {
+  background: var(--fx-color-primary);
+  color: var(--fx-color-on-primary);
+}
+
+.assignment-warning {
+  color: var(--fx-color-warning);
+  font-size: 0.85rem;
+}
+
+.assignment-error {
+  color: var(--fx-color-danger);
+}
+
+.assignment-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

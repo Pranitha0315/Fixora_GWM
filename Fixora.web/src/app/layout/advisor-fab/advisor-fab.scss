@@ -1,0 +1,340 @@
+/*
+ * FIXORA Smart Advisor assistant: a round launcher with the Smart Advisor
+ * brain-circuit mark in the portal's primary colour (the same teal as the
+ * Sign in button and the active menu), so it fits the page in light and dark
+ * mode. A speech-bubble greeting shows one live tip; the chat panel opens above.
+ */
+:host {
+  --bot-primary: var(--fx-color-primary, #0f766e);
+  --bot-on-primary: var(--fx-color-on-primary, #ffffff);
+  --bot-glow: color-mix(in srgb, var(--bot-primary) 28%, transparent);
+  --bot-shadow: color-mix(in srgb, var(--bot-primary) 32%, transparent);
+  --bot-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: var(--fx-z-dropdown, 100);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.fab,
+.panel,
+.greeting {
+  pointer-events: auto;
+}
+
+/* ------------------------------------------------------------- launcher */
+
+.fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bot-primary);
+  color: var(--bot-on-primary);
+  cursor: pointer;
+  box-shadow: 0 8px 20px var(--bot-shadow), 0 2px 6px rgba(15, 23, 42, 0.12);
+  transition: transform 200ms var(--bot-ease), box-shadow 200ms ease, background 200ms ease;
+  animation: fab-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both, pulse 4s ease-in-out 1.5s infinite;
+}
+
+.fab-mark {
+  transition: transform 300ms var(--bot-ease);
+}
+
+.fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px var(--bot-shadow), 0 0 0 5px var(--bot-glow);
+  animation-play-state: running, paused;
+}
+
+.fab:hover .fab-mark {
+  transform: scale(1.08);
+}
+
+.fab:active {
+  transform: scale(0.95);
+}
+
+.fab:focus-visible {
+  outline: 3px solid var(--bot-glow);
+  outline-offset: 3px;
+}
+
+.fab--open {
+  animation: none;
+}
+
+.fab-close {
+  animation: pop 200ms ease-out;
+}
+
+.fab-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid var(--fx-color-surface, #ffffff);
+}
+
+/* --------------------------------------------------------------- greeting */
+
+.greeting {
+  position: relative;
+  max-width: 260px;
+  margin-right: 8px;
+  border: 1px solid var(--fx-color-border);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--fx-color-surface);
+  color: var(--fx-color-text);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  transform-origin: bottom right;
+  animation: greet-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.greeting-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 30px 12px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.greeting-body strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bot-primary);
+}
+
+.greeting-body span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fx-color-text-muted);
+}
+
+.greeting-body:focus-visible {
+  outline: 2px solid var(--bot-primary);
+  outline-offset: 2px;
+}
+
+.greeting-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fx-color-text-muted);
+  cursor: pointer;
+}
+
+.greeting-close:hover {
+  background: var(--fx-color-surface-hover);
+  color: var(--fx-color-text);
+}
+
+/* ------------------------------------------------------------------ panel */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: min(620px, calc(100dvh - 120px));
+  overflow: hidden;
+  border: 1px solid var(--fx-color-border);
+  border-radius: 20px;
+  background: var(--fx-color-surface);
+  color: var(--fx-color-text);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08);
+  transform-origin: bottom right;
+  animation: panel-in 220ms var(--bot-ease) both;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 12px 14px;
+  color: var(--bot-on-primary);
+  background: var(--bot-primary);
+}
+
+.panel-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bot-on-primary) 18%, transparent);
+  color: var(--bot-on-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bot-on-primary) 35%, transparent);
+}
+
+.panel-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.panel-heading strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.panel-heading small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--bot-on-primary) 85%, transparent);
+}
+
+.live-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+}
+
+.panel-icon-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bot-on-primary);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.panel-icon-button:hover {
+  background: color-mix(in srgb, var(--bot-on-primary) 16%, transparent);
+}
+
+.panel-icon-button:focus-visible {
+  outline: 2px solid var(--bot-on-primary);
+  outline-offset: 1px;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  background: var(--fx-color-background, var(--fx-color-surface-muted));
+  scrollbar-width: thin;
+}
+
+/* ----------------------------------------------------------------- motion */
+
+/* Soft teal ring every few seconds so the assistant is noticed without being noisy. */
+@keyframes pulse {
+  0%,
+  70%,
+  100% {
+    box-shadow: 0 8px 20px var(--bot-shadow), 0 2px 6px rgba(15, 23, 42, 0.12), 0 0 0 0 transparent;
+  }
+
+  85% {
+    box-shadow: 0 8px 20px var(--bot-shadow), 0 2px 6px rgba(15, 23, 42, 0.12), 0 0 0 8px var(--bot-glow);
+  }
+}
+
+@keyframes fab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes greet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@media (max-width: 768px) {
+  :host {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .panel {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 88px;
+    width: auto;
+    height: min(640px, calc(100dvh - 116px));
+  }
+
+  .greeting {
+    max-width: min(260px, calc(100vw - 100px));
+  }
+}
+
+@media print {
+  :host {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .fab-mark,
+  .fab-close,
+  .greeting,
+  .panel {
+    animation: none;
+    transition: none;
+  }
+}

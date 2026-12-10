@@ -1,0 +1,218 @@
+<section
+  class="asp"
+  data-testid="approval-status-panel"
+  aria-labelledby="asp-title"
+>
+  <!-- Always-visible short summary -->
+  <div class="asp-header">
+    <div>
+      <h3 id="asp-title" class="asp-title">Approval summary</h3>
+      <p class="asp-hint">
+        {{ view().jobNumber }} · {{ view().customerName }} ·
+        {{ view().vehicleLabel }}
+      </p>
+    </div>
+    <fx-status-badge
+      [label]="view().statusLabel"
+      [tone]="view().statusTone"
+      [accessibleLabel]="'Approval status ' + view().statusLabel"
+    />
+  </div>
+
+  @if (!view().statusKnown) {
+    <fx-alert
+      data-testid="approval-unknown-status"
+      tone="warning"
+      title="Unrecognized approval status"
+      message="This status is not a known proposal status. No approval action is enabled from this panel, and it is not treated as approved."
+    />
+  }
+
+  @if (view().postReleaseBlocked) {
+    <fx-alert
+      data-testid="approval-post-release-block"
+      tone="warning"
+      title="Post-release revision blocked"
+      message="Released work stays blocked while B-07 is unresolved."
+    />
+  }
+
+  <div class="asp-summary-row">
+    <div>
+      <span class="asp-k">Proposed</span>
+      <strong data-testid="approval-total">{{ view().totalFormatted ?? '—' }}</strong>
+    </div>
+    <div>
+      <span class="asp-k">Approved</span>
+      <strong data-testid="approval-approved-total">{{
+        view().approvedTotalFormatted ?? '—'
+      }}</strong>
+    </div>
+    <div>
+      <span class="asp-k">Items</span>
+      <strong>{{ view().items.length }}</strong>
+      <span class="asp-meta" data-testid="approval-item-counts">
+        (P{{ view().pendingItems.length }} A{{ view().approvedItems.length }}
+        R{{ view().rejectedItems.length }} L{{ view().releasedItems.length }})
+      </span>
+    </div>
+  </div>
+
+  <p class="asp-links">
+    <a
+      class="asp-link"
+      [routerLink]="['/job-cards', view().jobCardId]"
+      data-testid="approval-job-link"
+    >
+      {{ view().jobNumber }}
+    </a>
+    @if (vehicleLinkId(); as vehicleId) {
+      ·
+      <a
+        class="asp-link"
+        [routerLink]="['/vehicles', vehicleId]"
+        data-testid="approval-vehicle-link"
+      >
+        Open vehicle
+      </a>
+    } @else {
+      <span class="asp-meta" data-testid="approval-vehicle-unavailable">
+        · Vehicle id unavailable
+      </span>
+    }
+    @if (jobStatus()) {
+      <span class="asp-meta"> · Job {{ jobStatus() }}</span>
+    }
+  </p>
+
+  @if (!view().pricingValid) {
+    <fx-alert
+      tone="warning"
+      title="Pricing summary incomplete"
+      message="One or more money values could not be read at exact 2-decimal precision."
+    />
+  }
+
+  <!-- Full details only after expand -->
+  <details class="asp-expand" data-testid="approval-full-details">
+    <summary>Show full details</summary>
+
+    <div class="asp-expand-body">
+      <p class="asp-meta" data-testid="approval-proposal-id">
+        Proposal {{ view().proposalId }}
+        · Item ver
+        <span data-testid="approval-item-version">{{
+          view().highestItemVersion === null ? 'none' : view().highestItemVersion
+        }}</span>
+      </p>
+
+      <dl class="asp-facts">
+        <div>
+          <dt>Submitted</dt>
+          <dd>{{ view().submittedAt | date: 'short' }}</dd>
+        </div>
+        <div>
+          <dt>Published</dt>
+          <dd>
+            {{ view().publishedAt ? (view().publishedAt | date: 'short') : '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Customer response</dt>
+          <dd>
+            {{ view().respondedAt ? (view().respondedAt | date: 'short') : '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Released</dt>
+          <dd>
+            {{ view().releasedAt ? (view().releasedAt | date: 'short') : '—' }}
+          </dd>
+        </div>
+      </dl>
+
+      <h4 class="asp-subtitle">Items</h4>
+      @if (view().items.length === 0) {
+        <p class="asp-hint">No repair items on this proposal.</p>
+      } @else {
+        <ul class="asp-items">
+          @for (item of view().items; track item.id) {
+            <li [attr.data-testid]="'approval-item-' + item.id">
+              <div class="asp-item-row">
+                <strong>{{ item.title }}</strong>
+                <fx-status-badge
+                  size="sm"
+                  [label]="item.statusKnown ? item.status : 'Unrecognized'"
+                  [tone]="item.statusTone"
+                />
+              </div>
+              <p class="asp-meta">
+                {{ item.kindKnown ? item.kind : '?' }} ·
+                {{ item.qty }} × {{ item.unitPriceFormatted ?? '—' }} =
+                {{ item.amountFormatted ?? '—' }}
+                · v{{ item.version }}
+              </p>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (view().mechanicNote || view().managerNote || view().customerNote) {
+        <h4 class="asp-subtitle">Notes</h4>
+        <dl class="asp-notes">
+          @if (view().mechanicNote) {
+            <div>
+              <dt>Mechanic</dt>
+              <dd>{{ view().mechanicNote }}</dd>
+            </div>
+          }
+          @if (view().managerNote) {
+            <div>
+              <dt>Manager</dt>
+              <dd>{{ view().managerNote }}</dd>
+            </div>
+          }
+          @if (view().customerNote) {
+            <div>
+              <dt>Customer</dt>
+              <dd>{{ view().customerNote }}</dd>
+            </div>
+          }
+        </dl>
+      }
+
+      <h4 class="asp-subtitle">History ({{ view().audit.length }})</h4>
+      @if (view().resubmissionAudit.length > 0) {
+        <fx-alert
+          data-testid="approval-resubmission-audit"
+          tone="warning"
+          title="Revision needed approval again"
+          message="Audit contains “Revised · needs approval again” (historical only)."
+        />
+      }
+      @if (view().toleranceAudit.length > 0) {
+        <fx-alert
+          data-testid="approval-tolerance-audit"
+          tone="info"
+          title="Within-tolerance revision"
+          message="Audit contains “Revised within tolerance”."
+        />
+      }
+      @if (view().audit.length === 0) {
+        <p class="asp-meta">No approval audit entries.</p>
+      } @else {
+        <ol class="asp-audit">
+          @for (entry of view().audit; track entry.at + entry.action) {
+            <li>
+              <strong>{{ entry.action }}</strong>
+              ({{ entry.actorRole }}) · {{ entry.at | date: 'short' }}
+              @if (entry.detail) {
+                <div class="asp-meta">{{ entry.detail }}</div>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </div>
+  </details>
+</section>

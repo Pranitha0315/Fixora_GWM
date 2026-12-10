@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Shared/Fixora.Shared.Contracts/Fixora.Shared.Contracts.csproj" />
+  </ItemGroup>
+</Project>

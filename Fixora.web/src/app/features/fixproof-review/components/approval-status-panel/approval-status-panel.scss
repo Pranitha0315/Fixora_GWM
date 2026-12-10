@@ -1,0 +1,187 @@
+:host {
+  display: block;
+}
+
+.asp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.asp-header,
+.asp-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.asp-title,
+.asp-subtitle {
+  margin: 0;
+  color: var(--color-text-primary);
+}
+
+.asp-title {
+  font-size: var(--text-lg);
+}
+
+.asp-subtitle {
+  font-size: var(--text-sm);
+  margin-top: var(--space-2);
+}
+
+.asp-hint,
+.asp-meta,
+.asp-k {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.asp-hint {
+  margin-top: 2px;
+}
+
+.asp-k {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: var(--font-medium);
+}
+
+.asp-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+}
+
+.asp-summary-row strong {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.asp-links {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.asp-link {
+  color: var(--color-primary);
+  font-weight: var(--font-medium);
+}
+
+.asp-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.asp-expand {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  padding: 0;
+}
+
+.asp-expand > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold, 600);
+  color: var(--color-primary);
+  user-select: none;
+}
+
+.asp-expand > summary::-webkit-details-marker {
+  display: none;
+}
+
+.asp-expand > summary::before {
+  content: '▸ ';
+}
+
+.asp-expand[open] > summary::before {
+  content: '▾ ';
+}
+
+.asp-expand[open] > summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.asp-expand-body {
+  display: grid;
+  gap: var(--space-2);
+  padding: 10px 12px 12px;
+}
+
+.asp-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.asp-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.asp-facts dd {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.asp-items,
+.asp-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asp-items li {
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.asp-notes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.asp-notes dt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.asp-notes dd {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.asp-audit {
+  padding-left: var(--space-4);
+  list-style: decimal;
+}
+
+@media (max-width: 720px) {
+  .asp-summary-row,
+  .asp-facts {
+    grid-template-columns: 1fr;
+  }
+}

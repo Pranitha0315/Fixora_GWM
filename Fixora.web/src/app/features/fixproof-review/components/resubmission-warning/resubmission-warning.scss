@@ -1,0 +1,54 @@
+:host {
+  display: block;
+}
+
+.rsw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.rsw-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+}
+
+.rsw-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.rsw-facts dt,
+.rsw-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.rsw-facts dd,
+.rsw p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.rsw-reasons {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.rsw-error {
+  margin: 0;
+  color: var(--color-danger, var(--color-text-primary));
+}
+
+.rsw :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

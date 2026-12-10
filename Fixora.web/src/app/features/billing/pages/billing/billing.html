@@ -1,0 +1,218 @@
+<section class="ws-page billing-page" aria-labelledby="billing-heading">
+  <header class="ws-head">
+    <span class="ws-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /><path d="M9 8h6M9 12h6" /></svg>
+    </span>
+    <div class="ws-head-text">
+      <h1 id="billing-heading">Billing</h1>
+      <p>Invoices and outstanding (unpaid) balances.</p>
+    </div>
+    <div class="ws-head-actions">
+      <button type="button" class="ws-btn" [disabled]="state.loading()" (click)="state.load()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" /></svg>
+        {{ state.loading() && state.loaded() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  @if (state.notice(); as notice) {
+    <fx-alert [tone]="notice.tone" [title]="notice.message" [dismissible]="state.unknownPayment() === null" (dismissed)="state.dismissNotice()" />
+  }
+
+  @if (state.unknownPayment(); as unknown) {
+    <div class="ws-notice ws-notice--warn" role="alert" data-testid="unknown-payment">
+      <div>
+        <p class="ws-muted">The result of the last payment is not confirmed. Further payments are paused until the server record is checked.</p>
+        <div class="row-actions">
+          <fx-button variant="primary" size="sm" [loading]="unknown.checking" loadingText="Checking..." (pressed)="state.checkUnknownPayment()">Check server record</fx-button>
+          <fx-button variant="outline" size="sm" [disabled]="unknown.checking" (pressed)="state.dismissUnknownPayment()">I will verify it elsewhere</fx-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (state.loaded()) {
+    <div class="ws-stats" data-testid="summary">
+      <div class="ws-stat">
+        <span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" /></svg></span>
+        <div><span class="ws-stat-label">Invoices loaded</span><strong class="ws-stat-value">{{ state.invoices().length }}</strong></div>
+      </div>
+      <div class="ws-stat">
+        <span class="ws-icon ws-icon--sm ws-icon--ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7" /></svg></span>
+        <div><span class="ws-stat-label">Paid amount (loaded)</span><strong class="ws-stat-value">{{ money(paidTotal()) }}</strong></div>
+      </div>
+      <div class="ws-stat">
+        <span class="ws-icon ws-icon--sm ws-icon--warn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+        <div><span class="ws-stat-label">Outstanding amount (loaded)</span><strong class="ws-stat-value">{{ money(state.outstandingTotal()) }}</strong></div>
+      </div>
+      <div class="ws-stat">
+        <span class="ws-icon ws-icon--sm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z" /><path d="M9 12h6M9 16h6" /></svg></span>
+        <div><span class="ws-stat-label">Outstanding invoices (loaded)</span><strong class="ws-stat-value">{{ state.outstanding().length }}</strong></div>
+      </div>
+    </div>
+    @if (state.possiblyTruncated()) {
+      <p class="ws-notice ws-notice--warn" data-testid="truncated">
+        The server returns at most 200 invoices, newest first. Totals above cover only the loaded invoices and may be incomplete.
+      </p>
+    }
+  }
+
+  <div class="ws-toolbar">
+    <label class="ws-search">
+      <span class="sr-only">Search loaded invoices</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" autocomplete="off" placeholder="Search invoice number or status in loaded invoices" [value]="state.search()" (input)="onSearch($event)" />
+    </label>
+    <div class="ws-seg" role="group" aria-label="Invoice filter">
+      <button type="button" class="view-tab" [attr.aria-pressed]="state.filter() === 'all'" (click)="setFilter('all')">All invoices</button>
+      <button type="button" class="view-tab" [attr.aria-pressed]="state.filter() === 'Unpaid'" (click)="setFilter('Unpaid')">Outstanding</button>
+      <button type="button" class="view-tab" [attr.aria-pressed]="state.filter() === 'Paid'" (click)="setFilter('Paid')">Paid</button>
+    </div>
+  </div>
+
+  @if (state.loading() && !state.loaded()) {
+    <fx-loading-state message="Loading invoices..." />
+  } @else if (state.loadError() === 'restricted') {
+    <fx-error-state title="Access restricted" description="Your account is not permitted to view invoices." [showRetry]="false" />
+  } @else if (state.loadError() === 'failed') {
+    <fx-error-state title="Invoices could not be loaded" description="The request failed or returned unexpected data." (retryRequested)="state.load()" />
+  } @else if (state.loaded() && state.invoices().length === 0) {
+    <fx-empty-state title="No invoices" description="The server returned no invoices for this view." />
+  } @else if (state.loaded()) {
+    <div class="board" [class.board--open]="state.selected() !== null">
+      <div class="ws-table-wrap">
+        <table class="ws-table" aria-label="Invoices">
+          <thead>
+            <tr><th scope="col">Invoice number</th><th scope="col">Date &amp; time</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Action</th></tr>
+          </thead>
+          <tbody>
+            @for (invoice of pageRows(); track invoice.id) {
+              <tr [class.is-selected]="state.selectedId() === invoice.id">
+                <td>
+                  <button type="button" class="ws-link-btn invoice-item" [attr.aria-pressed]="state.selectedId() === invoice.id" (click)="state.select(invoice.id)">{{ invoice.number }}</button>
+                </td>
+                <td>{{ time(invoice.issuedAt) }}</td>
+                <td class="num strong">{{ money(invoice.total) }}</td>
+                <td>
+                  @if (invoice.status === 'Paid') {
+                    <span class="ws-pill ws-pill--ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Paid</span>
+                  } @else {
+                    <span class="ws-pill ws-pill--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>Outstanding</span>
+                  }
+                </td>
+                <td>
+                  <button type="button" class="ws-btn" [attr.aria-label]="'View details for ' + invoice.number" (click)="state.select(invoice.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                    View
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="ws-muted">No loaded invoice matches the search.</td></tr>
+            }
+          </tbody>
+        </table>
+        <nav class="pager" aria-label="Invoice pages">
+          <span class="ws-muted">Showing {{ pageStart() }} – {{ pageEnd() }} of {{ state.visible().length }} loaded invoices</span>
+          <span class="pager-btns">
+            <button type="button" class="ws-btn" [disabled]="page() <= 1" (click)="goTo(page() - 1)" aria-label="Previous page">Previous</button>
+            <span class="ws-muted" aria-current="page">Page {{ page() > pageCount() ? pageCount() : page() }} of {{ pageCount() }}</span>
+            <button type="button" class="ws-btn" [disabled]="page() >= pageCount()" (click)="goTo(page() + 1)" aria-label="Next page">Next</button>
+          </span>
+        </nav>
+      </div>
+
+      @if (state.selected(); as invoice) {
+        <aside class="ws-card invoice-detail" aria-label="Invoice details" aria-live="polite">
+          <header class="detail-head">
+            <h2>Invoice details</h2>
+            <button type="button" class="ws-btn" aria-label="Close invoice details" (click)="closeDetails()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+          <div class="detail-id">
+            <strong>{{ invoice.number }}</strong>
+            <span class="ws-pill" [class.ws-pill--ok]="invoice.status === 'Paid'" [class.ws-pill--warn]="invoice.status !== 'Paid'">{{ invoice.status === 'Paid' ? 'Paid' : 'Outstanding' }}</span>
+          </div>
+          <p class="ws-muted">Issued {{ time(invoice.issuedAt) }}</p>
+          <dl class="detail-grid">
+            <dt>Status</dt><dd>{{ invoice.status }}</dd>
+            <dt>Job reference</dt><dd>{{ invoice.jobCardId }}</dd>
+            <dt>Customer ID</dt><dd>{{ invoice.customerId }}</dd>
+          </dl>
+          <p class="ws-muted">Customer name, vehicle, and payment amounts and references are not provided by the invoice API.</p>
+
+          <h3>Items</h3>
+          @if (invoice.lines.length === 0) {
+            <p class="ws-muted">This invoice has no line items.</p>
+          } @else {
+            <table class="lines">
+              <caption class="sr-only">Invoice line items</caption>
+              <thead><tr><th scope="col">Service / part</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Amount</th></tr></thead>
+              <tbody>
+                @for (line of invoice.lines; track $index) {
+                  <tr><td>{{ line.description }}</td><td class="num">{{ line.qty }}</td><td class="num">{{ money(line.unitPrice) }}</td><td class="num">{{ money(line.amount) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          <dl class="totals">
+            <dt>Subtotal</dt><dd>{{ money(invoice.subtotal) }}</dd>
+            <dt>Loyalty discount</dt><dd>{{ money(invoice.loyaltyDiscount) }}</dd>
+            <dt>Tax</dt><dd>{{ money(invoice.tax) }}</dd>
+            <dt class="grand">Total</dt><dd class="grand">{{ money(invoice.total) }}</dd>
+            <dt>Outstanding balance</dt>
+            <dd>{{ invoice.status === 'Unpaid' ? money(invoice.total) : money(0) }}</dd>
+          </dl>
+
+          <h3>Payment information</h3>
+          <dl class="detail-grid">
+            <dt>Method</dt><dd>{{ invoice.status === 'Paid' ? paymentText(invoice) : '—' }}</dd>
+            <dt>Paid on</dt><dd>{{ invoice.status === 'Paid' ? time(invoice.paidAt) : '—' }}</dd>
+          </dl>
+          @if (invoice.status === 'Unpaid') {
+            <p class="ws-muted">No payment recorded</p>
+          }
+
+          @if (invoice.status === 'Paid') {
+            <p class="ws-muted" data-testid="settled">This invoice is settled and read-only.</p>
+          } @else {
+            <fx-button variant="primary" [disabled]="busy() || state.unknownPayment() !== null" (pressed)="openPayment()">Record cash / bank payment</fx-button>
+            @if (state.paymentRestricted) {
+              <p class="ws-notice ws-notice--warn" data-testid="payment-restricted">{{ state.paymentBlocker }}</p>
+            }
+          }
+        </aside>
+      }
+    </div>
+  }
+
+  @if (paymentOpen()) {
+    <fx-modal dialogId="billing-payment-dialog" title="Record payment" [open]="true" [busy]="busy()" (closeRequested)="closePayment()">
+      @if (state.selected(); as invoice) {
+        <p>Invoice <strong>{{ invoice.number }}</strong> — full total <strong>{{ money(invoice.total) }}</strong>. The backend records the full invoice total; no amount is entered.</p>
+      }
+      @if (state.paymentRestricted) {
+        <p class="ws-notice ws-notice--warn">{{ state.paymentBlocker }}</p>
+      }
+      <label class="field">
+        <span class="field-label">Payment method</span>
+        <select [value]="method()" (change)="onMethod($event)">
+          <option value="">Select a method</option>
+          @for (m of methods; track m) {
+            <option [value]="m">{{ methodLabels[m] }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Reference (optional)</span>
+        <input type="text" autocomplete="off" [value]="reference()" (input)="onReference($event)" />
+      </label>
+      <div modal-footer class="row-actions">
+        <fx-button variant="outline" [disabled]="busy()" (pressed)="closePayment()">Cancel</fx-button>
+        <fx-button variant="primary" [loading]="busy()" [disabled]="!canSubmit()" (pressed)="submitPayment()">Record payment</fx-button>
+      </div>
+    </fx-modal>
+  }
+</section>
