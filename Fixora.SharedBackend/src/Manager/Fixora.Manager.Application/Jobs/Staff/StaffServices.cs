@@ -37,7 +37,9 @@ public sealed record CreateInvitationRequest(string Name, string Phone);
 /// <param name="Sms">After create / resend: "sent", "off" (no SMS gateway set up) or "failed: reason". Null in lists.</param>
 public sealed record InvitationDto(Guid Id, string Name, string Phone, string EmployeeCode, string Token, string Link, DateTime ExpiresAt, string Status, string? Sms = null);
 public sealed record WorkshopSettingsDto(string Name, string Phone, string EmergencyPhone, string Address, string OpenTime, string CloseTime,
-    int SlotMinutes, int CancelCutoffHours, int EtaShiftNotifyMinutes, bool LoyaltyEnabled, decimal LoyaltyPercent, decimal LoyaltyCapRupees);
+    int SlotMinutes, int CancelCutoffHours, int EtaShiftNotifyMinutes, bool LoyaltyEnabled, decimal LoyaltyPercent, decimal LoyaltyCapRupees,
+    /// <summary>VAT as a percent of (subtotal − loyalty), e.g. 15 for 15%.</summary>
+    decimal VatPercent);
 public sealed record BayDto(Guid Id, string Name, bool Active);
 public sealed record ServiceUpsert(string Name, string Category, int StandardMinutes, decimal BasePrice, bool Active);
 public sealed record DashboardDto(int TodayBookings, int PendingBookings, int ActiveJobs, int ProposalsToReview, int ApprovalsToRelease,
@@ -241,6 +243,8 @@ public sealed class WorkshopSettingsService(IManagerDb db)
         w.OpenTime = open; w.CloseTime = close; w.SlotMinutes = Math.Clamp(req.SlotMinutes, 15, 240);
         w.CancelCutoffHours = Math.Clamp(req.CancelCutoffHours, 0, 72); w.EtaShiftNotifyMinutes = Math.Clamp(req.EtaShiftNotifyMinutes, 5, 120);
         w.LoyaltyEnabled = req.LoyaltyEnabled; w.LoyaltyPercent = req.LoyaltyPercent; w.LoyaltyCapRupees = Math.Max(0, req.LoyaltyCapRupees);
+        Guard.Against(req.VatPercent is < 0 or > 30, "VAT must be between 0 and 30%.");
+        w.VatRate = Math.Round(req.VatPercent / 100m, 4);
         await db.SaveChangesAsync(ct);
         return ToDto(w);
     }
@@ -264,7 +268,8 @@ public sealed class WorkshopSettingsService(IManagerDb db)
     }
 
     public static WorkshopSettingsDto ToDto(Workshop w) => new(w.Name, w.Phone, w.EmergencyPhone, w.Address, w.OpenTime.ToString("HH:mm"), w.CloseTime.ToString("HH:mm"),
-        w.SlotMinutes, w.CancelCutoffHours, w.EtaShiftNotifyMinutes, w.LoyaltyEnabled, w.LoyaltyPercent, w.LoyaltyCapRupees);
+        w.SlotMinutes, w.CancelCutoffHours, w.EtaShiftNotifyMinutes, w.LoyaltyEnabled, w.LoyaltyPercent, w.LoyaltyCapRupees,
+        Math.Round(w.VatRate * 100m, 2));
 }
 
 public sealed class DashboardService(IManagerDb db, ISosOperations sos, IClock clock)

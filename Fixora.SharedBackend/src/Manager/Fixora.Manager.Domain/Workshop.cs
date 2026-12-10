@@ -19,7 +19,8 @@ public sealed class Workshop : Entity
     public bool LoyaltyEnabled { get; set; } = true;
     public decimal LoyaltyPercent { get; set; } = 2m;
     public decimal LoyaltyCapRupees { get; set; } = 1500m;
-    public decimal VatRate { get; set; } = 0m;
+    /// <summary>VAT multiplier on (subtotal − loyalty). Default 0.15 = 15% — applied when the invoice is issued, before pay.</summary>
+    public decimal VatRate { get; set; } = 0.15m;
     /// <summary>Opening hours are local wall-clock time; all stored timestamps are UTC. Sri Lanka = +330.</summary>
     public int UtcOffsetMinutes { get; set; } = 330;
 

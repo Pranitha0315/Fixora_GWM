@@ -125,7 +125,7 @@ class EstimateTable extends StatelessWidget {
               children: [
                 KVRow('Parts Total', lkr(store.partsTotal)),
                 KVRow('Labour Total', lkr(store.labourTotal)),
-                KVRow('Tax (VAT ${(MockData.vatRate * 100).round()}%)', lkr(store.tax)),
+                KVRow('Tax (VAT ${store.vatPercentLabel.toStringAsFixed(0)}%)', lkr(store.tax)),
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 6),
                   child: Divider(height: 1, color: AppColors.border),

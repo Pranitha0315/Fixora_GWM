@@ -19,6 +19,13 @@ export const routes: Routes = [
         .then((m) => m.AUTHENTICATION_ROUTES),
   },
   {
+    path: 'auth/handoff',
+    title: 'FIXORA | Signing in',
+    loadComponent: () =>
+      import('./features/authentication/pages/session-handoff/session-handoff')
+        .then((m) => m.SessionHandoff),
+  },
+  {
     path: '',
     canActivate: [authGuard, managerRoleGuard],
     canActivateChild: [authChildGuard, managerRoleChildGuard],

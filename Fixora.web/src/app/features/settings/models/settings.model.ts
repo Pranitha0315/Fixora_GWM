@@ -14,6 +14,8 @@ export interface WorkshopSettings {
   readonly loyaltyEnabled: boolean;
   readonly loyaltyPercent: number;
   readonly loyaltyCapRupees: number;
+  /** VAT percent on (subtotal − loyalty), e.g. 15 for 15%. Applied when the invoice is issued. */
+  readonly vatPercent: number;
 }
 
 export interface WorkshopService {
@@ -47,6 +49,7 @@ export function toSettings(raw: unknown): WorkshopSettings {
     loyaltyEnabled: r['loyaltyEnabled'] === true,
     loyaltyPercent: num(r['loyaltyPercent']),
     loyaltyCapRupees: num(r['loyaltyCapRupees']),
+    vatPercent: num(r['vatPercent']),
   };
 }
 
@@ -77,5 +80,6 @@ export function settingsProblems(s: WorkshopSettings): string[] {
     out.push('Closing time must be after opening time.');
   if (s.loyaltyPercent < 0 || s.loyaltyPercent > 20) out.push('Loyalty discount must be between 0 and 20%.');
   if (s.loyaltyCapRupees < 0) out.push('The loyalty limit cannot be negative.');
+  if (s.vatPercent < 0 || s.vatPercent > 30) out.push('VAT must be between 0 and 30%.');
   return out;
 }

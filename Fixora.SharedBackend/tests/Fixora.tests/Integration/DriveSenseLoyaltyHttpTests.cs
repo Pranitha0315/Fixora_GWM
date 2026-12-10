@@ -144,6 +144,7 @@ public sealed class DriveSenseLoyaltyHttpTests
         Assert.True(settings.LoyaltyEnabled);
         Assert.Equal(2m, settings.LoyaltyPercent);
         Assert.Equal(1500m, settings.LoyaltyCapRupees);
+        Assert.Equal(15m, settings.VatPercent);
     }
 
     [Fact]

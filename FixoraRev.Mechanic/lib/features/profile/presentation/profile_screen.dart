@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/theme_controller.dart';
 import '../../../core/di/app_services.dart';
 import '../../../core/utils/nav.dart';
+import '../../../core/utils/profile_photo.dart';
 import '../../../core/widgets/rev_common.dart' show confirmDialog;
 import '../../../core/widgets/common.dart' show StatStrip;
 import '../../../core/widgets/rev_ui.dart';
@@ -23,6 +26,43 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _prefsKey = GlobalKey();
+  Uint8List? _photoBytes;
+  bool _photoLoaded = false;
+  String? _photoEmployeeId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPhoto());
+  }
+
+  Future<void> _loadPhoto() async {
+    final id = AppServices.auth.user?.employeeId ?? '';
+    final bytes = await ProfilePhoto.load(id);
+    if (!mounted) return;
+    setState(() {
+      _photoBytes = bytes;
+      _photoLoaded = true;
+      _photoEmployeeId = id;
+    });
+  }
+
+  Future<void> _changePhoto() async {
+    final id = AppServices.auth.user?.employeeId ?? '';
+    final result = await ProfilePhoto.choose(context, hasPhoto: _photoBytes != null);
+    if (!mounted || result == null) return;
+
+    if (result.isEmpty) {
+      await ProfilePhoto.clear(id);
+      setState(() => _photoBytes = null);
+      if (mounted) context.toast('Profile photo removed', icon: Icons.check_circle_outline);
+      return;
+    }
+
+    await ProfilePhoto.save(id, result);
+    setState(() => _photoBytes = result);
+    if (mounted) context.toast('Profile photo updated', icon: Icons.check_circle_outline);
+  }
 
   Future<void> _logout() async {
     final ok = await confirmDialog(
@@ -57,6 +97,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final user = AppServices.auth.user;
         final doneToday = AppServices.jobs.completedToday;
         final onDuty = AppServices.auth.onDuty;
+        final employeeId = user?.employeeId ?? '';
+        if (_photoLoaded && _photoEmployeeId != employeeId) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _loadPhoto());
+        }
 
         return RevTabPage(
           title: '',
@@ -69,23 +113,60 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             // Identity
             Row(
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.surface, width: 3),
-                        boxShadow: [BoxShadow(color: AppColors.shadow, blurRadius: 12, offset: const Offset(0, 4))],
-                        image: const DecorationImage(
-                          fit: BoxFit.cover,
-                          image: AssetImage('assets/images/mechanic_avatar.jpg'),
+                Semantics(
+                  button: true,
+                  label: 'Change profile picture',
+                  child: GestureDetector(
+                    onTap: _changePhoto,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.surface, width: 3),
+                            boxShadow: [
+                              BoxShadow(color: AppColors.shadow, blurRadius: 12, offset: const Offset(0, 4)),
+                            ],
+                            image: DecorationImage(
+                              fit: BoxFit.cover,
+                              image: _photoBytes != null
+                                  ? MemoryImage(_photoBytes!)
+                                  : const AssetImage('assets/images/mechanic_avatar.jpg')
+                                      as ImageProvider,
+                            ),
+                          ),
                         ),
-                      ),
+                        Positioned(
+                          right: -2,
+                          bottom: 0,
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.surface, width: 2.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.shadow,
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.photo_camera_rounded,
+                              size: 15,
+                              color: AppColors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
